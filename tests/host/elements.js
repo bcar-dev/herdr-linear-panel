@@ -6,23 +6,46 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { host } from "./herdr.js";
 
-// The element methods of the Herdr installed on this computer, read from the type file it writes. With them, a call
-// to a method that does not exist fails here as it would in Herdr. Null without Herdr: any name passes
+// The element methods of the Herdr installed on this computer, read from the type file it writes: a call to a method
+// that does not exist then fails here as it would in Herdr. Null without Herdr, where any name passes; but when
+// HERDR_APP_HOME names a home (as in CI), a missing file or one the reading finds nothing in is an error, so that the
+// check never turns itself off unnoticed
 function knownMethods() {
-  const file = join(process.env.HERDR_APP_HOME ?? join(homedir(), ".config", "herdr-app"), "gpui-kit.d.ts");
-  if (!existsSync(file)) return null;
-  const names = [...readFileSync(file, "utf8")
-    .matchAll(/^\s+(\w+)<Self extends Element>\(this: Self/gm)]
-    .map((match) => match[1]);
-  return names.length ? new Set(names) : null;
+  const named = process.env.HERDR_APP_HOME;
+  const file = join(named ?? join(homedir(), ".config", "herdr-app"), "gpui-kit.d.ts");
+  if (!existsSync(file)) {
+    if (named) throw new Error(`HERDR_APP_HOME has no gpui-kit.d.ts: ${file}`);
+    return null;
+  }
+  const source = readFileSync(file, "utf8");
+  const names = [...source.matchAll(/^\s+(\w+)<Self extends Element>\(this: Self/gm)].map((match) => match[1]);
+  // A text view adds methods of its own to an element's
+  const textView = source.match(/interface TextViewElement extends NativeElement \{([\s\S]*?)\n {2}\}/)?.[1] ?? "";
+  const ownNames = [...textView.matchAll(/^\s+(\w+)\(/gm)].map((match) => match[1]);
+  if (!names.length || !ownNames.length) {
+    throw new Error(`No element methods read from ${file}: did its layout change?`);
+  }
+  return { element: new Set(names), textView: new Set([...names, ...ownNames]) };
 }
 const KNOWN = knownMethods();
+
+/** @param {string} kind @param {string} name */
+function refuseUnknown(kind, name) {
+  if (KNOWN && !(kind === "TextView" ? KNOWN.textView : KNOWN.element).has(name)) {
+    throw new TypeError(`.${name}() is not an element method of the installed Herdr`);
+  }
+}
 
 // What .hover(style) and .focus(style) set, as { method: value }
 function styled(restyle) {
   const style = {};
-  const recorder = new Proxy({},
-    { get: (_target, name) => (value = true) => { style[name] = value; return recorder; } });
+  const recorder = new Proxy({}, {
+    get: (_target, name) => (value = true) => {
+      refuseUnknown("style", name);
+      style[name] = value;
+      return recorder;
+    },
+  });
   restyle(recorder);
   return style;
 }
@@ -48,10 +71,7 @@ export function element(kind, ...args) {
       if (name === "$") return node;
       if (typeof name !== "string" || name === "then") return undefined;
       return (...values) => {
-        // A text view has methods of its own, which the file of the elements' methods does not list
-        if (KNOWN && node.kind !== "TextView" && !KNOWN.has(name)) {
-          throw new TypeError(`.${name}() is not an element method of the installed Herdr`);
-        }
+        refuseUnknown(node.kind, name);
         record(node, proxy, name, values);
         return proxy;
       };
