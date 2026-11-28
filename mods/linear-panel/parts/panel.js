@@ -41,7 +41,6 @@ const ICON_BUTTON_GLYPH_PX = 14;
  */
 const stored = (name, options) => options.find(({ id }) => id === readSetting(name))?.id;
 
-// The stored list of names, or none when nothing readable is stored
 /** @param {string} name */
 function storedNames(name) {
   try {
@@ -65,7 +64,7 @@ export class Panel {
   litId = null;
   /** @type {Point | undefined} */
   pointer;
-  /** @type {Point | undefined} where the last control was pressed */
+  /** @type {Point | undefined} */
   pressedAt;
   /** @type {Bounds | undefined} */
   pressedBounds;

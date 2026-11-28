@@ -101,7 +101,6 @@ export function filters(completed, now) {
   return { cycle: finished ? { and: [IN_ACTIVE_CYCLE, finished] } : IN_ACTIVE_CYCLE, mine: finished };
 }
 
-// Which finished issues show is said for these three choices only
 /**
  * @param {Completed} completed
  * @param {boolean} recency

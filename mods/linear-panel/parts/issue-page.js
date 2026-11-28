@@ -274,7 +274,6 @@ export class IssuePage {
     /** @param {Property} page */
     const choose = (page) => () => panel.openers.pickBeside(issue, page);
     const priority = priorityEntry(issue.priority).label;
-    // How far the longest property line reaches
     const assignee = issue.assignee ? memberName(issue.assignee) : "Unassigned";
     const names = [issue.state.name, issue.team.name, priority, assignee, estimate,
       cycle ? cycleName(cycle) : "No cycle"];

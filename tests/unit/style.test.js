@@ -36,7 +36,6 @@ it("keeps every line within 120 characters", () => {
   assert.deepEqual(long, []);
 });
 
-// The mod's JavaScript, as { path, lines }
 const modSources = () => files()
   .filter((path) => path.startsWith("mods/") && path.endsWith(".js"))
   .map((path) => ({ path, lines: readFileSync(join(ROOT, path), "utf8")

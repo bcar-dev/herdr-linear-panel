@@ -55,7 +55,6 @@ export const PRIORITIES = [
   { id: 4, label: "Low", icon: "priority-4" },
 ];
 
-// An issue without a priority has the first one
 /** @param {number | null | undefined} priority */
 export const priorityEntry = (priority) => PRIORITIES.find(({ id }) => id === priority) ?? NO_PRIORITY;
 
@@ -91,13 +90,11 @@ const COPIES = [
 /** @type {CopyWhat[]} */
 export const PAGE_COPY_ORDER = [CopyWhat.URL, CopyWhat.ID, CopyWhat.BRANCH, CopyWhat.PROMPT];
 
-// Each entry is { what, icon, label, keys }, in the order of PAGE_COPY_ORDER
 export const pageCopies = () => PAGE_COPY_ORDER.map((what) => {
   const { icon: name, page } = /** @type {typeof COPIES[number]} */ (COPIES.find((entry) => entry.what === what));
   return { what, icon: name, label: /** @type {string} */ (page), keys: copyCaps(what) };
 });
 
-// Each entry is { what, icon, label, done, keys }, its label and its done wording the ones that fit
 /** @param {number} count */
 export const copiesFor = (count) => COPIES.flatMap(({ what, icon: name, one, many, done, doneMany }) => {
   const label = count === 1 ? one : many;

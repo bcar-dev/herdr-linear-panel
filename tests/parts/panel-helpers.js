@@ -16,7 +16,6 @@ export function enter(panel) {
   const root = panel.draw();
   send(root, root, "on_mouse_move", at(950, 100), panel.context);
 }
-// A click on the element of that id, in a fresh drawing
 export function clickOn(panel, id, modifiers) {
   const root = panel.draw();
   click(root, find(root, id), panel.context, modifiers);
