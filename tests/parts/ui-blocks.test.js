@@ -19,7 +19,7 @@ describe("pillRow", () => {
   });
 
   it("can be told not to light up", () => {
-    assert.equal(pillRow(theme, "line-3", 24, { lit: false }).$.hover, null);
+    assert.equal(pillRow(theme, "line-3", 24, { hoverable: false }).$.hover, null);
   });
 });
 

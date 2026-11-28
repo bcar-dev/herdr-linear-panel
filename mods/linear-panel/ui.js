@@ -16,7 +16,7 @@ const EMOJI_TEXT_RATIO = 0.85;
 export const FACE_SIZE_PX = 18;
 // shortcut: Herdr hands the keyboard around (a popup closing, a field showing) a few milliseconds later, at a moment it
 // does not tell, so a focus asked once may be lost and is asked again after each of these delays; drop them once Herdr
-// can give the keyboard back itself when an overlay closes
+// gives the keyboard back itself when an overlay closes, and focuses a new field or popup the first time it is asked
 export const FOCUS_RETRY_MS = [1, 8, 30, 120, 250];
 export const GLYPH_SIZE_PX = 15;
 const INITIALS_TEXT_RATIO = 0.45;
@@ -166,9 +166,9 @@ export const face = (initials, color, size = FACE_SIZE_PX) => div()
  * @param {Theme} theme
  * @param {string} id
  * @param {number} height
- * @param {{ px?: number, gap?: number, lit?: boolean }} [options] `lit` false leaves it as it is under the pointer
+ * @param {{ px?: number, gap?: number, hoverable?: boolean }} [options]
  */
-export const pillRow = (theme, id, height, { px = 10, gap = Space.M, lit = true } = {}) => h_flex()
+export const pillRow = (theme, id, height, { px = 10, gap = Space.M, hoverable = true } = {}) => h_flex()
   .id(id)
   .h(height)
   .flex_none()
@@ -177,7 +177,7 @@ export const pillRow = (theme, id, height, { px = 10, gap = Space.M, lit = true 
   .items_center()
   .rounded_full()
   .cursor_pointer()
-  .when(lit, (row) => row.hover((style) => style.bg(theme.hover)));
+  .when(hoverable, (row) => row.hover((style) => style.bg(theme.hover)));
 
 // A button with a word on it. `quiet` has no fill and lights under the pointer; `plain` has a raised fill and a border;
 // `danger` is filled with the theme's danger color
@@ -274,7 +274,6 @@ export const glyph = (theme, name) => svg(icon(name))
   .size(GLYPH_SIZE_PX)
   .text_color(theme.muted);
 
-// Runs `focus` after each delay of FOCUS_RETRY_MS, then `done`
 /**
  * @param {Context} context
  * @param {() => void} focus

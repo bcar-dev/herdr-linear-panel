@@ -15,12 +15,12 @@ export const noChordModifier = (modifiers) => !modifiers.control && !modifiers.a
  */
 export const commandDown = (modifiers, mac) => (mac ? modifiers.platform : modifiers.control);
 
-// Whether the command key is down alone, the other of Cmd and Ctrl not
+// Whether the command key is down and the other of Cmd and Ctrl is not; Shift and Alt may be held too
 /**
  * @param {KeyEvent["modifiers"]} modifiers
  * @param {boolean} mac
  */
-const commandOnly = (modifiers, mac) =>
+const commandWithoutOther = (modifiers, mac) =>
   (mac ? modifiers.platform && !modifiers.control : modifiers.control && !modifiers.platform);
 
 // The key is as `spelled` names it, the caps as menus show it. This is the one place a property's shortcut is written
@@ -99,7 +99,7 @@ export const copyCaps = (what) => COPY_KEYS.find((entry) => entry.what === what)
  */
 export function copyShortcut(event, mac) {
   const modifiers = event.modifiers, key = event.key.toLowerCase();
-  if (!commandOnly(modifiers, mac)) return null;
+  if (!commandWithoutOther(modifiers, mac)) return null;
   /** @param {CopyKey} entry */
   const held = ({ keys, held: want }) => keys.includes(key) && Boolean(want.shift) === Boolean(modifiers.shift) &&
     Boolean(want.alt) === Boolean(modifiers.alt);
@@ -114,7 +114,7 @@ export function copyShortcut(event, mac) {
 export function panelKey(event, { mac, viewCount, hasTicked, hasLit, canCopy }) {
   const modifiers = event.modifiers, page = PROPERTY_OF_KEY[spelled(event)], nth = Number(event.key) - 1;
   const what = copyShortcut(event, mac);
-  if (commandOnly(modifiers, mac) && !modifiers.alt && !modifiers.shift && event.key === "k") {
+  if (commandWithoutOther(modifiers, mac) && !modifiers.alt && !modifiers.shift && event.key === "k") {
     return { do: KeyAction.COMMANDS };
   }
   if (what && canCopy) return { do: KeyAction.COPY, what };
@@ -135,7 +135,7 @@ export function panelKey(event, { mac, viewCount, hasTicked, hasLit, canCopy }) 
 }
 
 // The spellings a key can be reported in, by the key as a shortcut shows it: Shift turns "," into "<", Option turns
-// "P" into "π". Gathered from the copy shortcuts, the only ones held with Shift or Option on a punctuation key
+// "P" into "π". Gathered from the copy shortcuts, the only ones held with Option, or with Shift on a punctuation key
 /** @type {Record<string, string[]>} */
 const SPELLINGS = {};
 for (const { keys, caps } of COPY_KEYS) {

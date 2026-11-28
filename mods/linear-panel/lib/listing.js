@@ -31,7 +31,7 @@ export const isFinished = (issue) => FINISHED.includes(issue.state.type);
 const rank = (character) =>
   (/\s/u.test(character) ? 0 : /\p{L}/u.test(character) ? 3 : /\p{N}/u.test(character) ? 2 : 1);
 
-// Titles in the tracker's own order: case ignored; spaces, then punctuation, then digits, then letters
+// Titles in order with case ignored: spaces, then punctuation, then digits, then letters
 /**
  * @param {string} first
  * @param {string} second
@@ -109,7 +109,7 @@ export const completedNote = (completed, recency) =>
   [SHOWING[completed] && `Showing issues completed ${SHOWING[completed]}`, recency && "Recent first"].filter(Boolean)
     .join(" · ");
 
-// As the tracker totals them: an issue without an estimate counts for its team's default
+// An issue without an estimate counts for its team's default
 /**
  * @param {Pick<Issue, "estimate" | "team">[]} issues
  * @param {Map<string, Team>} teams
@@ -125,7 +125,7 @@ export const points = (issues, teams) =>
  * @param {Partial<Display>} display
  */
 export function groups(issues, { by = Ordering.PRIORITY, reversed = false, recency = false } = {}) {
-  /** @type {Map<string, Group>} */
+  /** @type {Map<string, StatusGroup>} */
   const byState = new Map();
   for (const issue of issues) {
     let group = byState.get(issue.state.name);
@@ -139,7 +139,7 @@ export function groups(issues, { by = Ordering.PRIORITY, reversed = false, recen
     const inGroup = (/** @type {Issue} */ first, /** @type {Issue} */ second) => inside * within(first, second);
     group.issues.sort(recency && FINISHED.includes(group.state.type) ? byRecency : inGroup);
   }
-  /** @param {Group} group */
+  /** @param {StatusGroup} group */
   const place = (group) => GROUP_ORDER.indexOf(group.state.type);
   return [...byState.values()].sort((first, second) =>
     across * (place(first) - place(second) || second.state.position - first.state.position));

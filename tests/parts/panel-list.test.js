@@ -6,6 +6,7 @@ import { BACK, FRAME, at, clickRow, sampleIssues, settled, startPanel } from "..
 import assert from "node:assert/strict";
 import { CHOICES_CHROME_PX, ROW_PX, RULE_PX, carriedOnMove, clickOn, enter, iconOf, identifiers, row,
   updates } from "./panel-helpers.js";
+import { MENU_CHROME_PX } from "../../mods/linear-panel/parts/sizes.js";
 
 describe("views", () => {
   it("switches to all my issues on a click, and remembers it", async () => {
@@ -187,7 +188,7 @@ describe("rows", () => {
     const [together, alone] = host.overlays;
     assert.deepEqual(together.props.issues.map((issue) => issue.identifier), ["BACK-1", "WEB-7"]);
     assert.deepEqual(together.props.teams.map((team) => team.key), ["BACK", "WEB"]);
-    assert.equal(together.height, 4 * ROW_PX + 47);
+    assert.equal(together.height, 4 * ROW_PX + MENU_CHROME_PX);
     assert.deepEqual(alone.props.issues.map((issue) => issue.identifier), ["BACK-2"]);
   });
 

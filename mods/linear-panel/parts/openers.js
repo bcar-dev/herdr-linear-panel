@@ -1,5 +1,5 @@
-// Opens the popups from the panel, each where it belongs: below or beside the control pressed, or at the pointer when
-// a key asked
+// Opens the popups from the panel, each where it belongs: below or beside the control pressed; for a key, where a click
+// on its control would, else at the pointer
 import { HEADER_HEIGHT_PX } from "../config.js";
 import { Page } from "../enums.js";
 import { openChoices, openCommands, openCommentMenu, openConfirmDelete, openDisplayOptions, openIssueMenu, openLabels,
@@ -26,12 +26,12 @@ export class Openers {
   }
 
   // My teams by key
-  sortedTeams() {
+  myTeamsByKey() {
     return [...this.panel.store.myTeams].sort((first, second) => compareText(first.key, second.key));
   }
 
   compose() {
-    const teams = this.sortedTeams(), [only] = teams;
+    const teams = this.myTeamsByKey(), [only] = teams;
     if (only && teams.length === 1) composeIssue(only);
     else if (teams.length) openTeamPicker(teams);
   }
@@ -130,7 +130,7 @@ export class Openers {
    * @param {Where} where
    */
   #teamPicker(issue, where) {
-    const teams = this.sortedTeams();
+    const teams = this.myTeamsByKey();
     if (teams.length) openTeamPicker(teams, issue, where, "page-team");
   }
 
@@ -172,10 +172,10 @@ export class Openers {
 
   /**
    * @param {import("./issue-page.js").IssuePage} page
-   * @param {string} id the comment
+   * @param {string} commentId
    */
-  confirmDelete(page, id) {
-    const comment = page.comments.posted.find((found) => found.id === id);
+  confirmDelete(page, commentId) {
+    const comment = page.comments.posted.find((found) => found.id === commentId);
     if (comment) openConfirmDelete(page.issue, comment, this.panel.frame);
   }
 

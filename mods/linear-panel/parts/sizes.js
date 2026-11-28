@@ -3,17 +3,18 @@
 import { MENU_RULE_HEIGHT_PX, copiesFor } from "../config.js";
 import { shownLabels, wornRows } from "../lib/labels.js";
 import { changeable } from "../lib/teams.js";
-import { FRAME_PADDING_PX } from "./menu.js";
+import { FRAME_CHROME_PX } from "./menu.js";
 import { Height } from "../style.js";
 
 const LEAST_ROWS = 4;
 const ROOT_CHROME_PX = 52;
 const ROOT_EXTRA_PX = 60;
 const SEARCH_CHROME_PX = 55;
-const MENU_CHROME_PX = 47, START_CHROME_PX = 56;
+export const MENU_CHROME_PX = 47;
+export const START_CHROME_PX = 56;
 
-// Its rows are the properties and Copy, then for one issue Open, and Start under a rule of its own when there is an
-// agent to start, all under a caption and a first rule
+// Under its caption, the properties, then after a rule Copy, and for one issue Open, and Start under a rule of its own
+// when there is an agent to start
 /** @param {{ issues: Issue[], teams: Team[], agentName: string | null }} props */
 export function menuHeightFor({ issues, teams, agentName }) {
   const single = issues.length === 1, starts = single && agentName !== null;
@@ -23,12 +24,12 @@ export function menuHeightFor({ issues, teams, agentName }) {
 
 /** @param {{ issues: Issue[] }} props */
 export const copyHeightFor = ({ issues }) =>
-  copiesFor(issues.length).length * Height.MENU_ROW + FRAME_PADDING_PX;
+  copiesFor(issues.length).length * Height.MENU_ROW + FRAME_CHROME_PX;
 
 // What the page has besides its list: the frame, and for a group opened from the issue's labels a search line
 /** @param {{ group?: string, standalone: boolean }} props */
 export const chromeFor = ({ group, standalone }) =>
-  (group ? (standalone ? SEARCH_CHROME_PX : FRAME_PADDING_PX) : ROOT_CHROME_PX);
+  (group ? (standalone ? SEARCH_CHROME_PX : FRAME_CHROME_PX) : ROOT_CHROME_PX);
 
 /**
  * @param {{ issue: Issue, labels: AnyLabel[], frequent: string[], group?: string }} props

@@ -15,6 +15,10 @@
 
 ### Changed
 
+- Comments, second pass: 13 more that no longer matched the code are corrected, 20 that repeated it are gone, and the
+  names they explained are renamed (`StatusGroup`, `pageLabel`, `hoverable`, `escapeMarkdown`, `bordered`,
+  `popupOpen`, `FRAME_CHROME_PX`, `hasMoreByView`, and others). Three comments that justified the code by the tracker's
+  own app now give the reason itself, and the tests reckon menu heights from the mod's own sizes.
 - `RECIPE.md` names the menu rule's height and the style scale as the code has them, and states only the style rules
   the tests hold. A test checks that every constant the recipe names exists with the value it gives.
 - Names say what they hold, so the comments that explained them are gone: `highlightedId` (was `litId`),
@@ -107,6 +111,7 @@
 
 ### Fixed
 
+- Issue page: a comment, reply or edit is stored as it is typed, so a page still open when Herdr quits loses nothing.
 - Start: the issue's title is fenced with its description, after the note that asks the agent to read them as
   information, so an instruction written into a title comes after the warning.
 - `herdr-app check` no longer warns that a reload strands the panel's work: the panel starts no loads or timers

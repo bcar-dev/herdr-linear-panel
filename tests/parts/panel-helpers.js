@@ -1,8 +1,9 @@
-// What the panel's tests share: finding rows and icons, the pointer entering the panel, a click by id
+// What the panel's tests share: finding rows and icons, the pointer entering the panel, a click by id, a drag's
+// carried issues, a panel without a key, and the sizes popups are built from
 import { click, find, send, texts, walk } from "../host/elements.js";
 import { at, startPanel } from "../fixtures.js";
 import { MENU_RULE_HEIGHT_PX } from "../../mods/linear-panel/config.js";
-import { heightFor as choicesHeightFor } from "../../mods/linear-panel/parts/commands.js";
+import { heightFor as choicesHeightFor, leadFor as choicesLeadFor } from "../../mods/linear-panel/parts/commands.js";
 import { Height } from "../../mods/linear-panel/style.js";
 
 export const REQUESTS = "linear-panel.requests";
@@ -46,3 +47,5 @@ export const ROW_PX = Height.MENU_ROW;
 export const RULE_PX = MENU_RULE_HEIGHT_PX;
 export const CHOICES_CHROME_PX = choicesHeightFor({ breaksPx: 0, hideIssueChip: true, visible: 0 });
 export const CHIP_PX = choicesHeightFor({ breaksPx: 0, hideIssueChip: false, visible: 0 }) - CHOICES_CHROME_PX;
+// How far down a property's choices the middle of the first one is, without the chip
+export const FIRST_CHOICE_LEAD_PX = choicesLeadFor({ hideIssueChip: true });

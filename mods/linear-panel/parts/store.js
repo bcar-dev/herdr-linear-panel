@@ -20,7 +20,7 @@ export class Store {
   /** @type {Record<ViewKey, Issue[]>} */
   issues = { [ViewKey.CYCLE]: [], [ViewKey.ALL]: [] };
   /** @type {Record<string, boolean>} */
-  more = {};
+  hasMoreByView = {};
   myId = "";
   /** @type {Viewer | undefined} */
   viewer = undefined;
@@ -44,10 +44,10 @@ export class Store {
   // An issue's stays in each status, once its status mark was pointed at
   /** @type {Lookups<StatusSpan[]>} */
   historyByIssueId = new Lookups();
-  // The points planned in a cycle to come, once its row's cycle was pointed at
+  // The points planned in a cycle to come, once a cycle of it was pointed at
   /** @type {Lookups<number>} */
   plannedPointsByCycleId = new Lookups();
-  // What an issue's merge requests changed and who reviewed them, once its row's merge requests were pointed at
+  // What an issue's merge requests changed and who reviewed them, once they were pointed at
   /** @type {Lookups<MergeDetails[]>} */
   mergeDetailsByIssueId = new Lookups();
   /** @type {Map<string, Issue> | null} */
@@ -72,7 +72,7 @@ export class Store {
     this.myTeams = viewer.teams.nodes;
     for (const { id: view } of VIEWS) {
       this.issues[view] = viewer[view].nodes;
-      this.more[view] = viewer[view].pageInfo.hasNextPage;
+      this.hasMoreByView[view] = viewer[view].pageInfo.hasNextPage;
     }
     this.#byId = null;
     // What is known of an issue's stays is out of date once its status has changed

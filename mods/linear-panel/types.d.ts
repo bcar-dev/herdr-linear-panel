@@ -25,9 +25,6 @@ type Theme = Record<
 
 type OnClick = (event: ClickEvent, context: Context) => void;
 
-/** How an element looks in one state, as `hover` takes it */
-type Restyle = (element: NativeElement) => NativeElement;
-
 /** A node of the layout `layout()` of "herdr" answers, with the fields dock.js reads */
 type LayoutNode = { id?: string; children?: LayoutNode[]; hidden?: boolean; active?: string };
 
@@ -220,8 +217,8 @@ type Connection<Node> = { nodes: Node[]; pageInfo?: PageInfo };
 type CommentMutation = "commentCreate" | "commentDelete" | "commentResolve" | "commentUnresolve" | "commentUpdate";
 
 /**
- * The fields of a query's answer: each query fills only its own, all typed as present. The comment mutations are
- * optional too, because `changeComment` reads them by name (api.js)
+ * The fields of a query's answer: each query fills only its own, all typed as present, but for the four comment
+ * mutations that `changeComment` reads by name (api.js), which are optional
  */
 type ApiData = {
   viewer: Viewer;
@@ -252,8 +249,7 @@ type ApiAnswer = { data?: ApiData; errors?: { message: string; extensions?: { co
 
 type ViewKey = import("./enums.js").ViewKey;
 
-/** A status with its issues */
-type Group = { state: WorkflowState; issues: Issue[] };
+type StatusGroup = { state: WorkflowState; issues: Issue[] };
 
 type Display = {
   by: Ordering;

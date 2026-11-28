@@ -4,13 +4,12 @@ import { MENU_RULE_HEIGHT_PX } from "../config.js";
 import { ask, dismiss } from "../channel.js";
 import { CommentChange, RequestKind } from "../enums.js";
 import { glyph, takeKeyboard } from "../ui.js";
-import { FRAME_PADDING_PX, entry, frame, rule } from "./menu.js";
+import { FRAME_CHROME_PX, entry, frame, rule } from "./menu.js";
 import { Height } from "../style.js";
 
 /** @typedef {Extract<Work, { kind: "comment" | "clipboard" }>} Request */
 /** @typedef {{ name: string, icon: string, label: string, request: Request }} Entry */
 
-// The entries in blocks set apart by rules: Edit and Delete only on my own comments, Resolve only on a thread's first
 /**
  * @param {PageComment} comment
  * @param {boolean} isMine
@@ -40,7 +39,7 @@ function entriesOf(comment, isMine) {
 /** @param {{ comment: PageComment, isMine: boolean }} props */
 export function heightFor({ comment, isMine }) {
   const groups = entriesOf(comment, isMine);
-  return groups.flat().length * Height.MENU_ROW + (groups.length - 1) * MENU_RULE_HEIGHT_PX + FRAME_PADDING_PX;
+  return groups.flat().length * Height.MENU_ROW + (groups.length - 1) * MENU_RULE_HEIGHT_PX + FRAME_CHROME_PX;
 }
 
 export class CommentMenu {

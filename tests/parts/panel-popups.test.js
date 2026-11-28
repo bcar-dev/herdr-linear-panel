@@ -7,6 +7,9 @@ import { at, settled, startPanel } from "../fixtures.js";
 import assert from "node:assert/strict";
 import { CHIP_PX, CHOICES_CHROME_PX, REQUESTS, ROW_PX, SPIN_MS, clickOn, enter, identifiers, row,
   updates } from "./panel-helpers.js";
+import { FRAME_CHROME_PX } from "../../mods/linear-panel/parts/menu.js";
+import { START_CHROME_PX } from "../../mods/linear-panel/parts/sizes.js";
+import { CHROME_PX as TEAMS_CHROME_PX } from "../../mods/linear-panel/parts/team-picker.js";
 
 describe("a popup and the panel together", () => {
   it("changes a status from the keyboard: the key on a row, a digit in the popup, the update, the reload", async () => {
@@ -28,8 +31,6 @@ describe("a popup and the panel together", () => {
     const panel = await startPanel({ app: { stored: { view: "all" } } });
     enter(panel);
     const drawn = (popup, pattern) => [...walk(popup.draw())].filter((node) => pattern.test(node.$.id ?? "")).length;
-    // A property's choices: the search line and the rule under it, the padding and the border, the list, and the chip
-    // naming the issue
     hover(row(panel.draw(), "back-1"), true, panel.context);
     press(panel.draw(), "s", panel.context);
     const choices = mountOverlay();
@@ -37,20 +38,17 @@ describe("a popup and the panel together", () => {
     clickOn(panel, "estimate-back-1");
     const bare = mountOverlay();
     assert.equal(bare.overlay.height, CHOICES_CHROME_PX + find(bare.draw(), "commands-list").$.style.h);
-    // The issue menu: its entries, a caption, two rules, the padding and the border. The Copy page: its entries, the
-    // padding and the border
     const root = panel.draw();
     send(root, row(root, "back-1"), "on_mouse_down:right", at(950, 200), panel.context);
     const menu = mountOverlay();
-    assert.equal(menu.overlay.height, drawn(menu, /^entry-/) * ROW_PX + 56);
+    assert.equal(menu.overlay.height, drawn(menu, /^entry-/) * ROW_PX + START_CHROME_PX);
     const entries = menu.draw();
     send(entries, find(entries, "entry-copy"), "on_click", {}, menu.context);
     const copies = mountOverlay();
-    assert.equal(copies.overlay.height, drawn(copies, /^entry-/) * ROW_PX + 12);
-    // The team picker: a row per team and its caption
+    assert.equal(copies.overlay.height, drawn(copies, /^entry-/) * ROW_PX + FRAME_CHROME_PX);
     press(panel.draw(), "c", panel.context);
     const teams = mountOverlay();
-    assert.equal(teams.overlay.height, drawn(teams, /^item-/) * ROW_PX + 38);
+    assert.equal(teams.overlay.height, drawn(teams, /^item-/) * ROW_PX + TEAMS_CHROME_PX);
   });
 });
 

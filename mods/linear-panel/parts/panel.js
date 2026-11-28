@@ -284,7 +284,7 @@ export class Panel {
     this.requests.settle(this.store.loadStatusHistory(issue), "the status history", context);
   }
 
-  // The tooltip of a row's cycle tells the points planned in a cycle to come
+  // The tooltip of a cycle to come tells the points planned in it
   /**
    * @param {Cycle} cycle
    * @param {Context} context
@@ -293,7 +293,7 @@ export class Panel {
     this.requests.settle(this.store.loadPlannedPoints(cycle, this.loader.loadedAt), "the planned points", context);
   }
 
-  // The tooltip of a row's merge requests tells what they changed and who reviewed them
+  // The tooltip of an issue's merge requests tells what they changed and who reviewed them
   /**
    * @param {Issue} issue
    * @param {Context} context
@@ -303,7 +303,7 @@ export class Panel {
       context);
   }
 
-  // A picker opened before the answer comes finds no labels to offer
+  // Until the answer comes, a press that wants the label picker only asks for the labels and opens nothing
   /**
    * @param {string} team
    * @param {Context} context
@@ -313,7 +313,7 @@ export class Panel {
   }
 
   /**
-   * @param {Group} group
+   * @param {StatusGroup} group
    * @param {Context} context
    */
   fold(group, context) {
@@ -356,7 +356,7 @@ export class Panel {
   }
 
   /**
-   * @param {Group} group
+   * @param {StatusGroup} group
    * @param {Context} context
    */
   aim(group, context) {
@@ -370,7 +370,7 @@ export class Panel {
   // issue's page in the panel, or with the command key held, in the tracker. Otherwise it is a drop
   /**
    * @param {Issue} issue
-   * @param {Group} group
+   * @param {StatusGroup} group
    * @param {Context} context
    * @param {MouseButtonEvent} event
    */
@@ -429,7 +429,7 @@ export class Panel {
   }
 
   /**
-   * @param {Group} group
+   * @param {StatusGroup} group
    * @param {Context} context
    */
   drop(group, context) {
@@ -443,16 +443,16 @@ export class Panel {
 
   // A round button with an icon, a tooltip and a click. Under the pointer the icon goes brighter and the circle around
   // it stays as it is. A hover style does not recolor an icon, which takes its color when it is described, so the panel
-  // notes which button is under the pointer (`hoveredControl`). `ring` false leaves the circle without a border
+  // notes which button is under the pointer (`hoveredControl`)
   /**
    * @param {Theme} theme
    * @param {{ id: string, name: string, label: string, action: (context: Context) => void, caps?: string[],
-   *   glyph?: number, size?: number, ring?: boolean, side?: Tooltip["side"] }} button
+   *   glyph?: number, size?: number, bordered?: boolean, side?: Tooltip["side"] }} button
    */
   iconButton(theme, { id, name, label, action, caps = [], glyph = ICON_BUTTON_GLYPH_PX,
-    size = Height.ICON_BUTTON, ring = true, side }) {
+    size = Height.ICON_BUTTON, bordered = true, side }) {
     const circle = roundButton(id, size)
-      .when(ring, (element) => element.border_1()
+      .when(bordered, (element) => element.border_1()
         .border_color(theme.border));
     const hover = (/** @type {boolean} */ on, /** @type {Context} */ context) => this.hoverControl(id, on, context);
     return this.control(this.hints.on(circle, label, { caps, side, id, hover }), action)

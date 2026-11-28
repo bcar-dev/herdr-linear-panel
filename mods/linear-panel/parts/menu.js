@@ -7,7 +7,7 @@ import { Height, Radius, Space, Text } from "../style.js";
 const BORDER_PX = 1;
 const FRAME_INSET_PX = 5;
 // What the frame takes above and below its rows: its padding and its border, twice
-export const FRAME_PADDING_PX = 2 * (FRAME_INSET_PX + BORDER_PX);
+export const FRAME_CHROME_PX = 2 * (FRAME_INSET_PX + BORDER_PX);
 const SEARCH_ROW_HEIGHT_PX = 34;
 
 // The box around a popup. The mod draws it: Herdr's own has corners that cannot be made rounder
@@ -67,7 +67,7 @@ export const item = (theme, id, label, action, ticked) =>
  * @param {{ caps?: string[] | null, arrow?: boolean, lit?: boolean }} options
  */
 export const entry = (theme, id, icon, label, { caps, arrow, lit } = {}) =>
-  pillRow(theme, `entry-${id}`, Height.MENU_ROW, { lit: lit === undefined })
+  pillRow(theme, `entry-${id}`, Height.MENU_ROW, { hoverable: lit === undefined })
     .rounded(Radius.ROW)
     .text_color(theme.foreground)
     .when(Boolean(lit), (element) => element.bg(theme.selected))
@@ -111,13 +111,13 @@ export const rule = (theme) => div()
 /**
  * @param {Theme} theme
  * @param {import("gpui-base").InputState} input
- * @param {number} [size] the text's
+ * @param {number} [textSize]
  */
-export const searchField = (theme, input, size = Text.BODY) =>
+export const searchField = (theme, input, textSize = Text.BODY) =>
   Input.new(input)
     .flex_1()
     .h_full()
-    .text_size(size)
+    .text_size(textSize)
     .text_color(theme.foreground);
 
 // The line of a popup that has a field, and the keys that open the popup after it

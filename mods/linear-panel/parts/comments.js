@@ -130,7 +130,6 @@ export class Comments {
     this.edited?.field.release();
   }
 
-  // A field starts from its draft, else from `text`
   /**
    * @param {string} placeholder
    * @param {(context: Context) => void} submit
@@ -142,6 +141,11 @@ export class Comments {
     field.set_value(this.panel.store.drafts.get(key) ?? text);
     field.set_auto_grow(FIELD_MIN_ROWS, FIELD_MAX_ROWS);
     this.watch(field);
+    // Kept as it is typed, so that a page still open when Herdr quits loses nothing
+    field.on("change", () => {
+      const typed = field.value();
+      this.panel.store.keepDrafts([[key, typed.trim() === text.trim() ? "" : typed]]);
+    });
     field.on("submit", (_event, context) => submit(context));
     return field;
   }

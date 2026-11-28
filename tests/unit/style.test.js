@@ -53,7 +53,7 @@ it("sizes text, corners and gaps from the shared scale in style.js", () => {
 // Inside a group sized by its content, Herdr lays the group out as if it were empty when a child has a negative
 // margin. These three sit in a box of fixed width or a column, where the margin is safe
 const SAFE_NEGATIVE_MARGINS = [
-  "mods/linear-panel/parts/commands.js: .mx(-PADDING_PX / 2)",
+  "mods/linear-panel/parts/commands.js: .mx(-INSET_PX)",
   "mods/linear-panel/parts/issue-page.js: .mx(-10)",
   "mods/linear-panel/ui.js: .ml(-half)",
 ];

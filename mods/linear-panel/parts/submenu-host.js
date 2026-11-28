@@ -6,7 +6,7 @@ import { zoom } from "../ui.js";
 const PAGE_DELAY_MS = 140;
 
 export class SubmenuHost {
-  /** The entry the page showing belongs to, and its overlay @type {{ of: string, overlay: string } | null} */
+  /** The entry the page showing belongs to, and its overlay @type {{ entryId: string, overlay: string } | null} */
   page = null;
   /** @type {string | null | undefined} */
   #rested;
@@ -50,7 +50,7 @@ export class SubmenuHost {
   }
 
   get lit() {
-    return this.#rested === undefined ? this.page?.of ?? null : this.#rested;
+    return this.#rested === undefined ? this.page?.entryId ?? null : this.#rested;
   }
 
   /**
@@ -60,12 +60,12 @@ export class SubmenuHost {
    */
   turnTo(id, opens, context) {
     // Herdr may have closed the page by itself (Escape closes the popup on top): then it is opened again
-    if (this.page?.of === id && popups()
+    if (this.page?.entryId === id && popups()
       .includes(this.page.overlay)) return;
     this.close();
     this.#openPage = opens;
     this.#placedAtZoom = zoom();
-    this.page = id !== null && opens ? { of: id, overlay: opens(this.#entryAcrossMenu()) } : null;
+    this.page = id !== null && opens ? { entryId: id, overlay: opens(this.#entryAcrossMenu()) } : null;
     context.notify();
   }
 
@@ -91,7 +91,7 @@ export class SubmenuHost {
       this.#measuredAtZoom = now;
     }
     this.close();
-    this.turnTo(page.of, this.#openPage, context);
+    this.turnTo(page.entryId, this.#openPage, context);
   }
 
   #entryAcrossMenu() {

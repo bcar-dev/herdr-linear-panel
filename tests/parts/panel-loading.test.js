@@ -273,7 +273,6 @@ describe("what is kept between runs", () => {
     await startPanel();
     const kept = host.stored[TEAMS_KEPT];
     assert.ok(kept);
-    // A new run: the teams are known before the tracker answers, and are asked once more
     const second = await startPanel({ load: false, stored: { [TEAMS_KEPT]: kept } });
     assert.equal(second.view.part.store.teams.size, 2);
     second.draw();
