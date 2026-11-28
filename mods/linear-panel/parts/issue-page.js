@@ -18,7 +18,7 @@ import { estimateText, memberName } from "../lib/teams.js";
 import { PAGE_KEYS, propertyTooltip } from "../lib/keys.js";
 import { textWidth } from "../lib/placement.js";
 import { cycleCard, timeInStatus } from "./issue-list.js";
-import { Comments } from "./comments.js";
+import { Comments, NEW_THREAD } from "./comments.js";
 import { markdownView } from "./markdown-view.js";
 import { mergeCardOf } from "./merge-card.js";
 import { Radius, Space, Text } from "../style.js";
@@ -403,7 +403,7 @@ export class IssuePage {
    * @param {Theme} theme
    * @param {string} id
    * @param {Field} state
-   * @param {string} replyTo "" for a new comment
+   * @param {string} replyTo the thread's first comment, or NEW_THREAD
    * @param {boolean} [mine]
    */
   composing(theme, id, state, replyTo, mine = false) {
@@ -677,6 +677,6 @@ export class IssuePage {
         .child(this.box(theme, v_flex()
           .flex_none()
           .mt(12))
-          .child(this.composing(theme, "comment", this.comments.composer, ""))));
+          .child(this.composing(theme, "comment", this.comments.composer, NEW_THREAD))));
   }
 }
