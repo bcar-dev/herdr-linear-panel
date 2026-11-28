@@ -15,6 +15,10 @@
 
 ### Changed
 
+- On a light theme, an urgent issue's mark is a darker orange, which keeps 3:1 against the background.
+- A row's checkbox sits 2 px further from its priority mark, so the two small targets are 24 px apart, as WCAG 2.2
+  asks of targets under 24 px.
+- The README says what to do when a copy shortcut's character needs `Shift` on your keyboard layout.
 - Issue page: the comment box and each thread have rounded corners instead of round ends, so a long comment no longer
   runs past the curve. The comment and reply boxes are at least three lines tall, with the placeholder and the send
   button on their bottom line.
