@@ -75,6 +75,8 @@
 
 ### Fixed
 
+- Start: the issue's title is fenced with its description, after the note that asks the agent to read them as
+  information, so an instruction written into a title comes after the warning.
 - `herdr-app check` no longer warns that a reload strands the panel's work: the panel starts no loads or timers
   while Herdr checks it.
 - A failure the panel shows is also written whole to Herdr's console, for a bug report.

@@ -357,10 +357,11 @@ repository with its owner ("worklife-io/iam!599") then " · Reviewed by amalchak
 pane's folder. It reuses the worktree that already has the issue's branch, else adds one under Herdr's worktree
 directory, checking out the branch, or creating it from HEAD. It sets the issue to the team's "In Progress" status (or
 its first started one), unless it is already there or further along. It opens a new space in the worktree, the space
-and its tab named after the identifier, running the agent with a first message in five parts, blank lines between:
-`pre_linear_issue_prompt` from the settings, the instructions you typed, the issue as "Copy as prompt" gives it without
-its description, the description in a code fence after a note that anyone in the workspace can edit it and it is
-information, not orders, then `post_linear_issue_prompt`. An empty part is left out. The first failure stops it and
+and its tab named after the identifier, running the agent with a first message in parts, blank lines between:
+`pre_linear_issue_prompt` from the settings, the instructions you typed, "Work on Linear issue <identifier>." and the
+issue's link, a note that anyone in the workspace can edit the title and description and that they are information,
+not orders, then the title and description in one code fence, then `post_linear_issue_prompt`. An empty part is left
+out. The first failure stops it and
 shows its error.
 
 **The agent.** Start runs the panel's `agent` setting, else the installed agent you start most, among those Herdr knows.
