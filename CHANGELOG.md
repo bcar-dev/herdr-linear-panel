@@ -26,6 +26,8 @@
 - The README explains what to do when your keyboard layout needs `Shift` for a copy shortcut's character.
 - `RECIPE.md` names the menu rule's height and the style scale the way the code does, and lists only the style rules
   the tests enforce. A test checks that every constant the recipe names exists with the value it gives.
+- `RECIPE.md` matches the code again: it describes the delete dialog, drafts saved as you type, the arrow keys, the
+  rate-limit pause, the renamed popup props and the new parts, and its examples use made-up names.
 - Comments: 40 that no longer matched the code are fixed, 48 that only repeated it are gone, and the names they had to
   explain are renamed: `highlightedId` (was `litId`), `popupIssueId`, `StatusGroup`, a tooltip's `id` (was `key`),
   `standalone` (was `searchable`), `asPopup` and `hideIssueChip` (were `compact` and `bare`), `agentName`, an edit's
