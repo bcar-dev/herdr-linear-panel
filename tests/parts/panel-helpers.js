@@ -1,0 +1,39 @@
+// What the panel's tests share: finding rows and icons, the pointer entering the panel, a click by id
+import { click, find, send, texts, walk } from "../host/elements.js";
+import { at, startPanel } from "../fixtures.js";
+
+export const REQUESTS = "linear-panel.requests";
+// Longer than a spinner's shortest turn, shorter than a request's timeout
+export const SPIN_MS = 1000;
+export const row = (root, id) => find(root, `issue-${id}`);
+export const iconOf = (node, name) => [...walk(node)]
+  .find((child) => child.$.kind === "svg" && child.$.args[0].endsWith(`/${name}.svg`));
+export const identifiers = (root) => texts(find(root, "issues")).filter((piece) => /^[A-Z]+-\d+$/.test(piece));
+export const updates = (server) => server.asked.filter((request) => request.kind === "update")
+  .map((request) => request.variables);
+// Tells the panel where it is in the window, as the first move of the pointer over it does
+export function enter(panel) {
+  const root = panel.draw();
+  send(root, root, "on_mouse_move", at(950, 100), panel.context);
+}
+// A click on the element of that id, in a fresh drawing
+export function clickOn(panel, id, modifiers) {
+  const root = panel.draw();
+  click(root, find(root, id), panel.context, modifiers);
+}
+// A panel that has no key yet: it shows the header (the name of the tracker and Reload) over the setup
+export async function withoutKey(options) {
+  const panel = await startPanel({ ...options, load: false, key: "" });
+  panel.draw();
+  await panel.context.idle();
+  return panel;
+}
+// The issues a drag carries: each shows a second time, beside the pointer
+export const carried = (root) => texts(root)
+  .filter((piece, nth, all) => /^[A-Z]+-\d+$/.test(piece) && all.indexOf(piece) < nth);
+// What is carried once the pointer has moved on: nothing, unless an issue is still pressed
+export function carriedOnMove(panel) {
+  const root = panel.draw();
+  send(root, root, "on_mouse_move", at(950, 300), panel.context);
+  return carried(panel.draw());
+}

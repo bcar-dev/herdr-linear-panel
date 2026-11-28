@@ -15,6 +15,10 @@
 
 ### Changed
 
+- Tests: the panel's and the issue page's tests are split by feature into files of 60 to 620 lines, sharing their
+  helpers (`panel-helpers.js`, `issue-page-helpers.js`). The stand-in for Herdr also checks a text view's own methods
+  and the methods of a hover style, and fails when `HERDR_APP_HOME` names a home it cannot read methods from, instead
+  of letting every call through. No test sleeps: two that did now set the clock.
 - Styles: a row's corners, the merge card's gap and Markdown's body text come from the shared scale, and icons share
   one named size (`ICON_PX`, 14 px). The style test also catches a bare number in a corner such as `rounded_t`, or in
   a ternary's branch.
