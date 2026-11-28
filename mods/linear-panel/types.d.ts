@@ -41,15 +41,17 @@ type Point = { x: number; y: number };
 type Bounds = { x: number; y: number; width: number; height: number };
 
 /**
- * Where a popup opens (lib/placement.js): at a press inside the panel's `frame`, or `beside` a menu entry, on the right
- * of it, or with `narrow` on the right whatever the room: the popup is then made as narrow as the room needs. `below`
- * is a control the popup opens under, at its left. `gap` is the space between the popup and the control, `lead` how far
- * down the popup the middle of its first row is (window pixels)
+ * Where a popup opens (lib/placement.js), one way only: at a press (`point`) inside the panel's `frame`, or at the
+ * pointer without one; `below` or `above` a control, at its left; or `beside` a menu entry, on the right of it, or with
+ * `narrow` on the right whatever the room, the popup then made as narrow as the room needs. `gap` is the space between
+ * the popup and the control, `lead` how far down the popup the middle of its first row is (window pixels)
  */
-type Where = {
-  point?: Point; frame?: Bounds; beside?: Bounds; below?: Bounds; above?: Bounds; narrow?: boolean; gap?: number;
-  lead?: number;
-};
+type Where = { frame?: Bounds; gap?: number } & (
+  | { point?: Point; beside?: never; below?: never; above?: never; narrow?: never; lead?: never }
+  | { below: Bounds; point?: never; beside?: never; above?: never; narrow?: never; lead?: never }
+  | { above: Bounds; point?: never; beside?: never; below?: never; narrow?: never; lead?: never }
+  | { beside: Bounds; narrow?: boolean; lead?: number; point?: never; below?: never; above?: never }
+);
 
 /** What a tooltip says above its label (parts/hints.js): the element, and its size, which places the tooltip */
 type TooltipBody = { element: NativeElement; width: number; height: number };

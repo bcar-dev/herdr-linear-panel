@@ -76,8 +76,9 @@ export class IssueMenu {
   render(theme) {
     const { issues, teams, myId, agent, overlay } = this, [issue] = issues;
     const single = issue !== undefined && issues.length === 1;
+    // Without the entry's bounds, the page opens at the pointer
     /** @param {Bounds} [bounds] */
-    const beside = (bounds) => ({ beside: bounds, frame: this.frame, gap: 0 });
+    const beside = (bounds) => (bounds ? { beside: bounds, frame: this.frame, gap: 0 } : { frame: this.frame });
     /**
      * @param {string} id
      * @param {NativeElement} icon

@@ -73,8 +73,7 @@ export function span(cycle) {
  * @param {number} now
  */
 export const cycleNote = (cycle, cycles, now) =>
-  [span(cycle), TENSES[tense(cycle, cycles, now)]].filter(Boolean)
-    .join(" · ");
+  [span(cycle), TENSES[tense(cycle, cycles, now)]].filter(Boolean).join(" · ");
 
 // Today is included: on its last Friday, 1 is left
 /**

@@ -172,8 +172,7 @@ export class Commands {
   /** @param {{ group?: number, title?: string }[]} rows */
   reveal(rows) {
     if (this.litRow < 0) return;
-    const between = rows.slice(0, this.litRow + 1)
-      .filter((_row, nth) => hasBreakBefore(rows, nth)).length;
+    const between = rows.slice(0, this.litRow + 1).filter((_row, nth) => hasBreakBefore(rows, nth)).length;
     this.scroll.scroll_to_item(this.litRow + between);
   }
 
@@ -256,31 +255,13 @@ export class Commands {
     context.notify();
   }
 
-  /** @param {Theme} theme */
-  render(theme) {
-    const rows = this.rows = this.choices(theme);
-    if (this.litRow >= rows.length) this.litRow = 0;
-    const [only] = this.targets;
-    const chip = only && this.targets.length === 1 ? `${only.identifier} · ${only.title}` : issuesName(this.targets);
-    const field = this.fields[this.page], besideMenu = Boolean(this.props.parent);
-    const heading = field ? searchField(theme, field, 13) : div()
-      .child("Actions");
-    // A dialog has a height to fill and its list takes what is left. A popup is as tall as its content, where a list
-    // that only flexes collapses to nothing: there it gets its own height
-    const list = v_flex()
-      .id("commands-list")
-      .overflow_y_scroll()
-      .track_scroll(this.scroll);
-    const sized = this.compact
-      ? list.flex_none()
-        .h(Math.min(rows.length, this.props.visible ?? PICK_MAX_ROWS) * ROW + breaksHeight(rows) || ROW)
-      : list.flex_1()
-        .min_h(0);
-    /**
-     * @param {Choice} row
-     * @param {number} nth
-     */
-    const line = (row, nth) => pillRow(theme, `command-${nth}`, ROW, { lit: false })
+  /**
+   * @param {Theme} theme
+   * @param {Choice} row
+   * @param {number} nth
+   */
+  #line(theme, row, nth) {
+    return pillRow(theme, `command-${nth}`, ROW, { lit: false })
       .rounded(Radius.ROW)
       .when(nth === this.litRow, (element) => element.bg(theme.selected))
       .on_mouse_move((_event, context) => { if (this.litRow !== nth) { this.litRow = nth; context.notify(); } })
@@ -326,6 +307,47 @@ export class Commands {
           .font_family(MONO)
           .child(row.key)]
         : [keycaps(theme, row.caps ?? [row.key.toUpperCase()])]);
+  }
+
+  // The chip naming the issues the window acts on
+  /** @param {Theme} theme */
+  #chip(theme) {
+    const [only] = this.targets;
+    return h_flex()
+      .flex_none()
+      .min_w(0)
+      .px(6)
+      .pt(4)
+      .child(div()
+        .min_w(0)
+        .truncate()
+        .px(8)
+        .py(2)
+        .rounded(Radius.ROW)
+        .bg(theme.raised)
+        .text_size(Text.SMALL)
+        .text_color(theme.muted)
+        .child(only && this.targets.length === 1 ? `${only.identifier} · ${only.title}` : issuesName(this.targets)));
+  }
+
+  /** @param {Theme} theme */
+  render(theme) {
+    const rows = this.rows = this.choices(theme);
+    if (this.litRow >= rows.length) this.litRow = 0;
+    const field = this.fields[this.page], besideMenu = Boolean(this.props.parent);
+    const heading = field ? searchField(theme, field, 13) : div()
+      .child("Actions");
+    // A dialog has a height to fill and its list takes what is left. A popup is as tall as its content, where a list
+    // that only flexes collapses to nothing: there it gets its own height
+    const list = v_flex()
+      .id("commands-list")
+      .overflow_y_scroll()
+      .track_scroll(this.scroll);
+    const sized = this.compact
+      ? list.flex_none()
+        .h(Math.min(rows.length, this.props.visible ?? PICK_MAX_ROWS) * ROW + breaksHeight(rows) || ROW)
+      : list.flex_1()
+        .min_h(0);
     return boxed(theme, v_flex()
       .id("commands")
       .track_focus(this.handle)
@@ -338,21 +360,7 @@ export class Commands {
       .key_context(CONTEXT)
       .on_action(ESCAPE, (_event, context) => this.escape(context))
       .on_key_down((event, context) => this.key(event, context))
-      .when(!this.bare, (element) => element.child(h_flex()
-        .flex_none()
-        .min_w(0)
-        .px(6)
-        .pt(4)
-        .child(div()
-          .min_w(0)
-          .truncate()
-          .px(8)
-          .py(2)
-          .rounded(Radius.ROW)
-          .bg(theme.raised)
-          .text_size(Text.SMALL)
-          .text_color(theme.muted)
-          .child(chip))))
+      .when(!this.bare, (element) => element.child(this.#chip(theme)))
       .child(h_flex()
         .h(Height.FIELD)
         .flex_none()
@@ -376,7 +384,7 @@ export class Commands {
         .children(rows.flatMap((row, nth) => [
           ...(!hasBreakBefore(rows, nth) ? [] : [row.title ? caption(theme, row.title)
             .h(GROUP_TITLE_HEIGHT_PX) : rule(theme)]),
-          line(row, nth),
+          this.#line(theme, row, nth),
         ]))
         .when(!rows.length, (element) => element.child(div()
           .p(8)

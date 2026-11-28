@@ -54,8 +54,7 @@ describe("an issue's page", () => {
   it("lists the merge requests, then the properties, then the labels", async () => {
     const panel = await opened();
     const page = find(slideIn(panel), "issue-page");
-    assert.deepEqual(texts(page)
-      .slice(0, 13), ["BACK-1", "Diffs", "Change 12", "Properties", "In Progress",
+    assert.deepEqual(texts(page).slice(0, 13), ["BACK-1", "Diffs", "Change 12", "Properties", "In Progress",
       "B", "Backend", "Urgent", "Unassigned", "3 Points", "Cycle 12", "Labels", "Add label"]);
   });
 
@@ -210,8 +209,7 @@ describe("a comment on the page", () => {
 
   it("shows no reactions: they are not part of the page", async () => {
     const root = slideIn(await opened());
-    assert.equal([...walk(root)].some((node) => String(node.$.id)
-      .startsWith("reaction-")), false);
+    assert.equal([...walk(root)].some((node) => String(node.$.id).startsWith("reaction-")), false);
   });
 });
 
@@ -255,8 +253,7 @@ describe("deleting a comment", () => {
     assert.ok(host.closed.includes(dialog.overlay.id));
     panel.draw();
     await panel.context.idle();
-    assert.deepEqual(deletes(panel)
-      .map((request) => request.variables), [{ id: "c3" }]);
+    assert.deepEqual(deletes(panel).map((request) => request.variables), [{ id: "c3" }]);
   });
 
   it("deletes on Enter too, and nothing on Cancel; opens in the middle of the window until the panel is placed",
@@ -988,8 +985,7 @@ describe("what the page keeps from being lost", () => {
     ask({ ids: ["back-1"], kind: "update", input: { priority: 2 } });
     panel.draw();
     await panel.context.idle();
-    assert.deepEqual(updates(panel)
-      .map((request) => request.variables), [{ ids: ["back-1"], input: { priority: 2 } }]);
+    assert.deepEqual(updates(panel).map((request) => request.variables), [{ ids: ["back-1"], input: { priority: 2 } }]);
   });
 
   it("keeps a comment in its field until it is posted, and puts it back when the tracker refuses it", async () => {
@@ -1122,10 +1118,9 @@ const described = async (description = DESCRIPTION) => {
 describe("the description", () => {
   it("is drawn as Markdown, each heading at its own size, and read-only", async () => {
     const panel = await described();
-    assert.deepEqual(views(panel)
-      .map((node) => [node.$.args[0], node.$.args[1], node.$.style.text_size]),
-    [["description", "Title", 22], ["description-1", "first line\nsecond line", 13],
-      ["description-2", "Next", 19], ["description-3", "last", 13]]);
+    assert.deepEqual(views(panel).map((node) => [node.$.args[0], node.$.args[1], node.$.style.text_size]),
+      [["description", "Title", 22], ["description-1", "first line\nsecond line", 13],
+        ["description-2", "Next", 19], ["description-3", "last", 13]]);
     assert.equal([...walk(find(slideIn(panel), "issue-page"))].some((node) => node.$.kind === "Editor"), false);
   });
 

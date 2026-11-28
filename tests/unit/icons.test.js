@@ -31,8 +31,7 @@ describe("the icon tables", () => {
   });
 
   it("leave no icon file unreferenced", () => {
-    const code = sources(MOD)
-      .join("\n");
+    const code = sources(MOD).join("\n");
     const files = readdirSync(`${MOD}/icons`)
       .filter((file) => file.endsWith(".svg"))
       .map((file) => file.slice(0, -4));

@@ -479,12 +479,11 @@ export class IssuePage {
   text(theme, comment) {
     const { edited } = this.comments;
     if (edited?.id !== comment.id) {
-      return markdownView(`body-${comment.id}`, comment.body, true)
-        .on_mouse_down("left", (_event, context) => {
-          context.stop_propagation();
-          this.commentHasKeyboard = true;
-          context.notify();
-        });
+      return markdownView(`body-${comment.id}`, comment.body, true).on_mouse_down("left", (_event, context) => {
+        context.stop_propagation();
+        this.commentHasKeyboard = true;
+        context.notify();
+      });
     }
     const { field } = edited;
     return v_flex()
@@ -567,6 +566,51 @@ export class IssuePage {
         .bg(this.edge(theme)), this.composing(theme, `reply-${id}`, reply, id, true)] : []);
   }
 
+  // The back button, the identifier and the copy buttons, then the title, edited in place
+  /**
+   * @param {Theme} theme
+   * @param {Issue} issue
+   * @param {(context: Context) => void} close
+   */
+  #header(theme, issue, close) {
+    const back = this.panel.control(pillRow(theme, "page-back", 32, { lit: false })
+      .w(40)
+      .justify_center()
+      .border_1()
+      .border_color(theme.muted)
+      .bg(this.surface(theme)), close)
+      .child(svg(icon("chevrons-right"))
+        .size(16)
+        .text_color(lit(theme, this.panel.hoveredControl === "page-back")));
+    return v_flex()
+      .flex_none()
+      .border_b(1)
+      .border_color(theme.border)
+      .child(h_flex()
+        .h(46)
+        .flex_none()
+        .px(8)
+        .gap(Space.L)
+        .items_center()
+        .child(this.panel.hints.on(back, "Back to the issues", { caps: ["Esc"], key: "page-back",
+          hover: (on, context) => this.panel.hoverControl("page-back", on, context) }))
+        .child(this.identifier(theme, issue))
+        .child(div()
+          .flex_1())
+        .child(this.copies(theme, issue)))
+      .child(div()
+        .flex_none()
+        .px(16)
+        .pb(10)
+        .on_mouse_down("left", pressFocuses(this.title))
+        .child(Input.new(this.title)
+          .w_full()
+          .h(30)
+          .text_size(Text.TITLE)
+          .font_semibold()
+          .text_color(theme.foreground)));
+  }
+
   // The page is as wide as the panel, which can be resized while the page shows; `width` only says how far right it
   // waits
   /**
@@ -577,8 +621,7 @@ export class IssuePage {
   render(theme, width, close) {
     const issue = this.current();
     const layoutKey = [Boolean(this.panel.requests.failed), this.diffsOpen, merges(issue).length, zoom(),
-      issue.labels.nodes.map((label) => label.id)
-        .join()].join("|");
+      issue.labels.nodes.map((label) => label.id).join()].join("|");
     if (layoutKey !== this.layoutKey) {
       this.layoutKey = layoutKey;
       this.notedBounds.clear();
@@ -589,15 +632,6 @@ export class IssuePage {
       .w_full()
       .text_size(Text.BODY)
       .children(this.comments.description ? [markdownView("description", this.comments.description)] : []);
-    const back = this.panel.control(pillRow(theme, "page-back", 32, { lit: false })
-      .w(40)
-      .justify_center()
-      .border_1()
-      .border_color(theme.muted)
-      .bg(this.surface(theme)), close)
-      .child(svg(icon("chevrons-right"))
-        .size(16)
-        .text_color(lit(theme, this.panel.hoveredControl === "page-back")));
     return v_flex()
       .id("issue-page")
       .absolute()
@@ -614,33 +648,7 @@ export class IssuePage {
         this.panel.handle.focus();
       })
       .on_mouse_up("left", (_event, context) => context.stop_propagation())
-      .child(v_flex()
-        .flex_none()
-        .border_b(1)
-        .border_color(theme.border)
-        .child(h_flex()
-          .h(46)
-          .flex_none()
-          .px(8)
-          .gap(Space.L)
-          .items_center()
-          .child(this.panel.hints.on(back, "Back to the issues", { caps: ["Esc"], key: "page-back",
-            hover: (on, context) => this.panel.hoverControl("page-back", on, context) }))
-          .child(this.identifier(theme, issue))
-          .child(div()
-            .flex_1())
-          .child(this.copies(theme, issue)))
-        .child(div()
-          .flex_none()
-          .px(16)
-          .pb(10)
-          .on_mouse_down("left", pressFocuses(this.title))
-          .child(Input.new(this.title)
-            .w_full()
-            .h(30)
-            .text_size(Text.TITLE)
-            .font_semibold()
-            .text_color(theme.foreground))))
+      .child(this.#header(theme, issue, close))
       .children(this.panel.requests.failed ? [div()
         .id("page-failed")
         .flex_none()

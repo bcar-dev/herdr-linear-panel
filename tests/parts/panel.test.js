@@ -16,8 +16,7 @@ const SPIN_MS = 1000;
 const row = (root, id) => find(root, `issue-${id}`);
 const iconOf = (node, name) => [...walk(node)]
   .find((child) => child.$.kind === "svg" && child.$.args[0].endsWith(`/${name}.svg`));
-const identifiers = (root) => texts(find(root, "issues"))
-  .filter((piece) => /^[A-Z]+-\d+$/.test(piece));
+const identifiers = (root) => texts(find(root, "issues")).filter((piece) => /^[A-Z]+-\d+$/.test(piece));
 const updates = (server) => server.asked.filter((request) => request.kind === "update")
   .map((request) => request.variables);
 // Tells the panel where it is in the window, as the first move of the pointer over it does
@@ -84,9 +83,8 @@ describe("loading", () => {
   it("lists the current cycle's issues by status, with their number", async () => {
     const root = (await startPanel({ app: { stored: { totals: "count" } } })).draw();
     assert.deepEqual(identifiers(root), ["BACK-1", "BACK-2", "BACK-3"]);
-    assert.deepEqual(texts(find(root, "issues"))
-      .filter((piece) => ["In Progress", "Todo", "Done"].includes(piece)),
-    ["In Progress", "Todo", "Done"]);
+    assert.deepEqual(texts(find(root, "issues")).filter((piece) => ["In Progress", "Todo", "Done"].includes(piece)),
+      ["In Progress", "Todo", "Done"]);
     assert.match(text(root), /3 issues/);
     assert.doesNotMatch(text(root), /ends 20/);
   });
@@ -94,14 +92,11 @@ describe("loading", () => {
   it("shows a spinner for the first load, for at least a moment after the answer", async () => {
     const panel = await startPanel({ load: false });
     assert.match(text(panel.draw()), /Loading issues…/);
-    assert.ok(icons(panel.draw())
-      .includes("spinner"));
+    assert.ok(icons(panel.draw()).includes("spinner"));
     await panel.context.idle();
-    assert.ok(icons(panel.draw())
-      .includes("spinner"));
+    assert.ok(icons(panel.draw()).includes("spinner"));
     panel.context.elapse();
-    assert.ok(!icons(panel.draw())
-      .includes("spinner"));
+    assert.ok(!icons(panel.draw()).includes("spinner"));
   });
 
   it("shows how to add a key when there is none, and copies the command that stores one", async () => {
@@ -196,8 +191,7 @@ describe("loading", () => {
     panel.context.tick();
     await panel.context.idle();
     assert.deepEqual(panel.server.kinds(), ["issues", "teams", "issues"]);
-    assert.ok(!icons(panel.draw())
-      .includes("spinner"));
+    assert.ok(!icons(panel.draw()).includes("spinner"));
   });
 
   it("does not reload on the timer while another panel shows", async () => {
@@ -213,8 +207,7 @@ describe("on Linux and Windows", () => {
   const openRow = async (panel, id) => {
     await clickRow(panel, id, { held: { control: true }, wait: false });
     await settled();
-    return host.ran.filter((ran) => !["sh", "cmd"].includes(ran.command))
-      .map((ran) => [ran.command, ...ran.args]);
+    return host.ran.filter((ran) => !["sh", "cmd"].includes(ran.command)).map((ran) => [ran.command, ...ran.args]);
   };
 
   it("reads the key from the variable or the keyring on Linux", async () => {
@@ -278,8 +271,7 @@ describe("on Linux and Windows", () => {
       args) => { if (args[0].startsWith("linear://")) throw new Error("spawn xdg-open ENOENT"); return {}; };
     clickOn(panel, "home");
     await settled();
-    assert.deepEqual(host.ran.slice(-2)
-      .map((ran) => ran.args), [["linear://linear.app/"], ["https://linear.app/"]]);
+    assert.deepEqual(host.ran.slice(-2).map((ran) => ran.args), [["linear://linear.app/"], ["https://linear.app/"]]);
   });
 });
 
@@ -758,8 +750,7 @@ describe("drag and drop", () => {
     // The pointer is 50 by 220 window pixels inside the panel: half as much in the pixels of a style at zoom 2
     const zoomed = await startPanel({ app: { settings: { zoom: 2 } } });
     const beside = (root) =>
-      [...walk(root)].find((node) => node.$.style.absolute && text(node)
-        .includes("BACK-2")).$.style;
+      [...walk(root)].find((node) => node.$.style.absolute && text(node).includes("BACK-2")).$.style;
     const twice = beside(carry(zoomed, "back-2", "back-1"));
     assert.deepEqual([twice.left, twice.top], [25 + 14, 110 + 10]);
     const once = beside(carry(await startPanel(), "back-2", "back-1"));
@@ -942,8 +933,7 @@ describe("keys", () => {
     const panel = await startPanel();
     panel.context.elapse();
     press(panel.draw(), "r", panel.context);
-    assert.ok(icons(panel.draw())
-      .includes("spinner"));
+    assert.ok(icons(panel.draw()).includes("spinner"));
     await panel.context.idle();
     assert.deepEqual(panel.server.kinds(), ["issues", "teams", "issues", "teams"]);
   });
@@ -1036,8 +1026,7 @@ describe("header", () => {
     host.exec = (command, args) => (args[0] === "-a" ? { code: 1 } : {});
     clickOn(panel, "home");
     await settled();
-    assert.deepEqual(host.ran.slice(-2)
-      .map((ran) => ran.args), [["-a", "Linear"], ["https://linear.app/"]]);
+    assert.deepEqual(host.ran.slice(-2).map((ran) => ran.args), [["-a", "Linear"], ["https://linear.app/"]]);
   });
 
   it("shows the tracker's logo before its name, as a picture", async () => {
@@ -1422,8 +1411,7 @@ describe("header", () => {
   it("tells on a row's status how long the issue has been in each status, asked of the tracker once", async () => {
     const panel = await startPanel();
     const state = (name) => BACK.states.find((candidate) => candidate.name === name);
-    const ago = (hours) => new Date(Date.now() - hours * 3_600_000)
-      .toISOString();
+    const ago = (hours) => new Date(Date.now() - hours * 3_600_000).toISOString();
     panel.server.history = [
       { state: state("In Progress"), startedAt: ago(73), endedAt: null },
       { state: state("Todo"), startedAt: ago(75), endedAt: ago(73) },
@@ -1625,11 +1613,9 @@ describe("requests from the popups", () => {
     ask({ ids: [], kind: "compose", team: { key: "WEB", name: "Website" } });
     panel.draw();
     await settled();
-    assert.deepEqual(host.ran.slice(-2)
-      .map((ran) => ran.args[0]),
-    ["linear://tracker.test/issue/BACK-2", "linear://linear.app/team/WEB/new?assignee=me"]);
-    assert.ok(!icons(panel.draw())
-      .includes("spinner"));
+    assert.deepEqual(host.ran.slice(-2).map((ran) => ran.args[0]),
+      ["linear://tracker.test/issue/BACK-2", "linear://linear.app/team/WEB/new?assignee=me"]);
+    assert.ok(!icons(panel.draw()).includes("spinner"));
     assert.deepEqual(panel.server.kinds(), ["issues", "teams"]);
   });
 
@@ -1641,8 +1627,7 @@ describe("requests from the popups", () => {
     await panel.context.idle();
     panel.draw();
     await panel.context.idle();
-    assert.deepEqual(updates(panel.server)
-      .map((update) => update.ids), [["back-1"], ["back-2"]]);
+    assert.deepEqual(updates(panel.server).map((update) => update.ids), [["back-1"], ["back-2"]]);
   });
 
   it("keeps the spinner of a change while a quiet reload ends", async () => {
@@ -1660,13 +1645,11 @@ describe("requests from the popups", () => {
     await settled();
     await settled();
     panel.context.elapse(SPIN_MS);
-    assert.ok(icons(panel.draw())
-      .includes("spinner"));
+    assert.ok(icons(panel.draw()).includes("spinner"));
     release();
     await panel.context.idle();
     panel.context.elapse();
-    assert.ok(!icons(panel.draw())
-      .includes("spinner"));
+    assert.ok(!icons(panel.draw()).includes("spinner"));
   });
 
   it("gives up a change that does not answer, says so, and stops its spinner", async () => {
@@ -1678,15 +1661,13 @@ describe("requests from the popups", () => {
     ask({ ids: ["back-1"], kind: "update", input: { priority: 3 } });
     panel.draw();
     await panel.context.idle();
-    assert.ok(icons(panel.draw())
-      .includes("spinner"));
+    assert.ok(icons(panel.draw()).includes("spinner"));
     panel.context.elapse();
     await panel.context.idle();
     panel.context.elapse();
     const root = panel.draw();
     assert.match(text(root), /BACK-1: Linear did not answer in time/);
-    assert.ok(!icons(root)
-      .includes("spinner"));
+    assert.ok(!icons(root).includes("spinner"));
   });
 
   it("shows what failed for which issue, until the line is clicked", async () => {
@@ -1714,8 +1695,7 @@ describe("requests from the popups", () => {
     ask({ ids: ["back-2"], kind: "update", input: { priority: 4 } });
     panel.draw();
     await panel.context.idle();
-    assert.deepEqual(updates(panel.server)
-      .map(({ ids }) => ids), [["back-1"], ["back-2"]]);
+    assert.deepEqual(updates(panel.server).map(({ ids }) => ids), [["back-1"], ["back-2"]]);
     panel.draw();
     await panel.context.idle();
     assert.equal(updates(panel.server).length, 2);

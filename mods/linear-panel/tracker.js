@@ -37,8 +37,7 @@ export const isMac = () => platform() === Platform.MAC;
  * @param {string} command
  * @param {string[]} args
  */
-const ran = (command, args) => exec(command, args)
-  .then((result) => result.code === 0, () => false);
+const ran = (command, args) => exec(command, args).then((result) => result.code === 0, () => false);
 
 // Answers whether a program took the address, which only a web address or the tracker's own is: anything else (a file,
 // a share, a program) is never handed to the system. Windows always answers yes

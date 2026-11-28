@@ -141,8 +141,7 @@ export function panelKey(event, { mac, viewCount, hasTicked, hasLit, canCopy }) 
 /** @type {Record<string, string[]>} */
 const SPELLINGS = {};
 for (const { keys, caps } of COPY_KEYS) {
-  const cap = /** @type {string} */ (caps.at(-1))
-    .toLowerCase();
+  const cap = /** @type {string} */ (caps.at(-1)).toLowerCase();
   SPELLINGS[cap] = [...new Set([...SPELLINGS[cap] ?? [], ...keys])];
 }
 

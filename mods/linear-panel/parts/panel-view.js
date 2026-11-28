@@ -183,13 +183,70 @@ function totalButton(panel, theme, issues) {
 }
 
 /**
+ * @param {string} text
+ * @param {Color} color
+ */
+const note = (text, color) => div()
+  .flex_none()
+  .px(16)
+  .text_size(Text.SMALL)
+  .text_color(color)
+  .child(text);
+
+/**
+ * @param {Panel} panel
+ * @param {Theme} theme
+ * @param {typeof VIEWS[number]} entry
+ * @param {number} nth
+ */
+const pill = (panel, theme, { id: view, label, icon: name }, nth) => panel.hints.on(
+  h_flex()
+    .id(`view-${view}`)
+    .h(Height.ROW)
+    .px(11)
+    .gap(Space.S)
+    .flex_none()
+    .items_center()
+    .rounded(Radius.CONTROL)
+    .cursor_pointer()
+    .text_size(Text.BODY)
+    .bg(panel.view === view ? theme.selected : theme.background)
+    .text_color(panel.view === view ? theme.foreground : theme.muted)
+    .when(panel.view !== view, (element) => element.hover((style) => style.bg(theme.hover)))
+    .on_click((_event, context) => panel.show(view, context))
+    .child(svg(icon(name))
+      .size(14)
+      .flex_none())
+    .child(label),
+  label, { caps: [String(nth + 1)] });
+
+// The views' pills, then the buttons that create an issue, show the display options and reload
+/**
+ * @param {Panel} panel
+ * @param {Theme} theme
+ */
+const toolbar = (panel, theme) => h_flex()
+  .flex_none()
+  .px(8)
+  .pt(8)
+  .pb(6)
+  .gap(Space.XS)
+  .items_center()
+  .children(VIEWS.map((entry, nth) => pill(panel, theme, entry, nth)))
+  .child(div()
+    .flex_1())
+  .child(panel.iconButton(theme, { id: "new-issue", label: "Create new issue", caps: ["C"], name: "create",
+    glyph: NEW_ISSUE_GLYPH_PX, action: () => panel.openers.compose() }))
+  .child(panel.iconButton(theme, { id: "display-options", label: "Show display options", caps: ["⇧", "V"],
+    name: "display", action: () => panel.openers.displayOptions() }))
+  .child(reloadButton(panel, theme));
+
+/**
  * @param {Panel} panel
  * @param {Theme} theme
  * @param {Group[]} sections
  */
-export function drawPanel(panel, theme, sections) {
-  // A page that has slid in covers the list, which is then not drawn: it would still answer the pointer
-  const covered = Boolean(panel.detail?.settled);
+function list(panel, theme, sections) {
   const { store } = panel, issues = store.issues[panel.view];
   const look = {
     theme,
@@ -199,40 +256,58 @@ export function drawPanel(panel, theme, sections) {
   };
   const empty = panel.loader.loading ? "Loading issues…"
     : panel.view === ViewKey.CYCLE ? "No issues in the current cycle" : "No assigned issues";
-  /**
-   * @param {string} text
-   * @param {Color} color
-   */
-  const note = (text, color) => div()
-    .flex_none()
-    .px(16)
-    .text_size(Text.SMALL)
-    .text_color(color)
-    .child(text);
-  /**
-   * @param {typeof VIEWS[number]} entry
-   * @param {number} nth
-   */
-  const pill = ({ id: view, label, icon: name }, nth) => panel.hints.on(
-    h_flex()
-      .id(`view-${view}`)
-      .h(Height.ROW)
-      .px(11)
-      .gap(Space.S)
-      .flex_none()
-      .items_center()
-      .rounded(Radius.CONTROL)
-      .cursor_pointer()
-      .text_size(Text.BODY)
-      .bg(panel.view === view ? theme.selected : theme.background)
-      .text_color(panel.view === view ? theme.foreground : theme.muted)
-      .when(panel.view !== view, (element) => element.hover((style) => style.bg(theme.hover)))
-      .on_click((_event, context) => panel.show(view, context))
-      .child(svg(icon(name))
-        .size(14)
-        .flex_none())
-      .child(label),
-    label, { caps: [String(nth + 1)] });
+  return v_flex()
+    .id("issues")
+    .flex_1()
+    .min_h(0)
+    .overflow_y_scrollbar()
+    .track_scroll(panel.scroll)
+    .px(6)
+    .pb(6)
+    .children(sections.map((group) => section(panel, group, look)))
+    .when(!issues.length && !panel.loader.loadError, (element) =>
+      element.child(div()
+        .p(8)
+        .text_size(Text.SMALL)
+        .text_color(theme.dim)
+        .child(empty)))
+    .when(Boolean(store.more[panel.view]), (element) => element.child(div()
+      .p(8)
+      .text_size(Text.CAPTION)
+      .text_color(theme.dim)
+      .child(`Showing the first ${api.ISSUES_PER_VIEW} issues`)));
+}
+
+/** @param {Theme} theme */
+const spinner = (theme) => div()
+  .absolute()
+  .inset_0()
+  .flex()
+  .items_center()
+  .justify_center()
+  .child(div()
+    .size(40)
+    .flex()
+    .items_center()
+    .justify_center()
+    .rounded_full()
+    .bg(theme.popover)
+    .border_1()
+    .border_color(theme.border)
+    .shadow_md()
+    .child(svg(shipped("spinner"))
+      .size(18)
+      .text_color(theme.muted)
+      .spin(SPINNER_TURN_MS)));
+
+/**
+ * @param {Panel} panel
+ * @param {Theme} theme
+ * @param {Group[]} sections
+ */
+export function drawPanel(panel, theme, sections) {
+  // A page that has slid in covers the list, which is then not drawn: it would still answer the pointer
+  const covered = Boolean(panel.detail?.settled);
   /**
    * @param {MouseButtonEvent} _event
    * @param {Context} context
@@ -280,74 +355,21 @@ export function drawPanel(panel, theme, sections) {
     .when(panel.loader.needsKey, (element) => element.child(header(panel, theme)))
     .when(panel.loader.needsKey, (element) => element.child(panel.setup.render(theme)))
     .when(!panel.loader.needsKey && !covered, (element) => element
-      .child(h_flex()
-        .flex_none()
-        .px(8)
-        .pt(8)
-        .pb(6)
-        .gap(Space.XS)
-        .items_center()
-        .children(VIEWS.map(pill))
-        .child(div()
-          .flex_1())
-        .child(panel.iconButton(theme, { id: "new-issue", label: "Create new issue", caps: ["C"], name: "create",
-          glyph: NEW_ISSUE_GLYPH_PX, action: () => panel.openers.compose() }))
-        .child(panel.iconButton(theme, { id: "display-options", label: "Show display options", caps: ["⇧", "V"],
-          name: "display", action: () => panel.openers.displayOptions() }))
-        .child(reloadButton(panel, theme)))
+      .child(toolbar(panel, theme))
       .child(h_flex()
         .flex_none()
         .px(11)
         .items_center()
-        .child(totalButton(panel, theme, issues)))
+        .child(totalButton(panel, theme, panel.store.issues[panel.view])))
       .children(panel.loader.loadError ? [note(panel.loader.loadError, theme.danger)] : [])
       .children(panel.requests.failed ? [note(panel.requests.failed, theme.danger)
         .id("failed")
         .cursor_pointer()
         .on_click((_event, context) => { panel.requests.failed = null; context.notify(); })] : [])
-      .child(v_flex()
-        .id("issues")
-        .flex_1()
-        .min_h(0)
-        .overflow_y_scrollbar()
-        .track_scroll(panel.scroll)
-        .px(6)
-        .pb(6)
-        .children(sections.map((group) => section(panel, group, look)))
-        .when(!issues.length && !panel.loader.loadError, (element) =>
-          element.child(div()
-            .p(8)
-            .text_size(Text.SMALL)
-            .text_color(theme.dim)
-            .child(empty)))
-        .when(Boolean(store.more[panel.view]), (element) => element.child(div()
-          .p(8)
-          .text_size(Text.CAPTION)
-          .text_color(theme.dim)
-          .child(`Showing the first ${api.ISSUES_PER_VIEW} issues`))))
+      .child(list(panel, theme, sections))
       .child(island(panel, theme)))
     .children(panel.detail ? [pageOf(panel, theme, panel.detail)] : [])
-    .when(panel.loader.spinning, (element) => element
-      .child(div()
-        .absolute()
-        .inset_0()
-        .flex()
-        .items_center()
-        .justify_center()
-        .child(div()
-          .size(40)
-          .flex()
-          .items_center()
-          .justify_center()
-          .rounded_full()
-          .bg(theme.popover)
-          .border_1()
-          .border_color(theme.border)
-          .shadow_md()
-          .child(svg(shipped("spinner"))
-            .size(18)
-            .text_color(theme.muted)
-            .spin(SPINNER_TURN_MS)))))
+    .when(panel.loader.spinning, (element) => element.child(spinner(theme)))
     .children(panel.hints.showing() && panel.frame ? [panel.hints.draw(theme, panel.frame)] : [])
     .when(panel.drag.carrying, (element) => element.child(carried(panel, theme)));
 }

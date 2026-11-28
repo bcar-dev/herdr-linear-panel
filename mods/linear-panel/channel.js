@@ -24,20 +24,16 @@ const queue = () => /** @type {SentRequest[]} */ (shared(REQUESTS)) ?? [];
 
 // The requests sent after the one made at `at`, oldest first
 /** @param {number} at */
-export const requestsAfter = (at) => queue()
-  .filter((request) => request.at > at);
+export const requestsAfter = (at) => queue().filter((request) => request.at > at);
 
 // By overlay id, listed by each popup as it starts and goes (main.js). While one is open, the panel keeps its focused
 // look, though the popup has the keyboard
 export const popups = () => /** @type {string[]} */ (shared(POPUPS)) ?? [];
 /** @param {string} overlay */
-export const opened = (overlay) => setShared(POPUPS, [...popups()
-  .filter((id) => id !== overlay), overlay]);
+export const opened = (overlay) => setShared(POPUPS, [...popups().filter((id) => id !== overlay), overlay]);
 /** @param {string} overlay */
 export function closed(overlay) {
-  if (popups()
-    .includes(overlay)) setShared(POPUPS, popups()
-    .filter((id) => id !== overlay));
+  if (popups().includes(overlay)) setShared(POPUPS, popups().filter((id) => id !== overlay));
 }
 
 // Left alone, Herdr hands the keyboard to the terminal when a popup closes, and it closes a popup on Escape without
@@ -74,8 +70,7 @@ export function closeWithParent({ overlay, parent }) {
   closeOverlay(parent);
 }
 
-export const pending = () => queue()
-  .at(-1);
+export const pending = () => queue().at(-1);
 
 // While a popup is open on an issue, the panel keeps its row lit and the other rows ignore the pointer. The popup that
 // lit the row unlights it on closing, unless a later popup took the row over. Opened from a control of the issue's

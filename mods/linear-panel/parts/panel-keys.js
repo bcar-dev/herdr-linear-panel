@@ -44,8 +44,7 @@ export function listKey(panel, event, context) {
   switch (asked.do) {
     case KeyAction.COMMANDS: panel.openers.commands(asked.page); break;
     case KeyAction.COPY:
-      if (copiesFor(copied.length)
-        .some((entry) => entry.what === asked.what)) {
+      if (copiesFor(copied.length).some((entry) => entry.what === asked.what)) {
         panel.requests.perform({ kind: RequestKind.COPY, ids: copied, what: asked.what }, context);
       }
       break;

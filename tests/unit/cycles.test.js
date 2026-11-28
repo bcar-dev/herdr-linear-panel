@@ -29,8 +29,7 @@ describe("tense", () => {
 
 describe("pickable", () => {
   it("lists the current cycle and those to come in order, then the previous one, and leaves older ones out", () => {
-    assert.deepEqual(pickable(CYCLES, NOW)
-      .map((cycle) => cycle.number), [88, 89, 90, 87]);
+    assert.deepEqual(pickable(CYCLES, NOW).map((cycle) => cycle.number), [88, 89, 90, 87]);
   });
 });
 

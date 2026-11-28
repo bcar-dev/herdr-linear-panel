@@ -21,8 +21,7 @@ export function fakeContext() {
     running: 0,
     spawn(task) {
       context.running++;
-      Promise.resolve(task(context))
-        .finally(() => { context.running--; });
+      Promise.resolve(task(context)).finally(() => { context.running--; });
     },
     timer: {
       after(ms, run) { context.timers.push({ ms, run }); },
