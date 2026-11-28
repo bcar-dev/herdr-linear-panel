@@ -120,7 +120,7 @@ export class Panel {
   // The first load shows a spinner, a catch-up does not
   /** @param {Context} context */
   poll(context) {
-    if (!dock.isShown()) return;
+    if (!dock.isShown() || Date.now() < this.loader.pausedUntil) return;
     if (this.loader.loadedAt === 0) this.loader.reload(context);
     else this.loader.reloadQuietly(context);
   }
@@ -157,6 +157,7 @@ export class Panel {
     store.apply(viewer);
     this.selection.keep(new Set(store.issues[this.view].map((issue) => issue.id)));
     this.requests.settle(store.loadProjects(), "the projects", context);
+    this.requests.settle(store.allLabels(), "the labels of an issue", context);
     // The issues wait for the teams never seen; the others show with what was kept, and are updated when the answer
     // comes
     const unseen = store.unseenTeams(), teams = store.loadTeams();

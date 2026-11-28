@@ -5,6 +5,7 @@ import { click, find, focuses, hover, icons, press, send, text, texts, walk } fr
 import { host } from "../host/herdr.js";
 import { ask, closed, opened } from "../../mods/linear-panel/channel.js";
 import { mountOverlay } from "../host/mount.js";
+import { KEPT_SHAPE } from "../../mods/linear-panel/api.js";
 import { BACK, FRAME, NEXT, WEB, at, clickRow, detail, mr, sampleIssues, settled, startPanel,
   tracker } from "../fixtures.js";
 
@@ -1748,6 +1749,8 @@ describe("requests from the popups", () => {
   });
 });
 
+const TEAMS_KEPT = `cache.v1.teams.${KEPT_SHAPE}`;
+
 describe("lookups that fail", () => {
   it("says so when Herdr cannot list the agents, instead of offering none", async () => {
     const panel = await startPanel({ load: false, app: { agentsError: "No shell" } });
@@ -1757,13 +1760,13 @@ describe("lookups that fail", () => {
 
   it("says so when the teams kept from the last run cannot be refreshed", async () => {
     await startPanel();
-    const kept = host.stored["cache.v1.teams"];
+    const kept = host.stored[TEAMS_KEPT];
     const answer = tracker();
     const refused = async (url, options) => {
       if (JSON.parse(options.body).query.includes("issueEstimationType")) throw new Error("Offline");
       return answer.fetch(url, options);
     };
-    const second = await startPanel({ stored: { "cache.v1.teams": kept }, app: { fetch: refused } });
+    const second = await startPanel({ stored: { [TEAMS_KEPT]: kept }, app: { fetch: refused } });
     assert.match(text(second.draw()), /Could not load the teams: Offline/);
   });
 });
@@ -1771,10 +1774,10 @@ describe("lookups that fail", () => {
 describe("what is kept between runs", () => {
   it("starts with the teams of the last run, and asks for them again in the background", async () => {
     await startPanel();
-    const kept = host.stored["cache.v1.teams"];
+    const kept = host.stored[TEAMS_KEPT];
     assert.ok(kept);
     // A new run: the teams are known before the tracker answers, and are asked once more
-    const second = await startPanel({ load: false, stored: { "cache.v1.teams": kept } });
+    const second = await startPanel({ load: false, stored: { [TEAMS_KEPT]: kept } });
     assert.equal(second.view.part.store.teams.size, 2);
     second.draw();
     await second.context.idle();

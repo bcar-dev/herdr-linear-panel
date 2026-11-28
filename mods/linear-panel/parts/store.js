@@ -11,6 +11,9 @@ import { merges } from "../lib/merges.js";
 
 const DRAFTS_KEPT = 50;
 const PROJECT_KEY = "project:";
+// The name an answer of the tracker is kept under: an answer kept by a version with other queries is not read back
+/** @param {string} name */
+const shaped = (name) => `${name}.${api.KEPT_SHAPE}`;
 
 export class Store {
   // What the API answered: the issues of each view and whether a view has more than it loaded
@@ -25,11 +28,11 @@ export class Store {
   myTeams = [];
   // Teams, projects and labels start from what the last run kept, and are asked again once in the background
   /** @type {Map<string, Team>} */
-  teams = new Map(recall("teams", []));
+  teams = new Map(recall(shaped("teams"), []));
   /** @type {Record<string, Member[]>} */
-  projects = recall("projects", {});
+  projects = recall(shaped("projects"), {});
   /** @type {Map<string, AnyLabel[]>} */
-  labels = new Map(recall("labels", []));
+  labels = new Map(recall(shaped("labels"), []));
   // The description and comments last read of each issue: its page opens with them, then reads again
   /** @type {Map<string, { description: string, comments: PageComment[] }>} */
   pages = new Map();
@@ -97,7 +100,7 @@ export class Store {
       .values()].map((issue) => issue.team.id))];
     return this.asked.once(ids, async (fresh) => {
       for (const team of await api.teams(fresh)) this.teams.set(team.id, team);
-      keep("teams", [...this.teams]);
+      keep(shaped("teams"), [...this.teams]);
     });
   }
 
@@ -106,7 +109,7 @@ export class Store {
       .values()].flatMap((issue) => (issue.project ? [issue.project.id] : [])))];
     return this.asked.once(ids.map((id) => `${PROJECT_KEY}${id}`), async (fresh) => {
       Object.assign(this.projects, await api.projectMembers(fresh.map((key) => key.slice(PROJECT_KEY.length))));
-      keep("projects", this.projects);
+      keep(shaped("projects"), this.projects);
       channel.shareProjects({ ...this.projects });
     });
   }
@@ -115,7 +118,7 @@ export class Store {
   loadLabels(team) {
     return this.asked.once([`labels:${team}`], async () => {
       this.labels.set(team, await api.labels(team));
-      keep("labels", [...this.labels]);
+      keep(shaped("labels"), [...this.labels]);
     });
   }
 
@@ -127,6 +130,14 @@ export class Store {
       if (text.trim()) this.drafts.set(key, text);
     }
     keep("drafts", [...this.drafts].slice(-DRAFTS_KEPT));
+  }
+
+  // The issues query reads a few labels of each issue; an issue that wears more gets all of them read, after each load
+  allLabels() {
+    const cut = [...this.index()
+      .values()].filter((issue) => issue.labels.pageInfo?.hasNextPage);
+    if (!cut.length) return undefined;
+    return Promise.all(cut.map(async (issue) => { issue.labels.nodes = await api.issueLabels(issue.id); }));
   }
 
   askAgainWhenNeeded() {

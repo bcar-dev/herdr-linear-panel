@@ -83,6 +83,27 @@ describe("requests", () => {
     assert.deepEqual(afters, [undefined, "next"]);
   });
 
+  it("update says how many issues changed when a later request fails", async () => {
+    let requests = 0;
+    const server = tracker();
+    const down = { status: 200, json: async () => ({ errors: [{ message: "Down" }] }) };
+    connect(async (url, options) => (++requests === 2 ? down : server.fetch(url, options)));
+    await assert.rejects(() => api.update(Array.from({ length: 80 }, (_, nth) => `id-${nth}`), { priority: 1 }),
+      /^Error: 50 of 80 issues changed, then: Down$/);
+  });
+
+  it("tells a rate limit from other refusals", async () => {
+    const refusal = { errors: [{ message: "Rate limit exceeded", extensions: { code: "RATELIMITED" } }] };
+    connect(async () => ({ status: 400, json: async () => refusal }));
+    await assert.rejects(() => api.description("back-1"), api.RateLimited);
+  });
+
+  it("issueLabels reads every label of one issue", async () => {
+    const server = connect();
+    server.allLabels = { "back-1": [{ id: "l1", name: "One", color: "#ffffff", parent: null }] };
+    assert.deepEqual((await api.issueLabels("back-1")).map((label) => label.id), ["l1"]);
+  });
+
   it("changeComment says so when the field of its own mutation is not a success", async () => {
     connect(async () => ({ status: 200, json: async () => ({ data: { commentResolve: { success: false } } }) }));
     await assert.rejects(() => api.changeComment("resolve", "c1"), /refused/);

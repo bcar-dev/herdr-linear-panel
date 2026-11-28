@@ -75,6 +75,11 @@
 
 ### Fixed
 
+- An issue that wears more than 10 labels shows all of them on its page and in the label picker.
+- When Linear's rate limit is reached, the panel says so and stops reloading on its own for 10 minutes; `R` still
+  reloads.
+- A change to more than 50 issues that fails partway says how many changed.
+- What the panel keeps between runs is read back only by a version with the same queries.
 - Issue page: pressing Save twice while an edit is on its way sends it once, as a comment already did.
 - Issue page: the team and assignee lines have tooltips, "Move to a different team" with its shortcut `⌘` `⇧` `M`,
   and "Change assignee" with `A`.

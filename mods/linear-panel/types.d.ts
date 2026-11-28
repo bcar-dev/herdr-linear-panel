@@ -127,7 +127,7 @@ type Issue = {
   team: { id: string; key: string; name: string; color: Color | null; icon: string | null };
   assignee: Member | null;
   project: { id: string; name: string } | null;
-  labels: { nodes: IssueLabel[] };
+  labels: { nodes: IssueLabel[]; pageInfo?: { hasNextPage: boolean } };
   attachments: { nodes: { sourceType: Merge["sourceType"]; metadata: Omit<Merge, "sourceType"> }[] };
 };
 
@@ -224,6 +224,7 @@ type ApiData = {
     description: string | null;
     comments: Connection<PageComment>;
     stateHistory: Connection<StatusSpan>;
+    labels: Connection<IssueLabel>;
   };
   issueLabels: Connection<AnyLabel>;
   commentCreate: { success: boolean };
@@ -241,7 +242,7 @@ type ApiData = {
 } & Partial<Record<CommentMutation, { success: boolean }>>;
 
 /** The body of an API answer */
-type ApiAnswer = { data?: ApiData; errors?: { message: string }[] };
+type ApiAnswer = { data?: ApiData; errors?: { message: string; extensions?: { code?: string } }[] };
 
 type ViewKey = import("./enums.js").ViewKey;
 
