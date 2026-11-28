@@ -303,7 +303,7 @@ export class Panel {
       context);
   }
 
-  // Until the answer comes, a press that wants the label picker only asks for the labels and opens nothing
+  // Until the labels arrive, a press that wants the label picker only asks for them and opens nothing
   /**
    * @param {string} team
    * @param {Context} context

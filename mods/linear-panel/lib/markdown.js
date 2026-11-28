@@ -4,7 +4,7 @@ import { Text } from "../style.js";
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 const HEADING = /^ {0,3}(#{1,6}) +(\S.*?)(?: +#+)? *$/;
 
-// Headings 1 to 4 take sizes off the scale (style.js), each a step under the one before
+// Headings 1 to 4 have sizes outside the scale (style.js), each one a step smaller than the last
 export const HEADING_SIZES_PX = { 1: 22, 2: 19, 3: 17, 4: 15, 5: Text.LARGE, 6: Text.BODY };
 export const TEXT_SIZE_PX = Text.BODY;
 

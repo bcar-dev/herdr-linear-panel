@@ -28,10 +28,10 @@ export class Hints {
   tooltip = null;
   /** @type {Tooltip | null} */
   #waiting = null;
-  // In the drawing under way
+  // The tooltips of the render under way
   /** @type {Set<string>} */
   #drawnIds = new Set();
-  // Until then a control the pointer comes on shows its tooltip at once
+  // Until this time, hovering a control shows its tooltip right away
   #noDelayUntil = 0;
   /** @type {string | null} */
   #hovered = null;
@@ -82,7 +82,7 @@ export class Hints {
     return this.tooltip;
   }
 
-  // The element needs an id. `id` tells the tooltips apart: give one when several controls share a label. `body(theme)`
+  // The element needs an id. Pass `id` to tell tooltips apart when several controls share a label. `body(theme)`
   // draws more above the label, or answers null for nothing. Under a body, an empty label leaves the tooltip to the
   // body alone. An element takes one hover handler and the tooltip needs it, so the tooltip's handler runs `hover` for
   // the element's own use

@@ -186,7 +186,7 @@ export class Commands {
     return this.targets.every((issue) => !issue[field]) ? "Set" : "Change";
   }
 
-  // The rows of the page showing
+  // The rows of the open page
   /**
    * @param {Theme} theme
    * @returns {Choice[]}

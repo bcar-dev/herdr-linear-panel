@@ -1,4 +1,4 @@
-// Where popups go, in window pixels, and where tooltips hang in the panel, in pixels of a style
+// Where popups open (in window pixels) and where tooltips sit in the panel (in style pixels)
 import { Side } from "../enums.js";
 
 const FIT_CHARACTER_WIDTH_PX = 7, OVERFLOW_TOLERANCE_PX = 8;

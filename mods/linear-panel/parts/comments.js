@@ -1,6 +1,6 @@
 // An issue page's comments: what the tracker says of them and of the description, and the fields that write, reply and
-// edit. Text typed and not sent, an unsaved edit included, stays in the store as a draft, and the panel sends a field
-// once, however often the person submits it. The page draws from here; this file draws nothing
+// edit. Text you typed but didn't send, an unsaved edit included, stays in the store as a draft, and a field is sent
+// once, however often you submit it. The page draws from here; this file draws nothing
 import { TextareaState } from "gpui-base";
 import * as api from "../api.js";
 import { CommentChange } from "../enums.js";
@@ -8,7 +8,7 @@ import { focusSoon } from "../ui.js";
 
 const FIELD_MAX_ROWS = 8;
 const FIELD_MIN_ROWS = 1;
-// What `send` takes for the field under the comments, which starts a thread instead of replying to one
+// Passed to `send` for the field under the comments, which starts a new thread instead of replying
 export const NEW_THREAD = "";
 
 /** @typedef {import("gpui-base").TextareaState} Field */
@@ -23,7 +23,7 @@ export class Comments {
   /** @type {Set<string>} the keys of the fields whose text is on its way */ #sending = new Set();
 
   /**
-   * @param {Pick<Panel, "requests" | "store">} panel all the comments read of the panel
+   * @param {Pick<Panel, "requests" | "store">} panel the only parts of the panel the comments use
    * @param {Issue} issue
    * @param {Watch} watch counts the fields that have the keyboard
    */
@@ -104,7 +104,7 @@ export class Comments {
     });
   }
 
-  // Cancelling an edit forgets its draft
+  // Canceling an edit deletes its draft
   /** @param {Context} context */
   stopEdit(context) {
     if (this.edited) {
@@ -141,7 +141,7 @@ export class Comments {
     field.set_value(this.panel.store.drafts.get(key) ?? text);
     field.set_auto_grow(FIELD_MIN_ROWS, FIELD_MAX_ROWS);
     this.watch(field);
-    // Kept as it is typed, so that a page still open when Herdr quits loses nothing
+    // Saved as you type, so nothing is lost if Herdr quits with the page open
     field.on("change", () => {
       const typed = field.value();
       this.panel.store.keepDrafts([[key, typed.trim() === text.trim() ? "" : typed]]);

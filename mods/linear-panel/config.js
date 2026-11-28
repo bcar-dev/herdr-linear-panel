@@ -59,7 +59,7 @@ export const PRIORITIES = [
 export const priorityEntry = (priority) => PRIORITIES.find(({ id }) => id === priority) ?? NO_PRIORITY;
 
 // `many` is null when it is not offered for several issues
-// An issue's page has the entries with a `pageLabel`
+// Only the entries with a `pageLabel` show on an issue's page
 // Their shortcuts are in lib/keys.js
 /**
  * @type {{ what: CopyWhat, icon: string, one: string, many: string | null, done: string, doneMany: string | null,

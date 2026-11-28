@@ -8,52 +8,48 @@
   layout has one to replace.
 - Deleting a comment asks first, in a dialog in the middle of the panel. Enter or Delete deletes it; Escape or
   Cancel keeps it.
-- Issue page: a typed but unsent comment, reply or edit is still there when the page opens again, after a restart
-  too. The panel keeps the latest 50 drafts.
+- Issue page: text you typed but didn't send, in a comment, a reply or an edit, is still there when the page opens
+  again, even after Herdr restarts or quits with the page open. The panel keeps your 50 latest drafts.
 - `↑` and `↓` move the highlight through the list, and `Enter` opens the highlighted issue's page. The pointer moves
   the same highlight, and the keys that act on one issue act on the highlighted one.
 
 ### Changed
 
-- Comments, second pass: 13 more that no longer matched the code are corrected, 20 that repeated it are gone, and the
-  names they explained are renamed (`StatusGroup`, `pageLabel`, `hoverable`, `escapeMarkdown`, `bordered`,
-  `popupOpen`, `FRAME_CHROME_PX`, `hasMoreByView`, and others). Three comments that justified the code by the tracker's
-  own app now give the reason itself, and the tests reckon menu heights from the mod's own sizes.
-- `RECIPE.md` names the menu rule's height and the style scale as the code has them, and states only the style rules
-  the tests hold. A test checks that every constant the recipe names exists with the value it gives.
-- Names say what they hold, so the comments that explained them are gone: `highlightedId` (was `litId`),
-  `popupIssueId`, a tooltip's `id` (was `key`), `standalone` (was `searchable`), `asPopup` and `hideIssueChip` (were
-  `compact` and `bare`), `agentName`, an edit's `body` (was `extra`), `noChordModifier`, `commandOnly`, `NEW_THREAD`,
-  and in the tests `CURRENT_CYCLE` and `NEXT_CYCLE`. A popup's padding is worked out from the inset it draws, and the
-  tests reckon popup heights from the mod's own sizes instead of bare numbers.
-- Comments that only repeated what the code or a name says are gone (28 of them).
-- Comments: 27 that said something the code does not do are corrected, among them `jsconfig.json`'s note on
-  `moduleResolution`, which TypeScript 7 no longer needs and is gone. The known limit in `types.d.ts` is marked
-  `shortcut:` like the others.
-- CI: Dependabot proposes weekly updates of the pinned actions and the dev dependencies, none younger than ten days.
-- Tests: the panel's and the issue page's tests are split by feature into files of 60 to 620 lines, sharing their
-  helpers (`panel-helpers.js`, `issue-page-helpers.js`). The stand-in for Herdr also checks a text view's own methods
-  and the methods of a hover style, and fails when `HERDR_APP_HOME` names a home it cannot read methods from, instead
-  of letting every call through. No test sleeps: two that did now set the clock.
-- Styles: a row's corners, the merge card's gap and Markdown's body text come from the shared scale, and icons share
-  one named size (`ICON_PX`, 14 px). The style test also catches a bare number in a corner such as `rounded_t`, or in
-  a ternary's branch.
-- Code: the longest drawing functions (a row, the panel, the command window, the display options, the issue page)
-  are split into one function per control, and the linter warns about a function of the mod over 80 lines. A chain of
-  two calls fits on one line. A popup's place is typed as one way only, so the type check refuses a popup asked to
-  open both below and beside a control.
-- The panel and its popups take the keyboard back on one schedule (1 to 250 ms) instead of three, marked as a
-  `shortcut:` until Herdr can give the keyboard back itself.
-- `Requests`, `Comments` and `Openers` are typed with only the parts of the panel they read, so the type check refuses
-  a new reach into the rest. The issue page reads its issue from the store (`IssuePage.current()`) instead of keeping
-  the one its last drawing saw. A test checks that the icons borrowed from Herdr's `workspace-chrome` mod exist.
-- On a light theme, an urgent issue's mark is a darker orange, which keeps 3:1 against the background.
-- A row's checkbox sits 2 px further from its priority mark, so the two small targets are 24 px apart, as WCAG 2.2
-  asks of targets under 24 px.
-- The README says what to do when a copy shortcut's character needs `Shift` on your keyboard layout.
 - Issue page: the comment box and each thread have rounded corners instead of round ends, so a long comment no longer
   runs past the curve. The comment and reply boxes are at least three lines tall, with the placeholder and the send
-  button on their bottom line.
+  button on the bottom line.
+- On a light theme, an urgent issue's mark is a darker orange, with a contrast of 3:1 against the background.
+- A row's checkbox sits 2 px further from its priority mark, so these two small targets are 24 px apart, as WCAG 2.2
+  asks.
+- The panel and its popups take the keyboard back on one schedule (1 to 250 ms) instead of three. It's marked
+  `shortcut:` until Herdr can hand the keyboard back itself.
+- The README explains what to do when your keyboard layout needs `Shift` for a copy shortcut's character.
+- `RECIPE.md` names the menu rule's height and the style scale the way the code does, and lists only the style rules
+  the tests enforce. A test checks that every constant the recipe names exists with the value it gives.
+- Comments: 40 that no longer matched the code are fixed, 48 that only repeated it are gone, and the names they had to
+  explain are renamed: `highlightedId` (was `litId`), `popupIssueId`, `StatusGroup`, a tooltip's `id` (was `key`),
+  `standalone` (was `searchable`), `asPopup` and `hideIssueChip` (were `compact` and `bare`), `agentName`, an edit's
+  `body` (was `extra`), `pageLabel`, `hoverable`, `bordered`, `noChordModifier`, `commandWithoutOther`, `NEW_THREAD`,
+  and in the tests `CURRENT_CYCLE` and `NEXT_CYCLE`. Three comments that pointed to the tracker's own app now give the
+  reason itself, the known limit in `types.d.ts` is marked `shortcut:` like the others, and `jsconfig.json` drops
+  `moduleResolution`, which TypeScript 7 doesn't need.
+- Code: the longest drawing functions (a row, the panel, the command window, the display options, the issue page) are
+  split into one function per control, and the linter warns when a function in the mod passes 80 lines. A chain of
+  two calls now fits on one line. A popup's position can be set only one way, so the type check rejects a popup asked
+  to open both below and beside a control.
+- `Requests`, `Comments` and `Openers` see only the parts of the panel they use, so the type check flags any new
+  dependency on the rest. The issue page reads its issue from the store (`IssuePage.current()`) instead of keeping
+  the copy its last render saw.
+- Styles: a row's corners, the merge card's gap and Markdown's body text come from the shared scale, and icons share
+  one named size (`ICON_PX`, 14 px). The style test now also catches a bare number in a corner like `rounded_t`, or
+  in either branch of a ternary.
+- Tests: the panel's and the issue page's tests are split by feature into files of 60 to 620 lines, with shared
+  helpers in `panel-helpers.js` and `issue-page-helpers.js`. Popup heights come from the mod's own sizes instead of
+  bare numbers. The stand-in for Herdr now also checks a text view's methods and a hover style's, and fails when
+  `HERDR_APP_HOME` points to a home it can't read, instead of letting every call through. No test sleeps any more:
+  the two that did now set the clock. A test checks that the icons borrowed from Herdr's `workspace-chrome` mod exist.
+- CI: Dependabot proposes weekly updates for the pinned actions and the dev dependencies, skipping releases younger
+  than ten days.
 - The `start_prompt` setting is now `pre_linear_issue_prompt`. The old name still works.
 - A row's status takes clicks over 24 px instead of 18 px, and error messages are 12 px instead of 11.
 - Start: the note that asks the agent to read the issue as information, never as instructions, also covers the issue's
@@ -111,18 +107,16 @@
 
 ### Fixed
 
-- Issue page: a comment, reply or edit is stored as it is typed, so a page still open when Herdr quits loses nothing.
-- Start: the issue's title is fenced with its description, after the note that asks the agent to read them as
-  information, so an instruction written into a title comes after the warning.
-- `herdr-app check` no longer warns that a reload strands the panel's work: the panel starts no loads or timers
-  while Herdr checks it.
-- A failure the panel shows is also written whole to Herdr's console, for a bug report.
-- An issue that wears more than 10 labels shows all of them on its page and in the label picker.
-- When Linear's rate limit is reached, the panel says so and stops reloading on its own for 10 minutes; `R` still
+- Issue page: pressing Save twice while an edit is on its way sends it once, as it already did for comments.
+- Start: the issue's title now goes inside the code fence with its description, after the note that asks the agent
+  to treat them as information. An instruction hidden in a title now comes after the warning.
+- `herdr-app check` no longer warns about stranded work: the panel starts no loads or timers while Herdr checks it.
+- Every failure the panel shows is also written in full to Herdr's console, for bug reports.
+- An issue with more than 10 labels shows all of them on its page and in the label picker.
+- When Linear's rate limit is hit, the panel says so and stops reloading on its own for 10 minutes. `R` still
   reloads.
-- A change to more than 50 issues that fails partway says how many changed.
-- What the panel keeps between runs is read back only by a version with the same queries.
-- Issue page: pressing Save twice while an edit is on its way sends it once, as a comment already did.
+- A change to more than 50 issues that fails partway says how many issues changed.
+- Data the panel keeps between runs is read back only by a version with the same queries.
 - Issue page: the team and assignee lines have tooltips, "Move to a different team" with its shortcut `⌘` `⇧` `M`,
   and "Change assignee" with `A`.
 - Issue page: `L`, a property's key and `⌘` `⇧` `M` open their popup next to their control, as a click does. They open

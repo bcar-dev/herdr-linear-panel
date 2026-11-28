@@ -6,7 +6,7 @@ import { Height, Radius, Space, Text } from "../style.js";
 
 const BORDER_PX = 1;
 const FRAME_INSET_PX = 5;
-// What the frame takes above and below its rows: its padding and its border, twice
+// The height the frame adds around its rows: padding and border, top and bottom
 export const FRAME_CHROME_PX = 2 * (FRAME_INSET_PX + BORDER_PX);
 const SEARCH_ROW_HEIGHT_PX = 34;
 

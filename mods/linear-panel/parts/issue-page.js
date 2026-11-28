@@ -30,7 +30,7 @@ const COMMENT_AVATAR_PX = 22;
 const COMMENT_MENU_BUTTON_PX = 26;
 const COMMENT_MENU_GLYPH_PX = 15;
 const COMPOSER_AVATAR_PX = 20;
-// The line is set, not left to Herdr, so that three of them make the box's least height exactly
+// Set here rather than left to Herdr, so three lines add up exactly to the box's minimum height
 const COMPOSER_LINE_PX = 21;
 const COMPOSER_MIN_LINES = 3;
 const COMPOSER_PADDING_Y_PX = 6;
@@ -66,8 +66,8 @@ const pressFocuses = (state) => (/** @type {MouseButtonEvent} */ _event, /** @ty
 export const addLabelsId = (issue) => (issue.labels.nodes.length ? "page-add-label" : "page-add");
 
 export class IssuePage {
-  // Where the page is headed: false to the panel's right edge, true over the list. The slide takes it there, and
-  // `settled` tells it arrived
+  // Where the page is going: false toward the panel's right edge, true over the list. The slide moves it there, and
+  // `settled` says when it has arrived
   shown = false;
   // True once the slide in has ended: the list behind is then not drawn, so nothing of it answers the pointer
   settled = false;
@@ -118,7 +118,7 @@ export class IssuePage {
     });
   }
 
-  // The issue as the last load tells it, which the page opened on until a load lists it
+  // The issue as of the last load, or the one the page opened with until a load includes it
   current() {
     return this.panel.store.index()
       .get(this.issue.id) ?? this.issue;
