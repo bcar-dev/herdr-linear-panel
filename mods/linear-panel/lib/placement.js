@@ -56,23 +56,22 @@ export function place({ point, frame, beside, below, above, narrow, gap, lead } 
   };
 }
 
-// `room` is the space below and above the control, `extra` what the popup has besides its rows, `row` the height of
-// one. A scrolling list never shows fewer than `least` rows
+// `room` is the space below and above the control
 /**
  * @param {{ below: number, above: number }} room
  * @param {number} rows
- * @param {number} row
- * @param {number} extra
- * @param {number} least
+ * @param {number} rowHeight
+ * @param {number} chromeHeight what the popup takes besides its rows
+ * @param {number} minRows the fewest rows a scrolling list shows
  * @returns {{ side: Exclude<Side, "right">, visible: number }}
  */
-export function listFit({ below, above }, rows, row, extra, least) {
-  const full = extra + rows * row;
+export function listFit({ below, above }, rows, rowHeight, chromeHeight, minRows) {
+  const full = chromeHeight + rows * rowHeight;
   if (full <= below) return { side: Side.BELOW, visible: rows };
   if (full <= above) return { side: Side.ABOVE, visible: rows };
   const side = below >= above ? Side.BELOW : Side.ABOVE;
-  const fits = Math.floor((Math.max(below, above) - extra) / row);
-  return { side, visible: Math.min(rows, Math.max(Math.min(least, rows), fits)) };
+  const fits = Math.floor((Math.max(below, above) - chromeHeight) / rowHeight);
+  return { side, visible: Math.min(rows, Math.max(Math.min(minRows, rows), fits)) };
 }
 
 // `control` and `frame` are in window pixels, `height` in the pixels of a style

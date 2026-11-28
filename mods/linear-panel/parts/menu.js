@@ -4,8 +4,10 @@ import { shipped } from "../config.js";
 import { chevron, keycaps, pillRow } from "../ui.js";
 import { Height, Radius, Space, Text } from "../style.js";
 
-// The frame's padding and border, above and below
-export const FRAME_PADDING_PX = 12;
+const BORDER_PX = 1;
+const FRAME_INSET_PX = 5;
+// What the frame takes above and below its rows: its padding and its border, twice
+export const FRAME_PADDING_PX = 2 * (FRAME_INSET_PX + BORDER_PX);
 const SEARCH_ROW_HEIGHT_PX = 34;
 
 // The box around a popup. The mod draws it: Herdr's own has corners that cannot be made rounder
@@ -30,7 +32,7 @@ export const frame = (theme, id, handle) =>
     .track_focus(handle)
     .w_full()
     .min_h(0)
-    .p(5)
+    .p(FRAME_INSET_PX)
     .text_size(Text.BODY));
 
 /**

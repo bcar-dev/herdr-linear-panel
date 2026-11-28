@@ -5,7 +5,7 @@ import { mountOverlay } from "../host/mount.js";
 import { FOCUS_RETRY_MS } from "../../mods/linear-panel/ui.js";
 import { WEB, at, startPanel } from "../fixtures.js";
 import assert from "node:assert/strict";
-import { row, updates, enter, clickOn } from "./panel-helpers.js";
+import { CHIP_PX, CHOICES_CHROME_PX, ROW_PX, clickOn, enter, row, updates } from "./panel-helpers.js";
 
 describe("keys", () => {
   it("opens one property's choices for the issue under the pointer, where the pointer is", async () => {
@@ -14,8 +14,8 @@ describe("keys", () => {
     hover(row(panel.draw(), "back-1"), true, panel.context);
     press(panel.draw(), "s", panel.context);
     const [choices] = host.overlays;
-    assert.deepEqual([choices.props.page, choices.props.bare, choices.height, choices.at],
-      ["status", false, 51 + 28 + 5 * 31, { x: 950, y: 100 }]);
+    assert.deepEqual([choices.props.page, choices.props.hideIssueChip, choices.height, choices.at],
+      ["status", false, CHOICES_CHROME_PX + CHIP_PX + 5 * ROW_PX, { x: 950, y: 100 }]);
     assert.deepEqual(host.shared["linear-panel.open"], { issue: "back-1", owner: "overlay-1" });
   });
 

@@ -9,7 +9,7 @@ import { Mark, Page, Property, RequestKind } from "../enums.js";
 import { FACE_SIZE_PX, cycleMark, face, glyph, keycaps, pillRow, priorityMark, statusMark,
   takeKeyboard } from "../ui.js";
 import { choiceRows } from "../lib/choices.js";
-import { propertyKey, spelled, unmodified } from "../lib/keys.js";
+import { propertyKey, spelled, noChordModifier } from "../lib/keys.js";
 import { commonCycles, commonEstimates } from "../lib/teams.js";
 import { issuesName } from "../lib/text.js";
 import { boxed, caption, rule, searchField } from "./menu.js";
@@ -35,7 +35,9 @@ const NO_MATCH = {
 };
 /** @type {Page[]} */
 const NUMBERED = [Property.STATUS, Property.PRIORITY, Property.ASSIGN, Property.CYCLE];
-const PADDING_PX = 10;
+const INSET_PX = 5;
+// The box's padding, above and below
+const PADDING_PX = 2 * INSET_PX;
 const ROW = Height.MENU_ROW;
 
 /**
@@ -49,13 +51,14 @@ export const breaksHeight = (rows) => rows.reduce((sum, row, nth) =>
   sum + (!hasBreakBefore(rows, nth) ? 0 : row.title ? GROUP_TITLE_HEIGHT_PX : MENU_RULE_HEIGHT_PX), 0);
 
 // With its border: shorter, the popup would squeeze its list
-/** @param {{ breaksPx: number, bare: boolean, visible: number }} props */
-export const heightFor = ({ breaksPx, bare, visible }) => 2 * BORDER_PX + PADDING_PX + Height.FIELD
-  + HEAD_RULE_PX + breaksPx + (bare ? 0 : CAPTION_HEIGHT_PX) + visible * Height.MENU_ROW;
+/** @param {{ breaksPx: number, hideIssueChip: boolean, visible: number }} props */
+export const heightFor = ({ breaksPx, hideIssueChip, visible }) => 2 * BORDER_PX + PADDING_PX + Height.FIELD
+  + HEAD_RULE_PX + breaksPx + (hideIssueChip ? 0 : CAPTION_HEIGHT_PX) + visible * Height.MENU_ROW;
 
 // How far down the popup the middle of its first choice is
-/** @param {{ bare: boolean }} props */
-export const leadFor = ({ bare }) => BORDER_PX + PADDING_PX / 2 + (bare ? 0 : CAPTION_HEIGHT_PX) + Height.FIELD
+/** @param {{ hideIssueChip: boolean }} props */
+export const leadFor = ({ hideIssueChip }) => BORDER_PX + PADDING_PX / 2 + (hideIssueChip ? 0 : CAPTION_HEIGHT_PX)
+  + Height.FIELD
   + HEAD_RULE_PX + Height.MENU_ROW / 2;
 
 /**
@@ -85,27 +88,26 @@ export class Commands {
   /** @type {Issue[]} */ targets;
   /** @type {Team[]} */ teams;
   /** @type {string} */ myId;
-  /** @type {boolean | undefined} */ compact;
-  /** @type {boolean | undefined} */ bare;
+  /** @type {boolean | undefined} */ asPopup;
+  /** @type {boolean | undefined} */ hideIssueChip;
   /** @type {Page} */ page = Page.ACTIONS;
   /** @type {Choice[]} */ rows = [];
   /** @type {number} -1 when no row is lit */ litRow = -1;
   scroll = ScrollHandle.new();
 
-  // `page` is "actions" or the page to open at. `compact` is the window as a popup on one property. `bare` leaves
-  // out the chip naming the issues
+  // `page` is "actions" or the page to open at; `asPopup` shows one property's page in a popup
   /**
    * @param {Opened<CommandsProps>} props
    * @param {Context} context
    */
   constructor(props, context) {
-    const { targets, teams, page, myId, compact, bare } = props;
+    const { targets, teams, page, myId, asPopup, hideIssueChip } = props;
     this.props = props;
     this.targets = targets;
     this.teams = teams;
     this.myId = myId;
-    this.compact = compact;
-    this.bare = bare;
+    this.asPopup = asPopup;
+    this.hideIssueChip = hideIssueChip;
     // Escape on a page goes back to the actions when the window opened at them, and closes a window opened at a page
     this.fromActions = page === Page.ACTIONS;
     this.handle = context.focus_handle();
@@ -157,7 +159,7 @@ export class Commands {
     const field = this.fields[page];
     if (field?.value()) field.set_value("");
     const rows = page === Page.ACTIONS ? [] : this.rowsOf(page), held = rows.findIndex((row) => row.mark === Mark.ALL);
-    this.litRow = held >= 0 ? held : this.compact ? -1 : 0;
+    this.litRow = held >= 0 ? held : this.asPopup ? -1 : 0;
     this.reveal(rows);
     this.focus();
   }
@@ -247,7 +249,7 @@ export class Commands {
     // Typing in a page with a field filters it: its letters are not shortcuts. The digits of pages that number rows
     // still are
     else if ((this.typed() === null || (NUMBERED.includes(this.page) && /^\d$/.test(event.key)))
-      && unmodified(modifiers) && row) row.run();
+      && noChordModifier(modifiers) && row) row.run();
     else return;
     context.stop_propagation();
     context.notify();
@@ -341,7 +343,7 @@ export class Commands {
       .id("commands-list")
       .overflow_y_scroll()
       .track_scroll(this.scroll);
-    const sized = this.compact
+    const sized = this.asPopup
       ? list.flex_none()
         .h(Math.min(rows.length, this.props.visible ?? PICK_MAX_ROWS) * ROW + breaksHeight(rows) || ROW)
       : list.flex_1()
@@ -350,15 +352,15 @@ export class Commands {
       .id("commands")
       .track_focus(this.handle)
       .w_full()
-      .when(!this.compact, (element) => element.h_full())
+      .when(!this.asPopup, (element) => element.h_full())
       .min_h(0)
-      .p(5))
+      .p(INSET_PX))
       .text_size(Text.BODY)
       .text_color(theme.foreground)
       .key_context(CONTEXT)
       .on_action(ESCAPE, (_event, context) => this.escape(context))
       .on_key_down((event, context) => this.key(event, context))
-      .when(!this.bare, (element) => element.child(this.#chip(theme)))
+      .when(!this.hideIssueChip, (element) => element.child(this.#chip(theme)))
       .child(h_flex()
         .h(Height.FIELD)
         .flex_none()

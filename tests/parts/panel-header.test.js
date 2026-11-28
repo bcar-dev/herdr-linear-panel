@@ -3,9 +3,9 @@ import { find, hover, icons, press, send, text, walk } from "../host/elements.js
 import { host } from "../host/herdr.js";
 import { closed, opened } from "../../mods/linear-panel/channel.js";
 import { mountOverlay } from "../host/mount.js";
-import { BACK, NEXT, at, detail, mr, sampleIssues, settled, startPanel } from "../fixtures.js";
+import { BACK, NEXT_CYCLE, at, detail, mr, sampleIssues, settled, startPanel } from "../fixtures.js";
 import assert from "node:assert/strict";
-import { row, iconOf, enter, clickOn, withoutKey } from "./panel-helpers.js";
+import { CHOICES_CHROME_PX, ROW_PX, RULE_PX, clickOn, enter, iconOf, row, withoutKey } from "./panel-helpers.js";
 import { TOOLTIP_DELAY_MS } from "../../mods/linear-panel/parts/hints.js";
 import { KEYCAP_MIN_WIDTH_PX } from "../../mods/linear-panel/ui.js";
 
@@ -215,15 +215,16 @@ describe("header", () => {
     // A right-click on it opens the cycle's choices, not the issue's menu
     const bounds = { x: 1225, y: 190, width: 34, height: 20 };
     send(root, find(root, "cycle-back-1"), "on_mouse_down:right", { ...at(1250, 200), bounds }, panel.context);
-    assert.deepEqual(host.overlays.map(({ props }) => [props.part, props.page, props.bare, props.targets[0].id]),
-      [["commands", "cycle", true, "back-1"]]);
+    assert.deepEqual(host.overlays
+      .map(({ props }) => [props.part, props.page, props.hideIssueChip, props.targets[0].id]),
+    [["commands", "cycle", true, "back-1"]]);
     assert.equal(host.overlays[0].at.y, bounds.y + bounds.height + 6);
     clickOn(panel, "cycle-back-2");
     assert.deepEqual(host.ran.at(-1),
       { command: "open", args: ["linear://linear.app/team/BACK/cycle/12"], options: {} });
     assert.equal(host.overlays.length, 1);
     // Its rows, and a rule above the previous cycle at the bottom
-    assert.equal(host.overlays[0].height, 51 + 5 * 31 + 9);
+    assert.equal(host.overlays[0].height, CHOICES_CHROME_PX + 5 * ROW_PX + RULE_PX);
   });
 
   it("tells on a row's cycle its capacity, how much is done, the weekdays left", async () => {
@@ -242,7 +243,7 @@ describe("header", () => {
   it("tells on a cycle to come the points planned in it, asked of the tracker, and its days", async () => {
     const issues = sampleIssues();
     // BACK-2 has no estimate: it counts for the team's default, 1
-    for (const id of ["back-2", "back-10"]) issues.find((issue) => issue.id === id).cycle = NEXT;
+    for (const id of ["back-2", "back-10"]) issues.find((issue) => issue.id === id).cycle = NEXT_CYCLE;
     const panel = await startPanel({ issues, app: { stored: { view: "all" } } });
     enter(panel);
     const root = panel.draw(), mark = find(root, "cycle-back-2");

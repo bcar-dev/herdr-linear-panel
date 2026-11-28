@@ -1,6 +1,9 @@
 // What the panel's tests share: finding rows and icons, the pointer entering the panel, a click by id
 import { click, find, send, texts, walk } from "../host/elements.js";
 import { at, startPanel } from "../fixtures.js";
+import { MENU_RULE_HEIGHT_PX } from "../../mods/linear-panel/config.js";
+import { heightFor as choicesHeightFor } from "../../mods/linear-panel/parts/commands.js";
+import { Height } from "../../mods/linear-panel/style.js";
 
 export const REQUESTS = "linear-panel.requests";
 // Longer than a spinner's shortest turn, shorter than a request's timeout
@@ -36,3 +39,10 @@ export function carriedOnMove(panel) {
   send(root, root, "on_mouse_move", at(950, 300), panel.context);
   return carried(panel.draw());
 }
+
+// The sizes popups are built from, as the mod reckons them: a row, a rule, a property's choices without their rows (the
+// border, the padding, the search line and its rule), and the chip naming the issues above them
+export const ROW_PX = Height.MENU_ROW;
+export const RULE_PX = MENU_RULE_HEIGHT_PX;
+export const CHOICES_CHROME_PX = choicesHeightFor({ breaksPx: 0, hideIssueChip: true, visible: 0 });
+export const CHIP_PX = choicesHeightFor({ breaksPx: 0, hideIssueChip: false, visible: 0 }) - CHOICES_CHROME_PX;

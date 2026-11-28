@@ -61,7 +61,7 @@ export class Panel {
   /** @type {string | null} */
   hoveredControl = null;
   /** @type {string | null} */
-  litId = null;
+  highlightedId = null;
   /** @type {Point | undefined} */
   pointer;
   /** @type {Point | undefined} */
@@ -203,7 +203,7 @@ export class Panel {
   show(view, context) {
     this.view = view;
     this.selection = new Selection();
-    this.litId = this.hoveredControl = null;
+    this.highlightedId = this.hoveredControl = null;
     this.hints.clear();
     keepSetting("view", view);
     context.notify();
@@ -229,9 +229,9 @@ export class Panel {
    * @param {Context} context
    */
   hover(issue, on, context) {
-    const litId = on ? issue.id : this.litId === issue.id ? null : this.litId;
-    if (litId === this.litId) return;
-    this.litId = litId;
+    const highlightedId = on ? issue.id : this.highlightedId === issue.id ? null : this.highlightedId;
+    if (highlightedId === this.highlightedId) return;
+    this.highlightedId = highlightedId;
     context.notify();
   }
 
@@ -254,10 +254,10 @@ export class Panel {
   moveCursor(by, context) {
     const ids = this.visibleIds;
     if (!ids.length) return;
-    const from = this.litId === null ? -1 : ids.indexOf(this.litId);
+    const from = this.highlightedId === null ? -1 : ids.indexOf(this.highlightedId);
     const to = from < 0 ? (by > 0 ? 0 : ids.length - 1) : Math.min(ids.length - 1, Math.max(0, from + by));
     const id = ids[to] ?? null;
-    this.litId = id;
+    this.highlightedId = id;
     this.scroll.scroll_to_item(this.sections()
       .findIndex((group) => group.issues.some((issue) => issue.id === id)));
     context.notify();
@@ -400,7 +400,7 @@ export class Panel {
       context.timer.after(DETAIL_SETTLE_DELAY_MS, (context) => {
         if (this.detail !== page || !page.shown) return;
         page.settled = true;
-        this.litId = this.hoveredControl = null;
+        this.highlightedId = this.hoveredControl = null;
         context.notify();
       });
     });
@@ -455,7 +455,7 @@ export class Panel {
       .when(ring, (element) => element.border_1()
         .border_color(theme.border));
     const hover = (/** @type {boolean} */ on, /** @type {Context} */ context) => this.hoverControl(id, on, context);
-    return this.control(this.hints.on(circle, label, { caps, side, key: id, hover }), action)
+    return this.control(this.hints.on(circle, label, { caps, side, id, hover }), action)
       .child(svg(icon(name))
         .size(glyph)
         .text_color(lit(theme, this.hoveredControl === id || channel.litAnchor() === id)));

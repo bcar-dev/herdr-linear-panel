@@ -7,6 +7,7 @@ import { mount } from "../host/mount.js";
 import { pending, shareProjects } from "../../mods/linear-panel/channel.js";
 import { BACK, FRAME, WEB, sampleIssues, settled } from "../fixtures.js";
 import { FOCUS_RETRY_MS } from "../../mods/linear-panel/ui.js";
+import { CHIP_PX, CHOICES_CHROME_PX, ROW_PX, RULE_PX } from "./panel-helpers.js";
 
 const [fixLogin, auditLog, , landingPage] = sampleIssues();
 // What a popup asked of the panel, without the time it asked
@@ -24,7 +25,7 @@ beforeEach(() => reset());
 
 describe("issue menu", () => {
   const open = (issues = [fixLogin], teams = [BACK]) =>
-    mount({ part: "issue-menu", issues, teams, myId: "me", agent: "Codex", frame: FRAME, overlay: "menu" });
+    mount({ part: "issue-menu", issues, teams, myId: "me", agentName: "Codex", frame: FRAME, overlay: "menu" });
   const bounds = { x: 905, y: 300, width: 270, height: 31 };
   const rest = (menu, id) => {
     const root = menu.draw();
@@ -44,7 +45,8 @@ describe("issue menu", () => {
   });
 
   it("offers no Start while there is no agent to start", () => {
-    const props = { part: "issue-menu", issues: [fixLogin], teams: [BACK], myId: "me", agent: null, overlay: "menu" };
+    const props = { part: "issue-menu", issues: [fixLogin], teams: [BACK], myId: "me", agentName: null,
+      overlay: "menu" };
     const menu = mount(props);
     assert.doesNotMatch(text(menu.draw()), /Start with/);
     assert.equal(find(menu.draw(), "entry-start"), null);
@@ -95,7 +97,7 @@ describe("issue menu", () => {
     assert.deepEqual(host.overlays, []);
     menu.context.elapse();
     const [page] = host.overlays;
-    assert.deepEqual([page.props.part, page.props.page, page.props.parent, page.props.bare],
+    assert.deepEqual([page.props.part, page.props.page, page.props.parent, page.props.hideIssueChip],
       ["commands", "status", "menu", true]);
     // No room on the entry's right inside the panel: the page opens on its left, against the menu's edge (here the
     // entry's, which the stand-in gives the menu too)
@@ -162,7 +164,7 @@ describe("issue menu", () => {
     const [choices] = host.overlays;
     assert.deepEqual(host.closed, ["menu"]);
     // In the menu's place: where the menu opened, pulled up so the taller list stays inside the panel
-    assert.deepEqual([choices.props.page, choices.props.parent, choices.props.bare, choices.at],
+    assert.deepEqual([choices.props.page, choices.props.parent, choices.props.hideIssueChip, choices.at],
       ["status", undefined, false, { x: 1020, y: 506 }]);
     assert.deepEqual(host.shared["linear-panel.open"], { issue: "back-1", owner: "overlay-1" });
   });
@@ -205,13 +207,13 @@ describe("issue menu", () => {
     clickOn(open(), "entry-start");
     assert.deepEqual(host.closed, ["menu"]);
     const [field] = host.overlays;
-    assert.deepEqual([field.props.part, field.props.issue.identifier, field.props.agent, field.height],
+    assert.deepEqual([field.props.part, field.props.issue.identifier, field.props.agentName, field.height],
       ["start", "BACK-1", "Codex", 80]);
   });
 
   it("opens Start right under the issue's row, as wide as the row", () => {
     const row = { x: 904, y: 200, width: 392, height: 30 };
-    clickOn(mount({ part: "issue-menu", issues: [fixLogin], teams: [BACK], myId: "me", agent: "Codex", frame: FRAME,
+    clickOn(mount({ part: "issue-menu", issues: [fixLogin], teams: [BACK], myId: "me", agentName: "Codex", frame: FRAME,
       row, overlay: "menu" }), "entry-start");
     const [field] = host.overlays;
     assert.deepEqual([field.at, field.width], [{ x: row.x, y: row.y + row.height }, row.width]);
@@ -226,7 +228,7 @@ describe("issue menu", () => {
     rest(menu, "copy");
     menu.context.elapse();
     assert.deepEqual(host.overlays[1].props.issues.map((issue) => issue.identifier), ["BACK-1", "BACK-2", "WEB-7"]);
-    assert.equal(host.overlays[1].height, 8 * 31 + 12);
+    assert.equal(host.overlays[1].height, 8 * ROW_PX + 12);
   });
 
   it("gives the keyboard back to the panel when Herdr closes it, as Herdr does on Escape", () => {
@@ -297,7 +299,7 @@ describe("copy menu on several issues", () => {
 });
 
 describe("start prompt", () => {
-  const open = () => mount({ part: "start", issue: auditLog, agent: "Codex", overlay: "start" });
+  const open = () => mount({ part: "start", issue: auditLog, agentName: "Codex", overlay: "start" });
 
   it("puts the keyboard in its field", () => {
     const prompt = open();
@@ -430,7 +432,7 @@ describe("command window", () => {
     });
 
   it("closes on Escape when it was opened straight at a page", () => {
-    const commands = open({ page: "status", compact: true });
+    const commands = open({ page: "status", asPopup: true });
     escape(commands);
     assert.deepEqual(host.closed, ["commands"]);
   });
@@ -480,13 +482,13 @@ describe("command window", () => {
   });
 
   it("starts on no row as a popup, on the first row as the window, and the arrows take it from there", () => {
-    const popup = open({ page: "priority", compact: true, bare: true });
+    const popup = open({ page: "priority", asPopup: true, hideIssueChip: true });
     assert.deepEqual(lit(popup), [false, false, false, false, false]);
     pressKey(popup, "enter");
     assert.deepEqual(asked(), {});
     pressKey(popup, "down");
     assert.deepEqual(lit(popup), [true, false, false, false, false]);
-    const other = open({ page: "priority", compact: true, bare: true });
+    const other = open({ page: "priority", asPopup: true, hideIssueChip: true });
     pressKey(other, "up");
     assert.deepEqual(lit(other), [false, false, false, false, true]);
     assert.deepEqual(lit(open()), [true, false, false, false, false, false]);
@@ -536,7 +538,7 @@ describe("command window", () => {
 
   it("closes without asking anything when the value picked is the one every issue already has", () => {
     // Neither issue has an assignee: No assignee is held
-    const commands = open({ page: "assign", compact: true, bare: true, parent: "menu" });
+    const commands = open({ page: "assign", asPopup: true, hideIssueChip: true, parent: "menu" });
     pressKey(commands, "0");
     assert.deepEqual(asked(), {});
     assert.deepEqual(host.closed, ["commands", "menu"]);
@@ -554,9 +556,9 @@ describe("command window", () => {
   });
 
   it("shows as many rows as it was given room for, and scrolls past them", () => {
-    const commands = open({ page: "cycle", compact: true, bare: true, visible: 3 });
+    const commands = open({ page: "cycle", asPopup: true, hideIssueChip: true, visible: 3 });
     // Three rows, and the room of the rule above the previous cycle
-    assert.equal(find(commands.draw(), "commands-list").$.style.h, 3 * 31 + 9);
+    assert.equal(find(commands.draw(), "commands-list").$.style.h, 3 * ROW_PX + RULE_PX);
     const list = find(commands.draw(), "commands-list").$.style;
     assert.deepEqual([list.overflow_y_scroll, list.overflow_y_scrollbar, list.pr], [true, undefined, undefined]);
   });
@@ -598,25 +600,25 @@ describe("command window", () => {
     assert.match(text(commands.draw()), /No cycle matches/);
   });
 
-  it("is as tall as its rows as a popup, and leaves out the issue's name when bare", () => {
-    const popup = open({ page: "status", compact: true, bare: true });
-    assert.equal(find(popup.draw(), "commands-list").$.style.h, 5 * 31);
+  it("is as tall as its rows as a popup, and leaves out the issue's name when hideIssueChip", () => {
+    const popup = open({ page: "status", asPopup: true, hideIssueChip: true });
+    assert.equal(find(popup.draw(), "commands-list").$.style.h, 5 * ROW_PX);
     assert.doesNotMatch(text(popup.draw()), /2 issues/);
     assert.equal(find(open()
       .draw(), "commands-list").$.style.flex_1, true);
   });
 
   it("shows the page's key in its heading, but not beside the issue menu, whose entry shows the key", () => {
-    assert.ok(texts(open({ page: "priority", compact: true, bare: true })
+    assert.ok(texts(open({ page: "priority", asPopup: true, hideIssueChip: true })
       .draw())
       .includes("P"));
-    assert.ok(!texts(open({ page: "priority", parent: "menu", compact: true, bare: true })
+    assert.ok(!texts(open({ page: "priority", parent: "menu", asPopup: true, hideIssueChip: true })
       .draw())
       .includes("P"));
   });
 
   it("lights the value every issue already has, and scrolls to it", () => {
-    const commands = open({ targets: [fixLogin], page: "status", compact: true, bare: true });
+    const commands = open({ targets: [fixLogin], page: "status", asPopup: true, hideIssueChip: true });
     const held = marks(commands).indexOf("all");
     assert.ok(held > 0);
     assert.equal(lit(commands).indexOf(true), held);
@@ -624,7 +626,7 @@ describe("command window", () => {
   });
 
   it("moves the light to the row under the pointer, which looks the same, with small round corners", () => {
-    const commands = open({ targets: [fixLogin], page: "status", compact: true, bare: true });
+    const commands = open({ targets: [fixLogin], page: "status", asPopup: true, hideIssueChip: true });
     const root = commands.draw();
     send(root, find(root, "command-0"), "on_mouse_move", {}, commands.context);
     assert.deepEqual(lit(commands)
@@ -636,7 +638,8 @@ describe("command window", () => {
 
   it("scrolls past the rule to a held value under it, and back to the top as a filter is typed", () => {
     const previous = BACK.cycles.find((cycle) => cycle.number === 11);
-    const commands = open({ targets: [{ ...fixLogin, cycle: previous }], page: "cycle", compact: true, bare: true });
+    const commands = open({ targets: [{ ...fixLogin, cycle: previous }], page: "cycle", asPopup: true,
+      hideIssueChip: true });
     const { scroll } = commands.view.part;
     // No cycle, 12, 13, 14, then the rule, then 11: the fifth row is the list's sixth child
     assert.equal(lit(commands).indexOf(true), 4);
@@ -655,14 +658,14 @@ describe("command window", () => {
   });
 
   it("gives back its scroll handle and its fields as it goes", () => {
-    const commands = open({ page: "status", compact: true, bare: true });
+    const commands = open({ page: "status", asPopup: true, hideIssueChip: true });
     const { scroll } = commands.view.part;
     commands.view.close();
     assert.equal(scroll.released, true);
   });
 
   it("closes the menu it was opened beside when a choice is made", () => {
-    clickOn(open({ page: "priority", parent: "menu", compact: true, bare: true }), "command-2");
+    clickOn(open({ page: "priority", parent: "menu", asPopup: true, hideIssueChip: true }), "command-2");
     assert.deepEqual(host.closed, ["commands", "menu"]);
   });
 });
@@ -674,7 +677,7 @@ describe("the assignee page in blocks", () => {
     const inProject = { ...fixLogin, project: { id: "project-1", name: "Payroll" },
       assignee: { id: "me", name: "Me Myself", displayName: "me", initials: "MM", avatarBackgroundColor: null } };
     const commands = mount({ part: "commands", targets: [inProject], teams: [BACK], page: "assign", myId: "me",
-      compact: true, bare: true, overlay: "commands" });
+      asPopup: true, hideIssueChip: true, overlay: "commands" });
     const drawn = commands.draw();
     assert.deepEqual(texts(drawn).filter((piece) => ["No assignee", "me", "ada"].includes(piece)),
       ["No assignee", "me", "ada"]);
@@ -688,7 +691,7 @@ describe("the assignee page in blocks", () => {
 describe("a popup list that matches nothing", () => {
   it("keeps the room of its message in every page, whatever the number of blocks", () => {
     for (const page of ["status", "priority", "estimate", "assign", "cycle"]) {
-      const commands = commandWindow({ page, compact: true, bare: true });
+      const commands = commandWindow({ page, asPopup: true, hideIssueChip: true });
       field(commands.draw()).type("zzzzzz", commands.context);
       assert.ok(find(commands.draw(), "commands-list").$.style.h >= 28, page);
     }
@@ -704,7 +707,7 @@ describe("a group's page of labels", () => {
     openLabels(fixLogin, labels, [], { beside: { x: 905, y: 300, width: 270, height: 31 }, frame: FRAME },
       { group: "g", parent: "picker" });
     const page = host.overlays.at(-1);
-    assert.equal(page.props.list, 3 * 31);
+    assert.equal(page.props.list, 3 * ROW_PX);
     // The padding, the mark and the tick beside the longest name, reckoned at 7 px a character
     assert.equal(page.width, 80 + 7 * "Discovery".length);
   });
@@ -732,7 +735,7 @@ describe("a long list at the pointer", () => {
     openLabels(fixLogin, labels, [], where);
     const [choices, picker] = host.overlays;
     // The chip naming the issue, the search line and its rule, the border and the padding, then the rows that fit
-    assert.equal(choices.props.visible, Math.floor((700 - 51 - 28) / 31));
+    assert.equal(choices.props.visible, Math.floor((700 - CHOICES_CHROME_PX - CHIP_PX) / ROW_PX));
     assert.ok(choices.height <= FRAME.height && picker.height <= FRAME.height);
     assert.ok(choices.at.y + choices.height <= FRAME.y + FRAME.height);
   });
@@ -751,7 +754,7 @@ describe("a long page of choices beside a menu", () => {
     const [roomy, cramped] = host.overlays;
     assert.equal(roomy.props.visible, 50);
     // The panel holds 20 rows under the page's search line: past them, the list scrolls
-    assert.equal(cramped.props.visible, Math.floor((700 - 51) / 31));
+    assert.equal(cramped.props.visible, Math.floor((700 - CHOICES_CHROME_PX) / ROW_PX));
   });
 });
 

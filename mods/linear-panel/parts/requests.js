@@ -158,7 +158,7 @@ export class Requests {
    * @param {Extract<Work, { kind: "comment" }>} request
    * @param {Context} context
    */
-  #changeComment({ change, comment, extra }, context) {
+  #changeComment({ change, comment, body }, context) {
     const { detail: page, openers, hints } = this.panel;
     if (!page) return;
     if (change === "confirm-delete") return openers.confirmDelete(page, comment);
@@ -173,7 +173,7 @@ export class Requests {
         }
       });
     }
-    this.track(() => api.changeComment(change, comment, extra), page.issue, context,
+    this.track(() => api.changeComment(change, comment, body), page.issue, context,
       (context) => page.comments.load(context));
   }
 

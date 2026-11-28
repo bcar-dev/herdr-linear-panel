@@ -13,10 +13,10 @@ const SEARCH_CHROME_PX = 55;
 const MENU_CHROME_PX = 47, START_CHROME_PX = 56;
 
 // Its rows are the properties and Copy, then for one issue Open, and Start under a rule of its own when there is an
-// agent to start (`agent` is its name), all under a caption and a first rule
-/** @param {{ issues: Issue[], teams: Team[], agent: string | null }} props */
-export function menuHeightFor({ issues, teams, agent }) {
-  const single = issues.length === 1, starts = single && agent !== null;
+// agent to start, all under a caption and a first rule
+/** @param {{ issues: Issue[], teams: Team[], agentName: string | null }} props */
+export function menuHeightFor({ issues, teams, agentName }) {
+  const single = issues.length === 1, starts = single && agentName !== null;
   const rows = changeable(teams).length + 1 + (single ? 1 : 0) + (starts ? 1 : 0);
   return rows * Height.MENU_ROW + (starts ? START_CHROME_PX : MENU_CHROME_PX);
 }
@@ -26,9 +26,9 @@ export const copyHeightFor = ({ issues }) =>
   copiesFor(issues.length).length * Height.MENU_ROW + FRAME_PADDING_PX;
 
 // What the page has besides its list: the frame, and for a group opened from the issue's labels a search line
-/** @param {{ group?: string, searchable: boolean }} props */
-export const chromeFor = ({ group, searchable }) =>
-  (group ? (searchable ? SEARCH_CHROME_PX : FRAME_PADDING_PX) : ROOT_CHROME_PX);
+/** @param {{ group?: string, standalone: boolean }} props */
+export const chromeFor = ({ group, standalone }) =>
+  (group ? (standalone ? SEARCH_CHROME_PX : FRAME_PADDING_PX) : ROOT_CHROME_PX);
 
 /**
  * @param {{ issue: Issue, labels: AnyLabel[], frequent: string[], group?: string }} props

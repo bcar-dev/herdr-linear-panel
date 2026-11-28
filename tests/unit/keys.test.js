@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { PAGE_KEYS, PROPERTIES, capHeld, commandDown, copyCaps, copyShortcut, pageShortcut, panelKey, propertyKey,
-  spelled, unmodified } from "../../mods/linear-panel/lib/keys.js";
+  spelled, noChordModifier } from "../../mods/linear-panel/lib/keys.js";
 
 const press = (key, held = {}) =>
   ({ key, modifiers: { platform: false, control: false, shift: false, alt: false, ...held } });
@@ -168,10 +168,10 @@ describe("capHeld", () => {
   });
 });
 
-describe("unmodified and commandDown", () => {
+describe("noChordModifier and commandDown", () => {
   it("tells a plain key, with Shift or not, from one held with Control, Alt or the platform key", () => {
     assert.deepEqual([{}, { shift: true }, { control: true }, { alt: true }, { platform: true }]
-      .map((held) => unmodified(press("a", held).modifiers)), [true, true, false, false, false]);
+      .map((held) => noChordModifier(press("a", held).modifiers)), [true, true, false, false, false]);
   });
 
   it("takes Cmd for the command key on a Mac and Ctrl elsewhere", () => {

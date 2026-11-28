@@ -72,7 +72,7 @@ export class Openers {
    * @param {Property} page
    */
   chooseByKey(issue, page) {
-    this.offer(issue, page, this.atPointer(), { bare: false });
+    this.offer(issue, page, this.atPointer(), { hideIssueChip: false });
   }
 
   /**
@@ -81,7 +81,7 @@ export class Openers {
    * @param {Bounds} [bounds]
    */
   pick(issue, page, bounds = this.panel.pressedBounds) {
-    this.offer(issue, page, this.placed("below", bounds), { bare: true });
+    this.offer(issue, page, this.placed("below", bounds), { hideIssueChip: true });
   }
 
   /**
@@ -89,7 +89,7 @@ export class Openers {
    * @param {Property} page
    */
   pickBeside(issue, page) {
-    this.offer(issue, page, this.propertyWhere(), { bare: true, anchor: `page-${page}` });
+    this.offer(issue, page, this.propertyWhere(), { hideIssueChip: true, anchor: `page-${page}` });
   }
 
   /**
@@ -98,19 +98,20 @@ export class Openers {
    */
   pickByKey(issue, page) {
     const anchor = `page-${page}`, bounds = this.panel.detail?.spot(anchor);
-    if (!bounds) return this.offer(issue, page, this.atPointer(), { bare: false, anchor });
-    this.offer(issue, page, this.propertyWhere(bounds), { bare: true, anchor });
+    if (!bounds) return this.offer(issue, page, this.atPointer(), { hideIssueChip: false, anchor });
+    this.offer(issue, page, this.propertyWhere(bounds), { hideIssueChip: true, anchor });
   }
 
   /**
    * @param {Issue} issue
    * @param {Property} page
    * @param {Where} where
-   * @param {{ bare: boolean, anchor?: string }} options
+   * @param {{ hideIssueChip: boolean, anchor?: string }} options
    */
-  offer(issue, page, where, { bare, anchor }) {
+  offer(issue, page, where, { hideIssueChip, anchor }) {
     const { panel } = this, teams = panel.store.teamsOf([issue]);
-    if (changeable(teams).includes(page)) openChoices([issue], teams, page, panel.store.myId, where, { bare, anchor });
+    if (!changeable(teams).includes(page)) return;
+    openChoices([issue], teams, page, panel.store.myId, where, { hideIssueChip, anchor });
   }
 
   /** @param {Issue} issue */

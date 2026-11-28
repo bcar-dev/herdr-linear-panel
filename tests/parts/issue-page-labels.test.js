@@ -60,7 +60,7 @@ describe("the labels of the issue", () => {
     const panel = await wearing(SPEC, OKR);
     pressLabel(panel, "l-spec");
     const popup = host.overlays.at(-1);
-    assert.deepEqual([popup.props.part, popup.props.group, popup.props.searchable], ["labels", "l-type", true]);
+    assert.deepEqual([popup.props.part, popup.props.group, popup.props.standalone], ["labels", "l-type", true]);
     assert.deepEqual(popup.at, { x: 940 + 90 + 6, y: 400 - 6 });
     assert.equal(find(panel.draw(), "page-label-l-spec").$.style.bg, "theme.hover");
     const input = [...walk(mountOverlay()

@@ -185,7 +185,7 @@ export class IssuePage {
       .on_window_mouse_move(this.noteBounds(`page-${id}`))
       .text_color(theme.foreground);
     const row = tooltip ? this.panel.hints.on(base, tooltip.label, { caps: tooltip.caps, body: tooltip.body,
-      side: this.side(), key: `page-${id}`,
+      side: this.side(), id: `page-${id}`,
       hover: (hovered, context) => { if (hovered) tooltip.entered?.(context); } }) : base;
     const column = div()
       .w(ICON_COLUMN_PX)
@@ -237,11 +237,11 @@ export class IssuePage {
           .size(ICON_PX)))
       .child(this.diffsOpen ? "Show less" : `Show ${hidden} more`)] : [];
     return [this.heading(theme, "Diffs"), ...shown.map((merge) => {
-      const key = `page-merge-${merge.url}`, underPointer = this.panel.hoveredControl === key;
-      return this.panel.control(this.panel.hints.on(this.pageLine(theme, key), "", {
-        key, side: Side.RIGHT, body: (theme) => mergeCardOf(this.panel, issue, merge, theme),
+      const id = `page-merge-${merge.url}`, underPointer = this.panel.hoveredControl === id;
+      return this.panel.control(this.panel.hints.on(this.pageLine(theme, id), "", {
+        id, side: Side.RIGHT, body: (theme) => mergeCardOf(this.panel, issue, merge, theme),
         hover: (hovered, context) => {
-          this.panel.hoverControl(key, hovered, context);
+          this.panel.hoverControl(id, hovered, context);
           if (hovered) this.panel.loadMergeDetails(issue, context);
         },
       }), () => { openLink(merge.url); })
@@ -308,7 +308,7 @@ export class IssuePage {
         .text_color(theme.muted),
       estimate,
       choose(Property.ESTIMATE), propertyTooltip(Property.ESTIMATE)),
-      cycle ? panel.hints.on(cycleLine, "", { key: "page-cycle", side: this.side(),
+      cycle ? panel.hints.on(cycleLine, "", { id: "page-cycle", side: this.side(),
         body: (theme) => cycleCard(panel, issue, cycle, theme),
         hover: (hovered, context) => {
           if (hovered && Date.parse(cycle.startsAt) > Date.now()) panel.loadPlannedPoints(cycle, context);
@@ -333,7 +333,7 @@ export class IssuePage {
   labels(theme, issue) {
     const { nodes } = issue.labels, adds = addLabelsId(issue);
     const open = (/** @type {Context} */ context) => this.panel.openers.chooseLabels(issue, context, adds);
-    const tooltip = { caps: PAGE_KEYS.LABELS.caps, key: "page-add-labels", side: Side.RIGHT };
+    const tooltip = { caps: PAGE_KEYS.LABELS.caps, id: "page-add-labels", side: Side.RIGHT };
     const plus = this.panel.iconButton(theme, { id: "page-add-label", name: "plus", label: PAGE_KEYS.LABELS.tooltip,
       caps: PAGE_KEYS.LABELS.caps,
       glyph: PAGE_BUTTON_GLYPH_PX, size: ICON_BUTTON_PX, ring: false, side: Side.RIGHT, action: open })
@@ -592,7 +592,7 @@ export class IssuePage {
         .px(8)
         .gap(Space.L)
         .items_center()
-        .child(this.panel.hints.on(back, "Back to the issues", { caps: ["Esc"], key: "page-back",
+        .child(this.panel.hints.on(back, "Back to the issues", { caps: ["Esc"], id: "page-back",
           hover: (on, context) => this.panel.hoverControl("page-back", on, context) }))
         .child(this.identifier(theme, issue))
         .child(div()

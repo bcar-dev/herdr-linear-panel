@@ -4,7 +4,8 @@ import { host } from "../host/herdr.js";
 import { mountOverlay } from "../host/mount.js";
 import { BACK, FRAME, at, clickRow, sampleIssues, settled, startPanel } from "../fixtures.js";
 import assert from "node:assert/strict";
-import { row, iconOf, identifiers, updates, enter, clickOn, carriedOnMove } from "./panel-helpers.js";
+import { CHOICES_CHROME_PX, ROW_PX, RULE_PX, carriedOnMove, clickOn, enter, iconOf, identifiers, row,
+  updates } from "./panel-helpers.js";
 
 describe("views", () => {
   it("switches to all my issues on a click, and remembers it", async () => {
@@ -59,9 +60,9 @@ describe("rows", () => {
     const root = panel.draw();
     click(root, find(root, "priority-back-2"), panel.context, {}, { x: 940, y: 240 });
     const [priorities] = host.overlays;
-    assert.deepEqual([priorities.props.page, priorities.props.bare, priorities.props.targets.map((target) => target.id),
-      priorities.at],
-    ["priority", true, ["back-2"], { x: 940, y: 240 }]);
+    const { page, hideIssueChip, targets } = priorities.props;
+    assert.deepEqual([page, hideIssueChip, targets.map((target) => target.id), priorities.at],
+      ["priority", true, ["back-2"], { x: 940, y: 240 }]);
     assert.deepEqual(carriedOnMove(panel), []);
     assert.deepEqual(updates(panel.server), []);
   });
@@ -169,11 +170,11 @@ describe("rows", () => {
       send(root, row(root, "back-1"), "on_mouse_down:right", at(950, 200), panel.context);
       return host.overlays[0];
     };
-    assert.equal((await menuOf()).props.agent, "Claude Code");
-    assert.equal((await menuOf({ settings: { agent: "codex" } })).props.agent, "Codex");
+    assert.equal((await menuOf()).props.agentName, "Claude Code");
+    assert.equal((await menuOf({ settings: { agent: "codex" } })).props.agentName, "Codex");
     // No agent: no Start, and a menu shorter by that entry and its rule
-    const bare = await menuOf({ app: { agents: [] } });
-    assert.deepEqual([bare.props.agent, bare.height], [null, 304 - 31 - 9]);
+    const noAgent = await menuOf({ app: { agents: [] } });
+    assert.deepEqual([noAgent.props.agentName, noAgent.height], [null, 304 - ROW_PX - RULE_PX]);
   });
 
   it("opens the menu on every ticked issue when one of them is right-clicked, in the order of the list", async () => {
@@ -186,7 +187,7 @@ describe("rows", () => {
     const [together, alone] = host.overlays;
     assert.deepEqual(together.props.issues.map((issue) => issue.identifier), ["BACK-1", "WEB-7"]);
     assert.deepEqual(together.props.teams.map((team) => team.key), ["BACK", "WEB"]);
-    assert.equal(together.height, 4 * 31 + 47);
+    assert.equal(together.height, 4 * ROW_PX + 47);
     assert.deepEqual(alone.props.issues.map((issue) => issue.identifier), ["BACK-2"]);
   });
 
@@ -237,10 +238,11 @@ describe("rows", () => {
       const [statuses, sizes] = host.overlays;
       assert.deepEqual({ ...statuses.props, targets: statuses.props.targets.map((target) => target.id),
         teams: statuses.props.teams.map((team) => team.id) },
-      { part: "commands", targets: ["back-1"], teams: ["team-back"], page: "status", myId: "me", compact: true,
-        bare: true, parent: undefined, visible: 5 });
-      assert.deepEqual([statuses.width, statuses.height, statuses.at], [208, 51 + 5 * 31, { x: 960, y: 210 }]);
-      assert.deepEqual([sizes.props.page, sizes.height], ["estimate", 51 + 6 * 31]);
+      { part: "commands", targets: ["back-1"], teams: ["team-back"], page: "status", myId: "me", asPopup: true,
+        hideIssueChip: true, parent: undefined, visible: 5 });
+      assert.deepEqual([statuses.width, statuses.height, statuses.at],
+        [208, CHOICES_CHROME_PX + 5 * ROW_PX, { x: 960, y: 210 }]);
+      assert.deepEqual([sizes.props.page, sizes.height], ["estimate", CHOICES_CHROME_PX + 6 * ROW_PX]);
     });
 });
 

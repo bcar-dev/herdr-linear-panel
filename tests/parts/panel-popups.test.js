@@ -5,7 +5,8 @@ import { ask } from "../../mods/linear-panel/channel.js";
 import { mountOverlay } from "../host/mount.js";
 import { at, settled, startPanel } from "../fixtures.js";
 import assert from "node:assert/strict";
-import { REQUESTS, SPIN_MS, row, identifiers, updates, enter, clickOn } from "./panel-helpers.js";
+import { CHIP_PX, CHOICES_CHROME_PX, REQUESTS, ROW_PX, SPIN_MS, clickOn, enter, identifiers, row,
+  updates } from "./panel-helpers.js";
 
 describe("a popup and the panel together", () => {
   it("changes a status from the keyboard: the key on a row, a digit in the popup, the update, the reload", async () => {
@@ -32,24 +33,24 @@ describe("a popup and the panel together", () => {
     hover(row(panel.draw(), "back-1"), true, panel.context);
     press(panel.draw(), "s", panel.context);
     const choices = mountOverlay();
-    assert.equal(choices.overlay.height, 51 + find(choices.draw(), "commands-list").$.style.h + 28);
+    assert.equal(choices.overlay.height, CHOICES_CHROME_PX + find(choices.draw(), "commands-list").$.style.h + CHIP_PX);
     clickOn(panel, "estimate-back-1");
     const bare = mountOverlay();
-    assert.equal(bare.overlay.height, 51 + find(bare.draw(), "commands-list").$.style.h);
+    assert.equal(bare.overlay.height, CHOICES_CHROME_PX + find(bare.draw(), "commands-list").$.style.h);
     // The issue menu: its entries, a caption, two rules, the padding and the border. The Copy page: its entries, the
     // padding and the border
     const root = panel.draw();
     send(root, row(root, "back-1"), "on_mouse_down:right", at(950, 200), panel.context);
     const menu = mountOverlay();
-    assert.equal(menu.overlay.height, drawn(menu, /^entry-/) * 31 + 56);
+    assert.equal(menu.overlay.height, drawn(menu, /^entry-/) * ROW_PX + 56);
     const entries = menu.draw();
     send(entries, find(entries, "entry-copy"), "on_click", {}, menu.context);
     const copies = mountOverlay();
-    assert.equal(copies.overlay.height, drawn(copies, /^entry-/) * 31 + 12);
+    assert.equal(copies.overlay.height, drawn(copies, /^entry-/) * ROW_PX + 12);
     // The team picker: a row per team and its caption
     press(panel.draw(), "c", panel.context);
     const teams = mountOverlay();
-    assert.equal(teams.overlay.height, drawn(teams, /^item-/) * 31 + 38);
+    assert.equal(teams.overlay.height, drawn(teams, /^item-/) * ROW_PX + 38);
   });
 });
 

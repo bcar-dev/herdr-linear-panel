@@ -77,30 +77,30 @@ export class Hints {
 
   // A control that went away while the pointer was on it is never told the pointer left
   showing() {
-    if (this.tooltip && !this.#drawn.has(this.tooltip.key)) this.tooltip = null;
-    if (this.#waiting && !this.#drawn.has(this.#waiting.key)) this.#waiting = null;
+    if (this.tooltip && !this.#drawn.has(this.tooltip.id)) this.tooltip = null;
+    if (this.#waiting && !this.#drawn.has(this.#waiting.id)) this.#waiting = null;
     return this.tooltip;
   }
 
-  // The element needs an id. `key` tells the controls apart: give one when several share a label. `body(theme)` draws
-  // more above the label, or answers null for nothing. Under a body, an empty label leaves the tooltip to the body
-  // alone. An element takes one hover handler and the tooltip needs it, so the tooltip's handler runs `hover` for the
-  // element's own use
+  // The element needs an id. `id` tells the tooltips apart: give one when several controls share a label. `body(theme)`
+  // draws more above the label, or answers null for nothing. Under a body, an empty label leaves the tooltip to the
+  // body alone. An element takes one hover handler and the tooltip needs it, so the tooltip's handler runs `hover` for
+  // the element's own use
   /**
    * @param {NativeElement} element
    * @param {string} label
    * @param {{
-   *   caps?: string[], side?: Tooltip["side"], key?: string, body?: Tooltip["body"],
+   *   caps?: string[], side?: Tooltip["side"], id?: string, body?: Tooltip["body"],
    *   hover?: (hovered: boolean, context: Context) => void,
    * }} options
    */
-  on(element, label, { caps = [], side = Side.BELOW, key = label, body, hover } = {}) {
-    this.#drawn.add(key);
+  on(element, label, { caps = [], side = Side.BELOW, id = label, body, hover } = {}) {
+    this.#drawn.add(id);
     return element
-      .on_mouse_down("left", (_event, context) => this.#press(key, context))
+      .on_mouse_down("left", (_event, context) => this.#press(id, context))
       .on_mouse_move((event, context) => {
-        if (this.#pressed === key || this.tooltip?.key === key || this.#waiting?.key === key) return;
-        const tooltip = { key, label, caps, side, body, bounds: event.bounds };
+        if (this.#pressed === id || this.tooltip?.id === id || this.#waiting?.id === id) return;
+        const tooltip = { id, label, caps, side, body, bounds: event.bounds };
         if (this.tooltip || Date.now() < this.#warmUntil) {
           this.#waiting = null;
           this.tooltip = tooltip;
@@ -118,11 +118,11 @@ export class Hints {
       })
       .on_hover((hovered, context) => {
         hover?.(hovered, context);
-        if (hovered) { this.#hovered = key; return; }
-        if (this.#hovered === key) this.#hovered = null;
-        if (this.#pressed === key && !this.#covered()) this.#pressed = null;
-        if (this.#waiting?.key === key) this.#waiting = null;
-        if (this.tooltip?.key !== key) return;
+        if (hovered) { this.#hovered = id; return; }
+        if (this.#hovered === id) this.#hovered = null;
+        if (this.#pressed === id && !this.#covered()) this.#pressed = null;
+        if (this.#waiting?.id === id) this.#waiting = null;
+        if (this.tooltip?.id !== id) return;
         this.tooltip = null;
         this.#warmUntil = Date.now() + TOOLTIP_WARM_MS;
         context.notify();
@@ -130,11 +130,11 @@ export class Hints {
   }
 
   /**
-   * @param {string} key
+   * @param {string} id
    * @param {Context} context
    */
-  #press(key, context) {
-    this.#pressed = key;
+  #press(id, context) {
+    this.#pressed = id;
     this.#waiting = null;
     this.#warmUntil = 0;
     if (this.tooltip) { this.tooltip = null; context.notify(); }
