@@ -4,8 +4,8 @@ import { Text } from "../style.js";
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 const HEADING = /^ {0,3}(#{1,6}) +(\S.*?)(?: +#+)? *$/;
 
-// Headings keep sizes of their own, larger than the scale's (style.js), as Markdown draws them
-export const HEADING_SIZES_PX = { 1: 22, 2: 19, 3: 17, 4: 15, 5: 14, 6: 13 };
+// Headings 1 to 4 take sizes off the scale (style.js), each a step under the one before
+export const HEADING_SIZES_PX = { 1: 22, 2: 19, 3: 17, 4: 15, 5: Text.LARGE, 6: Text.BODY };
 export const TEXT_SIZE_PX = Text.BODY;
 
 /** @typedef {{ heading: { level: number, text: string } } | { markdown: string }} MarkdownBlock */

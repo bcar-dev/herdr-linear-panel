@@ -22,7 +22,7 @@ export const mine = () => [issue("BACK-1", "Fix login", BACK, "In Progress", {
 
 export const slideIn = (panel) => { panel.context.elapse(); return panel.draw(); };
 
-// A panel with these issues, a plain click on the first one's row opening its page, with everything the page reads. The
+// A panel with these issues, a plain click on BACK-1's row opening its page, with everything the page reads. The
 // page is slid in when `slide` is set, and its read is not waited for when `wait` is false
 export async function openPage(issues, { slide = false, wait = true } = {}) {
   const panel = await startPanel({ issues });

@@ -1,4 +1,4 @@
-// The mod's names, sizes, timings and option lists, kept in one place
+// The mod's name, its option lists, and the sizes and timings that several files share
 import { Completed, CopyWhat, Ordering, ViewKey } from "./enums.js";
 import { copyCaps } from "./lib/keys.js";
 
@@ -59,17 +59,17 @@ export const PRIORITIES = [
 export const priorityEntry = (priority) => PRIORITIES.find(({ id }) => id === priority) ?? NO_PRIORITY;
 
 // `many` is null when it is not offered for several issues
-// `page` is its label on an issue's page, which has the entries that name one
+// An issue's page has the entries with a `pageLabel`
 // Their shortcuts are in lib/keys.js
 /**
  * @type {{ what: CopyWhat, icon: string, one: string, many: string | null, done: string, doneMany: string | null,
- *   page?: string }[]}
+ *   pageLabel?: string }[]}
  */
 const COPIES = [
   { what: CopyWhat.ID, icon: "copy-id", one: "Copy ID", many: "Copy IDs", done: "Copied ID", doneMany: "Copied IDs",
-    page: "Copy issue ID" },
+    pageLabel: "Copy issue ID" },
   { what: CopyWhat.URL, icon: "copy-url", one: "Copy URL", many: "Copy URLs", done: "Copied URL",
-    doneMany: "Copied URLs", page: "Copy issue URL" },
+    doneMany: "Copied URLs", pageLabel: "Copy issue URL" },
   { what: CopyWhat.TITLE, icon: "copy-title", one: "Copy title", many: "Copy titles", done: "Copied title",
     doneMany: "Copied titles" },
   { what: CopyWhat.LINK, icon: "copy-link", one: "Copy title as link", many: "Copy titles as links",
@@ -80,19 +80,19 @@ const COPIES = [
     many: "Copy everything as Markdown", done: "Copied everything as Markdown",
     doneMany: "Copied everything as Markdown" },
   { what: CopyWhat.BRANCH, icon: "copy-branch", one: "Copy git branch name", many: "Copy git branch name",
-    done: "Copied git branch name", doneMany: "Copied git branch name", page: "Copy git branch name" },
+    done: "Copied git branch name", doneMany: "Copied git branch name", pageLabel: "Copy git branch name" },
   { what: CopyWhat.DIFFS, icon: "copy-diffs", one: "Copy diff links", many: "Copy diff links",
     done: "Copied diff links", doneMany: "Copied diff links" },
   { what: CopyWhat.PROMPT, icon: "copy-prompt", one: "Copy as prompt", many: null, done: "Copied as prompt",
-    doneMany: null, page: "Copy as prompt" },
+    doneMany: null, pageLabel: "Copy as prompt" },
 ];
 
 /** @type {CopyWhat[]} */
 export const PAGE_COPY_ORDER = [CopyWhat.URL, CopyWhat.ID, CopyWhat.BRANCH, CopyWhat.PROMPT];
 
 export const pageCopies = () => PAGE_COPY_ORDER.map((what) => {
-  const { icon: name, page } = /** @type {typeof COPIES[number]} */ (COPIES.find((entry) => entry.what === what));
-  return { what, icon: name, label: /** @type {string} */ (page), keys: copyCaps(what) };
+  const { icon: name, pageLabel } = /** @type {typeof COPIES[number]} */ (COPIES.find((entry) => entry.what === what));
+  return { what, icon: name, label: /** @type {string} */ (pageLabel), keys: copyCaps(what) };
 });
 
 /** @param {number} count */

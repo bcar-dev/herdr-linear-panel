@@ -25,7 +25,6 @@ export class LabelPicker {
     this.props = props;
     this.handle = context.focus_handle();
     this.query = "";
-    // The page of a group shows beside the picker
     this.pages = new SubmenuHost();
     this.input = InputState.new({ placeholder: placeholderFor(props.issue, props.labels, props.group) });
     this.input.on("change", (_event, context) => { this.query = this.input.value(); context.notify(); });
@@ -48,8 +47,7 @@ export class LabelPicker {
     return group ? childrenOf(labels, group) : labels;
   }
 
-  // A label is worn or taken off. The labels of a group are exclusive: wearing one takes off the group's other label.
-  // From a label of the issue (`standalone`), the choice also closes the page
+  // The labels of a group are exclusive: wearing one takes off the group's other label
   /** @param {AnyLabel} label */
   toggle(label) {
     const { issue, labels, standalone, overlay } = this.props, worn = this.worn(), has = worn.includes(label.id);

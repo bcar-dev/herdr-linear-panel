@@ -48,7 +48,7 @@ const TICKED_HOVER_ALPHA = 0.3;
 
 // Colors a small mark and brightens it under the pointer. A hover style would not do: it recolors text, but an icon
 // takes its color when it is described. So the panel notes which mark is under the pointer (`hoveredControl`) and
-// draws again. `still` keeps it from answering the pointer
+// draws again
 /**
  * @param {Panel} panel
  * @param {NativeElement} mark
@@ -56,12 +56,12 @@ const TICKED_HOVER_ALPHA = 0.3;
  * @param {Color} color
  * @param {Color} bright
  * @param {{
- *   still?: boolean, tooltip?: { label: string, caps: string[], body?: Tooltip["body"] },
+ *   popupOpen?: boolean, tooltip?: { label: string, caps: string[], body?: Tooltip["body"] },
  *   entered?: (context: Context) => void,
  * }} options
  */
-export function warming(panel, mark, id, color, bright, { still = false, tooltip, entered } = {}) {
-  const colored = mark.id(id).text_color(panel.hoveredControl === id && !still ? bright : color);
+export function warming(panel, mark, id, color, bright, { popupOpen = false, tooltip, entered } = {}) {
+  const colored = mark.id(id).text_color(panel.hoveredControl === id && !popupOpen ? bright : color);
   /** @type {(hovered: boolean, context: Context) => void} */
   const hover = (hovered, context) => {
     panel.hoverControl(id, hovered, context);
@@ -71,7 +71,6 @@ export function warming(panel, mark, id, color, bright, { still = false, tooltip
     : colored.on_hover(hover);
 }
 
-// A rounded pill on a row, with a mark and a figure in it: it is colored and warmed like the row's other controls
 /**
  * @param {Panel} panel
  * @param {Theme} theme
@@ -213,7 +212,7 @@ export function cycleCard(panel, issue, cycle, theme) {
 
 /**
  * @param {Panel} panel
- * @param {Group} group
+ * @param {StatusGroup} group
  * @param {Look} look
  */
 export function section(panel, group, look) {
@@ -237,7 +236,7 @@ export function section(panel, group, look) {
 // The figure is switched for every group by a click on any: estimate points (with the triangle) or issue count
 /**
  * @param {Panel} panel
- * @param {Group} group
+ * @param {StatusGroup} group
  * @param {Theme} theme
  */
 function heading(panel, group, theme) {
@@ -295,15 +294,16 @@ function heading(panel, group, theme) {
       .child(note));
 }
 
-// The checkbox, drawn only under the pointer or once ticked; its place is always kept, so the row never shifts
+// The checkbox, drawn only on the lit row (under the pointer or reached with the arrow keys) or once ticked; its place
+// is always kept, so the row never shifts
 /**
  * @param {Panel} panel
  * @param {Issue} issue
  * @param {Theme} theme
- * @param {boolean} still
+ * @param {boolean} popupOpen
  */
-function tickBox(panel, issue, theme, still) {
-  const ticked = panel.selection.has(issue.id), shows = ticked || (!still && panel.highlightedId === issue.id);
+function tickBox(panel, issue, theme, popupOpen) {
+  const ticked = panel.selection.has(issue.id), shows = ticked || (!popupOpen && panel.highlightedId === issue.id);
   const box = div()
     .id(`tick-${issue.id}`)
     .size(14)
@@ -315,7 +315,7 @@ function tickBox(panel, issue, theme, still) {
     .border_1()
     .border_color(ticked ? theme.accent : theme.input)
     .bg(ticked ? theme.accent : theme.background);
-  const hinted = panel.hints.on((still ? box : box.hover((style) => style.border_color(theme.accent)))
+  const hinted = panel.hints.on((popupOpen ? box : box.hover((style) => style.border_color(theme.accent)))
     .when(!shows, (element) => element.invisible()),
   "Select issue", { caps: ["X"], id: `tick-${issue.id}` });
   // 2 px more than the row's gap puts the box and the priority mark 24 px apart, center to center: WCAG 2.2 accepts
@@ -331,9 +331,9 @@ function tickBox(panel, issue, theme, still) {
  * @param {Panel} panel
  * @param {Issue} issue
  * @param {Theme} theme
- * @param {boolean} still
+ * @param {boolean} popupOpen
  */
-function priorityControl(panel, issue, theme, still) {
+function priorityControl(panel, issue, theme, popupOpen) {
   const finished = isFinished(issue), urgent = issue.priority === 1 && !finished;
   const plain = priorityColor(theme, issue.priority, finished);
   const urgency = warming(panel, div()
@@ -343,7 +343,7 @@ function priorityControl(panel, issue, theme, still) {
     .items_center()
     .justify_center(),
   `priority-${issue.id}`, plain, urgent ? plain : theme.foreground,
-  { still, tooltip: propertyTooltip(Property.PRIORITY) });
+  { popupOpen, tooltip: propertyTooltip(Property.PRIORITY) });
   return panel.control(urgency, () => panel.openers.pick(issue, Property.PRIORITY))
     .child(svg(icon(priorityEntry(issue.priority).icon))
       .size(ICON_PX));
@@ -353,10 +353,10 @@ function priorityControl(panel, issue, theme, still) {
  * @param {Panel} panel
  * @param {Issue} issue
  * @param {Theme} theme
- * @param {boolean} still
+ * @param {boolean} popupOpen
  * @param {Team | undefined} team
  */
-function statusControl(panel, issue, theme, still, team) {
+function statusControl(panel, issue, theme, popupOpen, team) {
   const stateColor = drawnColor(issue.state.color);
   const status = warming(panel, div()
     .size(STATUS_BUTTON_PX)
@@ -365,7 +365,7 @@ function statusControl(panel, issue, theme, still, team) {
     .items_center()
     .justify_center(),
   `status-${issue.id}`, stateColor, brighten(stateColor, STATUS_HOVER_BRIGHTNESS), {
-    still,
+    popupOpen,
     tooltip: {
       ...propertyTooltip(Property.STATUS),
       body: (theme) => timeInStatus(panel, issue, theme),
@@ -377,16 +377,15 @@ function statusControl(panel, issue, theme, still, team) {
       .size(ICON_PX));
 }
 
-// The row's chips at its right: its merge requests, its cycle and its estimate, each when it has one
 /**
  * @param {Panel} panel
  * @param {Issue} issue
  * @param {Theme} theme
- * @param {boolean} still
+ * @param {boolean} popupOpen
  * @param {Team | undefined} team
  * @param {number} estimateWidth
  */
-function chips(panel, issue, theme, still, team, estimateWidth) {
+function chips(panel, issue, theme, popupOpen, team, estimateWidth) {
   const estimate = estimateLabel(team, issue.estimate), { cycle } = issue, linked = merges(issue);
   const size = warming(panel, h_flex()
     .h(20)
@@ -397,14 +396,14 @@ function chips(panel, issue, theme, still, team, estimateWidth) {
     .rounded(Radius.CHIP)
     .text_size(Text.CAPTION),
   `estimate-${issue.id}`, theme.muted, theme.foreground,
-  { still, tooltip: propertyTooltip(Property.ESTIMATE) });
+  { popupOpen, tooltip: propertyTooltip(Property.ESTIMATE) });
   const term = cycle && chip(panel, theme, `cycle-${issue.id}`, {
-    still,
+    popupOpen,
     tooltip: { label: "", caps: [], body: (theme) => cycleCard(panel, issue, cycle, theme) },
     entered: (context) => { if (Date.parse(cycle.startsAt) > Date.now()) panel.loadPlannedPoints(cycle, context); },
   });
   const requests = linked.length > 0 && chip(panel, theme, `merges-${issue.id}`, {
-    still,
+    popupOpen,
     tooltip: { label: "", caps: [], body: (theme) => mergeCard(panel, issue, theme) },
     entered: (context) => panel.loadMergeDetails(issue, context),
   });
@@ -442,14 +441,13 @@ function chips(panel, issue, theme, still, team, estimateWidth) {
 /**
  * @param {Panel} panel
  * @param {Issue} issue
- * @param {Group} group
+ * @param {StatusGroup} group
  * @param {Look} look
  * @param {{ above: boolean, below: boolean }} joined
  */
 function row(panel, issue, group, { theme, identifierWidth, estimateWidth, popupIssueId }, joined) {
   const { selection, drag } = panel, team = panel.store.teams.get(issue.team.id), ticked = selection.has(issue.id);
-  // While a popup is open on an issue, the other rows do not answer the pointer
-  const still = popupIssueId !== null;
+  const popupOpen = popupIssueId !== null;
   const { pressed } = drag;
   const carried = drag.carrying && pressed !== null && (pressed === issue.id || (ticked && selection.has(pressed)));
   return h_flex()
@@ -465,7 +463,7 @@ function row(panel, issue, group, { theme, identifierWidth, estimateWidth, popup
     .when(ticked, (element) => element.bg(withAlpha(theme.accent, TICKED_ALPHA)))
     .when(popupIssueId === issue.id && !ticked, (element) => element.bg(theme.hover))
     // The arrow keys move the light too (`highlightedId`), and only one row is lit, so the row has no hover style
-    .when(!still && panel.highlightedId === issue.id,
+    .when(!popupOpen && panel.highlightedId === issue.id,
       (element) => element.bg(ticked ? withAlpha(theme.accent, TICKED_HOVER_ALPHA) : theme.hover))
     .when(carried, (element) => element.opacity(CARRIED_OPACITY))
     .on_hover((hovered, context) => panel.hover(issue, hovered, context))
@@ -479,8 +477,8 @@ function row(panel, issue, group, { theme, identifierWidth, estimateWidth, popup
       context.stop_propagation();
       panel.openers.openMenu(issue, event.position, event.bounds);
     })
-    .child(tickBox(panel, issue, theme, still))
-    .child(priorityControl(panel, issue, theme, still))
+    .child(tickBox(panel, issue, theme, popupOpen))
+    .child(priorityControl(panel, issue, theme, popupOpen))
     .child(h_flex()
       .flex_none()
       .gap(Space.XXS)
@@ -491,13 +489,13 @@ function row(panel, issue, group, { theme, identifierWidth, estimateWidth, popup
         .text_size(Text.CAPTION)
         .text_color(theme.dim)
         .child(issue.identifier))
-      .child(statusControl(panel, issue, theme, still, team)))
+      .child(statusControl(panel, issue, theme, popupOpen, team)))
     .child(div()
       .flex_1()
       .min_w(0)
       .truncate()
       .child(issue.title))
-    .child(chips(panel, issue, theme, still, team, estimateWidth));
+    .child(chips(panel, issue, theme, popupOpen, team, estimateWidth));
 }
 
 // It sits beside the pointer, not under it: the group beneath must still get the release

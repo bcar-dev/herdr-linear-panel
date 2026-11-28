@@ -1,4 +1,4 @@
-// The tooltip of a row's merge requests: a card on one, or a block for each of several. Drawing only: what they
+// The tooltip of an issue's merge requests: a card on one, or a block for each of several. Drawing only: what they
 // changed and who reviewed them is read from the panel, which asks the tracker when the pointer comes on them
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";

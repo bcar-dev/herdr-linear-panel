@@ -1,6 +1,6 @@
-// What the panel keeps in its storage between runs: its settings (a view, an ordering), and what the tracker tells that
-// hardly ever changes (a team's states, members and cycles, the labels). Storage can be missing or full, so nothing
-// here may throw
+// What the panel keeps in its storage between runs: its settings (a view, an ordering), unsent comment text, and what
+// the tracker tells that hardly ever changes (a team's states, members and cycles, a project's members, the labels).
+// Storage can be missing or full, so nothing here may throw
 
 // Bumped with any change to what is kept: older entries are never read
 const PREFIX = "cache.v1.";

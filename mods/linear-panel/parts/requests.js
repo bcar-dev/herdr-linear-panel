@@ -111,7 +111,7 @@ export class Requests {
   }
 
   // Work of the page that is not an update (a comment). It shows the spinner, which a property change under the page
-  // does not: the comment's field waits for it. `then` runs once it is done
+  // does not: the comment's field waits for it. `then` runs once it has succeeded
   /**
    * @param {() => Promise<unknown>} task
    * @param {Issue} issue

@@ -7,7 +7,8 @@ import { mount } from "../host/mount.js";
 import { pending, shareProjects } from "../../mods/linear-panel/channel.js";
 import { BACK, FRAME, WEB, sampleIssues, settled } from "../fixtures.js";
 import { FOCUS_RETRY_MS } from "../../mods/linear-panel/ui.js";
-import { CHIP_PX, CHOICES_CHROME_PX, ROW_PX, RULE_PX } from "./panel-helpers.js";
+import { CHIP_PX, CHOICES_CHROME_PX, FIRST_CHOICE_LEAD_PX, ROW_PX, RULE_PX } from "./panel-helpers.js";
+import { FRAME_CHROME_PX } from "../../mods/linear-panel/parts/menu.js";
 
 const [fixLogin, auditLog, , landingPage] = sampleIssues();
 // What a popup asked of the panel, without the time it asked
@@ -31,8 +32,7 @@ describe("issue menu", () => {
     const root = menu.draw();
     send(root, find(root, `entry-${id}`), "on_mouse_move", { bounds }, menu.context);
   };
-  // The ids of the lit entries
-  const lit = (menu) =>
+  const litIds = (menu) =>
     [...walk(menu.draw())].filter((node) => node.$.style.bg === "theme.selected")
       .map((node) => node.$.id);
 
@@ -81,7 +81,7 @@ describe("issue menu", () => {
     assert.deepEqual(host.closed, [first.id]);
     // The menu shrank from its corner at (905, 300): its right edge is now at 905 + 270 / 2, with room past it
     assert.equal(again.at.x, 905 + 270 / 2);
-    assert.equal(again.at.y + (1 + 5 + 32 + 7 + 31 / 2) / 2, 300 + 31 / 4);
+    assert.equal(again.at.y + FIRST_CHOICE_LEAD_PX / 2, 300 + 31 / 4);
   });
 
   it("takes the keyboard when it opens", () => {
@@ -102,8 +102,8 @@ describe("issue menu", () => {
     // No room on the entry's right inside the panel: the page opens on its left, against the menu's edge (here the
     // entry's, which the stand-in gives the menu too)
     assert.equal(page.at.x, 905 - page.width);
-    // Its first choice, under the border, the padding, the search line and its rule, is level with the entry
-    assert.equal(page.at.y + 1 + 5 + 32 + 7 + 31 / 2, bounds.y + bounds.height / 2);
+    // Its first choice is level with the entry
+    assert.equal(page.at.y + FIRST_CHOICE_LEAD_PX, bounds.y + bounds.height / 2);
     assert.equal(find(menu.draw(), "entry-status").$.style.bg, "theme.selected");
     assert.equal(host.shared["linear-panel.open"], undefined);
   });
@@ -128,17 +128,17 @@ describe("issue menu", () => {
     menu.context.elapse();
     assert.deepEqual(host.closed, ["overlay-1", "overlay-2"]);
     // The light is on the entry under the pointer, which opens no page
-    assert.deepEqual(lit(menu), ["entry-open"]);
+    assert.deepEqual(litIds(menu), ["entry-open"]);
   });
 
   it("puts out the light of an entry that opens no page when the pointer leaves the menu", () => {
     const menu = open();
     rest(menu, "open");
     hover(menu.draw(), false, menu.context);
-    assert.deepEqual(lit(menu), []);
+    assert.deepEqual(litIds(menu), []);
     rest(menu, "status");
     hover(menu.draw(), false, menu.context);
-    assert.deepEqual(lit(menu), ["entry-status"]);
+    assert.deepEqual(litIds(menu), ["entry-status"]);
   });
 
   it("moves its one light to the entry under the pointer at once, before that entry's page opens", () => {
@@ -146,7 +146,7 @@ describe("issue menu", () => {
     rest(menu, "status");
     menu.context.elapse();
     rest(menu, "priority");
-    assert.deepEqual(lit(menu), ["entry-priority"]);
+    assert.deepEqual(litIds(menu), ["entry-priority"]);
     assert.equal(find(menu.draw(), "entry-priority").$.hover, null);
   });
 
@@ -228,7 +228,7 @@ describe("issue menu", () => {
     rest(menu, "copy");
     menu.context.elapse();
     assert.deepEqual(host.overlays[1].props.issues.map((issue) => issue.identifier), ["BACK-1", "BACK-2", "WEB-7"]);
-    assert.equal(host.overlays[1].height, 8 * ROW_PX + 12);
+    assert.equal(host.overlays[1].height, 8 * ROW_PX + FRAME_CHROME_PX);
   });
 
   it("gives the keyboard back to the panel when Herdr closes it, as Herdr does on Escape", () => {
@@ -388,7 +388,7 @@ describe("command window", () => {
     .map((row) => (icons(row)
       .includes("check") ? "all" : texts(row)
       .includes("–") ? "some" : null));
-  const lit = (commands) => rows(commands).map((row) => row.$.style.bg === "theme.selected");
+  const litRows = (commands) => rows(commands).map((row) => row.$.style.bg === "theme.selected");
   // Escape as the window gets it: through its own binding
   const escape = (commands) => { const root = commands.draw(); send(root, root, "on_action:linear_panel_escape", {},
     commands.context); };
@@ -474,7 +474,7 @@ describe("command window", () => {
   it("moves along the rows with the arrows and runs the one it is on with Enter", () => {
     const commands = open({ page: "priority" });
     pressKey(commands, "up");
-    assert.deepEqual(lit(commands), [false, false, false, false, true]);
+    assert.deepEqual(litRows(commands), [false, false, false, false, true]);
     pressKey(commands, "down");
     pressKey(commands, "down");
     pressKey(commands, "enter");
@@ -483,15 +483,15 @@ describe("command window", () => {
 
   it("starts on no row as a popup, on the first row as the window, and the arrows take it from there", () => {
     const popup = open({ page: "priority", asPopup: true, hideIssueChip: true });
-    assert.deepEqual(lit(popup), [false, false, false, false, false]);
+    assert.deepEqual(litRows(popup), [false, false, false, false, false]);
     pressKey(popup, "enter");
     assert.deepEqual(asked(), {});
     pressKey(popup, "down");
-    assert.deepEqual(lit(popup), [true, false, false, false, false]);
+    assert.deepEqual(litRows(popup), [true, false, false, false, false]);
     const other = open({ page: "priority", asPopup: true, hideIssueChip: true });
     pressKey(other, "up");
-    assert.deepEqual(lit(other), [false, false, false, false, true]);
-    assert.deepEqual(lit(open()), [true, false, false, false, false, false]);
+    assert.deepEqual(litRows(other), [false, false, false, false, true]);
+    assert.deepEqual(litRows(open()), [true, false, false, false, false, false]);
   });
 
   it("filters the people by what is typed, and assigns the first on Enter", () => {
@@ -621,7 +621,7 @@ describe("command window", () => {
     const commands = open({ targets: [fixLogin], page: "status", asPopup: true, hideIssueChip: true });
     const held = marks(commands).indexOf("all");
     assert.ok(held > 0);
-    assert.equal(lit(commands).indexOf(true), held);
+    assert.equal(litRows(commands).indexOf(true), held);
     assert.equal(commands.view.part.scroll.revealed, held);
   });
 
@@ -629,7 +629,7 @@ describe("command window", () => {
     const commands = open({ targets: [fixLogin], page: "status", asPopup: true, hideIssueChip: true });
     const root = commands.draw();
     send(root, find(root, "command-0"), "on_mouse_move", {}, commands.context);
-    assert.deepEqual(lit(commands)
+    assert.deepEqual(litRows(commands)
       .map((on, nth) => (on ? nth : null))
       .filter((nth) => nth !== null), [0]);
     const row = find(commands.draw(), "command-0");
@@ -642,10 +642,10 @@ describe("command window", () => {
       hideIssueChip: true });
     const { scroll } = commands.view.part;
     // No cycle, 12, 13, 14, then the rule, then 11: the fifth row is the list's sixth child
-    assert.equal(lit(commands).indexOf(true), 4);
+    assert.equal(litRows(commands).indexOf(true), 4);
     assert.equal(scroll.revealed, 5);
     field(commands.draw()).type("Cycle", commands.context);
-    assert.deepEqual([lit(commands).indexOf(true), scroll.revealed], [0, 0]);
+    assert.deepEqual([litRows(commands).indexOf(true), scroll.revealed], [0, 0]);
   });
 
   it("opens a page again with an empty filter", () => {
@@ -734,7 +734,6 @@ describe("a long list at the pointer", () => {
     openChoices([fixLogin], [{ ...BACK, states }], "status", "me", where);
     openLabels(fixLogin, labels, [], where);
     const [choices, picker] = host.overlays;
-    // The chip naming the issue, the search line and its rule, the border and the padding, then the rows that fit
     assert.equal(choices.props.visible, Math.floor((700 - CHOICES_CHROME_PX - CHIP_PX) / ROW_PX));
     assert.ok(choices.height <= FRAME.height && picker.height <= FRAME.height);
     assert.ok(choices.at.y + choices.height <= FRAME.y + FRAME.height);

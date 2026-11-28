@@ -500,7 +500,6 @@ describe("the header's round buttons", () => {
       assert.equal(icon(id), "theme.muted");
       hover(find(panel.draw(), id), true, panel.context);
       assert.equal(icon(id), "theme.foreground");
-      // The circle is as it was
       const { style } = find(panel.draw(), id).$;
       assert.deepEqual([style.border_color, style.bg], ["theme.border", undefined]);
       hover(find(panel.draw(), id), false, panel.context);

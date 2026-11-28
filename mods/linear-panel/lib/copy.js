@@ -10,16 +10,15 @@ const RULE = "\n\n---\n\n";
 const COMMENTS_HEADING = "## Comments";
 const FIELD_JOINER = "\n\n";
 
-// Text that Markdown would read as markup
 /** @param {string} text */
-const escaped = (text) => text.replace(/[\\`*_[\]]/g, "\\$&");
+const escapeMarkdown = (text) => text.replace(/[\\`*_[\]]/g, "\\$&");
 
 /** @type {Partial<Record<CopyWhat, (issue: Issue) => string>>} */
 const FIELDS = {
   [CopyWhat.ID]: (issue) => issue.identifier,
   [CopyWhat.URL]: (issue) => issue.url,
   [CopyWhat.TITLE]: (issue) => issue.title,
-  [CopyWhat.LINK]: (issue) => `[${escaped(issue.title)}](${issue.url})`,
+  [CopyWhat.LINK]: (issue) => `[${escapeMarkdown(issue.title)}](${issue.url})`,
   [CopyWhat.BRANCH]: (issue) => issue.branchName,
 };
 
@@ -31,7 +30,7 @@ const diffLinks = (issues) => [...new Set(issues.flatMap(merges)
 
 /** @param {PageComment} comment */
 const commentText = (comment) => {
-  const author = escaped(comment.user?.name ?? "Someone"), day = comment.createdAt.slice(0, ISO_DATE_LENGTH);
+  const author = escapeMarkdown(comment.user?.name ?? "Someone"), day = comment.createdAt.slice(0, ISO_DATE_LENGTH);
   return `**${author}** (${day}):${FIELD_JOINER}${comment.body.trim()}`;
 };
 

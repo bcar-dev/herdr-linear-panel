@@ -336,7 +336,7 @@ export class IssuePage {
     const tooltip = { caps: PAGE_KEYS.LABELS.caps, id: "page-add-labels", side: Side.RIGHT };
     const plus = this.panel.iconButton(theme, { id: "page-add-label", name: "plus", label: PAGE_KEYS.LABELS.tooltip,
       caps: PAGE_KEYS.LABELS.caps,
-      glyph: PAGE_BUTTON_GLYPH_PX, size: ICON_BUTTON_PX, ring: false, side: Side.RIGHT, action: open })
+      glyph: PAGE_BUTTON_GLYPH_PX, size: ICON_BUTTON_PX, bordered: false, side: Side.RIGHT, action: open })
       .on_window_mouse_move(this.noteBounds(adds))
       .hover((style) => style.bg(theme.hover))
       .when(litAnchor() === adds, (button) => button.bg(theme.hover));
@@ -429,7 +429,7 @@ export class IssuePage {
         .line_height(`${COMPOSER_LINE_PX}px`)
         .text_color(theme.foreground))
       .child(this.panel.iconButton(theme, { id: `${id}-send`, name: "send", label: "Send",
-        glyph: PAGE_BUTTON_GLYPH_PX, size: ICON_BUTTON_PX, ring: false,
+        glyph: PAGE_BUTTON_GLYPH_PX, size: ICON_BUTTON_PX, bordered: false,
         action: (context) => this.comments.send(replyTo, context) }));
   }
 
@@ -544,7 +544,7 @@ export class IssuePage {
         .children(this.comments.edited?.id === comment.id ? [] : [
           this.panel.iconButton(theme, { id: `more-${comment.id}`, name: "more", label: "Comment options",
             glyph: COMMENT_MENU_GLYPH_PX,
-            size: COMMENT_MENU_BUTTON_PX, ring: false, action: () => this.panel.openers.commentMenu(comment) }),
+            size: COMMENT_MENU_BUTTON_PX, bordered: false, action: () => this.panel.openers.commentMenu(comment) }),
         ]))
       .child(this.text(theme, comment));
   }
@@ -566,14 +566,13 @@ export class IssuePage {
         .bg(this.edge(theme)), this.composing(theme, `reply-${id}`, reply, id, true)] : []);
   }
 
-  // The back button, the identifier and the copy buttons, then the title, edited in place
   /**
    * @param {Theme} theme
    * @param {Issue} issue
    * @param {(context: Context) => void} close
    */
   #header(theme, issue, close) {
-    const back = this.panel.control(pillRow(theme, "page-back", 32, { lit: false })
+    const back = this.panel.control(pillRow(theme, "page-back", 32, { hoverable: false })
       .w(40)
       .justify_center()
       .border_1()

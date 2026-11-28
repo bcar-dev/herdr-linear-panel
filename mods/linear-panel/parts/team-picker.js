@@ -9,7 +9,7 @@ import { caption, frame, item, rule, searchRow } from "./menu.js";
 import { Height, Text } from "../style.js";
 import { PAGE_KEYS } from "../lib/keys.js";
 
-const CHROME_PX = 38;
+export const CHROME_PX = 38;
 const ISSUE_CHROME_PX = 52;
 const TEAM_KEY_COLUMN_WIDTH_PX = 52;
 const TEAM_MARK_SIZE_PX = 18;

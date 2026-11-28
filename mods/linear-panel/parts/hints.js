@@ -28,11 +28,11 @@ export class Hints {
   tooltip = null;
   /** @type {Tooltip | null} */
   #waiting = null;
-  // The keys of the controls given a tooltip in the drawing under way
+  // In the drawing under way
   /** @type {Set<string>} */
-  #drawn = new Set();
-  // Until when a control the pointer comes on shows its tooltip without the rest
-  #warmUntil = 0;
+  #drawnIds = new Set();
+  // Until then a control the pointer comes on shows its tooltip at once
+  #noDelayUntil = 0;
   /** @type {string | null} */
   #hovered = null;
   /** @type {string | null} */
@@ -44,7 +44,7 @@ export class Hints {
   constructor(covered = () => false) { this.#covered = covered; }
   #covered;
 
-  begin() { this.#drawn = new Set(); }
+  begin() { this.#drawnIds = new Set(); }
 
   /** @type {{ modifiers: KeyEvent["modifiers"], key: string | null }} */
   held = NOTHING_HELD;
@@ -77,8 +77,8 @@ export class Hints {
 
   // A control that went away while the pointer was on it is never told the pointer left
   showing() {
-    if (this.tooltip && !this.#drawn.has(this.tooltip.id)) this.tooltip = null;
-    if (this.#waiting && !this.#drawn.has(this.#waiting.id)) this.#waiting = null;
+    if (this.tooltip && !this.#drawnIds.has(this.tooltip.id)) this.tooltip = null;
+    if (this.#waiting && !this.#drawnIds.has(this.#waiting.id)) this.#waiting = null;
     return this.tooltip;
   }
 
@@ -95,13 +95,13 @@ export class Hints {
    * }} options
    */
   on(element, label, { caps = [], side = Side.BELOW, id = label, body, hover } = {}) {
-    this.#drawn.add(id);
+    this.#drawnIds.add(id);
     return element
       .on_mouse_down("left", (_event, context) => this.#press(id, context))
       .on_mouse_move((event, context) => {
         if (this.#pressed === id || this.tooltip?.id === id || this.#waiting?.id === id) return;
         const tooltip = { id, label, caps, side, body, bounds: event.bounds };
-        if (this.tooltip || Date.now() < this.#warmUntil) {
+        if (this.tooltip || Date.now() < this.#noDelayUntil) {
           this.#waiting = null;
           this.tooltip = tooltip;
           context.notify();
@@ -124,7 +124,7 @@ export class Hints {
         if (this.#waiting?.id === id) this.#waiting = null;
         if (this.tooltip?.id !== id) return;
         this.tooltip = null;
-        this.#warmUntil = Date.now() + TOOLTIP_WARM_MS;
+        this.#noDelayUntil = Date.now() + TOOLTIP_WARM_MS;
         context.notify();
       });
   }
@@ -136,7 +136,7 @@ export class Hints {
   #press(id, context) {
     this.#pressed = id;
     this.#waiting = null;
-    this.#warmUntil = 0;
+    this.#noDelayUntil = 0;
     if (this.tooltip) { this.tooltip = null; context.notify(); }
   }
 
@@ -148,7 +148,7 @@ export class Hints {
 
   clear() {
     this.tooltip = this.#waiting = null;
-    this.#warmUntil = 0;
+    this.#noDelayUntil = 0;
   }
 
   // Drawn inside the panel: a mod cannot draw outside its block. `frame` is the panel's bounds

@@ -109,7 +109,7 @@ function island(panel, theme) {
     .hover((style) => style.bg(theme.hover))
     .on_click(() => panel.openers.commands());
   const untick = panel.iconButton(theme, { id: "untick", name: "close", label: "Clear selected", caps: ["Esc"],
-    glyph: CLEAR_BUTTON_GLYPH_PX, size: CLEAR_BUTTON_SIZE_PX, ring: false, side: "above",
+    glyph: CLEAR_BUTTON_GLYPH_PX, size: CLEAR_BUTTON_SIZE_PX, bordered: false, side: "above",
     action: (context) => { panel.selection.clear(); panel.hints.clear(); context.notify(); } });
   return strip
     .child(h_flex()
@@ -166,7 +166,7 @@ function pageOf(panel, theme, page) {
  * @param {Issue[]} issues
  */
 function totalButton(panel, theme, issues) {
-  const counting = panel.totals === "count", cut = panel.store.more[panel.view];
+  const counting = panel.totals === "count", cut = panel.store.hasMoreByView[panel.view];
   return panel.control(warming(panel, h_flex()
     .h(22)
     .px(5)
@@ -220,7 +220,6 @@ const pill = (panel, theme, { id: view, label, icon: name }, nth) => panel.hints
     .child(label),
   label, { caps: [String(nth + 1)] });
 
-// The views' pills, then the buttons that create an issue, show the display options and reload
 /**
  * @param {Panel} panel
  * @param {Theme} theme
@@ -244,7 +243,7 @@ const toolbar = (panel, theme) => h_flex()
 /**
  * @param {Panel} panel
  * @param {Theme} theme
- * @param {Group[]} sections
+ * @param {StatusGroup[]} sections
  */
 function list(panel, theme, sections) {
   const { store } = panel, issues = store.issues[panel.view];
@@ -271,7 +270,7 @@ function list(panel, theme, sections) {
         .text_size(Text.SMALL)
         .text_color(theme.dim)
         .child(empty)))
-    .when(Boolean(store.more[panel.view]), (element) => element.child(div()
+    .when(Boolean(store.hasMoreByView[panel.view]), (element) => element.child(div()
       .p(8)
       .text_size(Text.CAPTION)
       .text_color(theme.dim)
@@ -303,7 +302,7 @@ const spinner = (theme) => div()
 /**
  * @param {Panel} panel
  * @param {Theme} theme
- * @param {Group[]} sections
+ * @param {StatusGroup[]} sections
  */
 export function drawPanel(panel, theme, sections) {
   // A page that has slid in covers the list, which is then not drawn: it would still answer the pointer

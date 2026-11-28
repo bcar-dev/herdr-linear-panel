@@ -36,8 +36,6 @@ const NO_MATCH = {
 /** @type {Page[]} */
 const NUMBERED = [Property.STATUS, Property.PRIORITY, Property.ASSIGN, Property.CYCLE];
 const INSET_PX = 5;
-// The box's padding, above and below
-const PADDING_PX = 2 * INSET_PX;
 const ROW = Height.MENU_ROW;
 
 /**
@@ -52,12 +50,12 @@ export const breaksHeight = (rows) => rows.reduce((sum, row, nth) =>
 
 // With its border: shorter, the popup would squeeze its list
 /** @param {{ breaksPx: number, hideIssueChip: boolean, visible: number }} props */
-export const heightFor = ({ breaksPx, hideIssueChip, visible }) => 2 * BORDER_PX + PADDING_PX + Height.FIELD
+export const heightFor = ({ breaksPx, hideIssueChip, visible }) => 2 * (BORDER_PX + INSET_PX) + Height.FIELD
   + HEAD_RULE_PX + breaksPx + (hideIssueChip ? 0 : CAPTION_HEIGHT_PX) + visible * Height.MENU_ROW;
 
 // How far down the popup the middle of its first choice is
 /** @param {{ hideIssueChip: boolean }} props */
-export const leadFor = ({ hideIssueChip }) => BORDER_PX + PADDING_PX / 2 + (hideIssueChip ? 0 : CAPTION_HEIGHT_PX)
+export const leadFor = ({ hideIssueChip }) => BORDER_PX + INSET_PX + (hideIssueChip ? 0 : CAPTION_HEIGHT_PX)
   + Height.FIELD
   + HEAD_RULE_PX + Height.MENU_ROW / 2;
 
@@ -261,7 +259,7 @@ export class Commands {
    * @param {number} nth
    */
   #line(theme, row, nth) {
-    return pillRow(theme, `command-${nth}`, ROW, { lit: false })
+    return pillRow(theme, `command-${nth}`, ROW, { hoverable: false })
       .rounded(Radius.ROW)
       .when(nth === this.litRow, (element) => element.bg(theme.selected))
       .on_mouse_move((_event, context) => { if (this.litRow !== nth) { this.litRow = nth; context.notify(); } })
@@ -309,9 +307,8 @@ export class Commands {
         : [keycaps(theme, row.caps ?? [row.key.toUpperCase()])]);
   }
 
-  // The chip naming the issues the window acts on
   /** @param {Theme} theme */
-  #chip(theme) {
+  #issueChip(theme) {
     const [only] = this.targets;
     return h_flex()
       .flex_none()
@@ -360,7 +357,7 @@ export class Commands {
       .key_context(CONTEXT)
       .on_action(ESCAPE, (_event, context) => this.escape(context))
       .on_key_down((event, context) => this.key(event, context))
-      .when(!this.hideIssueChip, (element) => element.child(this.#chip(theme)))
+      .when(!this.hideIssueChip, (element) => element.child(this.#issueChip(theme)))
       .child(h_flex()
         .h(Height.FIELD)
         .flex_none()
@@ -376,7 +373,7 @@ export class Commands {
       .child(div()
         .id("commands-rule")
         .h(1)
-        .mx(-PADDING_PX / 2)
+        .mx(-INSET_PX)
         .mb(ROOM_UNDER_RULE_PX)
         .flex_none()
         .bg(theme.border))

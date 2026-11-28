@@ -14,11 +14,10 @@ const cycle = (number, starts) => ({ id: `cycle-${number}`, number, name: null,
     .toISOString(), endsAt: new Date(NOW + (starts + 2) * WEEK)
     .toISOString() });
 const CYCLES = [cycle(11, -3), cycle(12, -1), cycle(13, 1), cycle(14, 3)];
-// As an issue in it carries it
+// Shaped as an issue carries its cycle
 export const CURRENT_CYCLE = {
   ...CYCLES[1], description: "Capacity: 20 pts\nMore below", progress: 0.7, scopeHistory: [8, 10],
 };
-// It has no history yet
 export const NEXT_CYCLE = { ...CYCLES[2], description: null, progress: 0, scopeHistory: [] };
 
 // A team that estimates in Fibonacci points and has cycles, and one that does neither
@@ -81,8 +80,8 @@ export const sampleIssues = () => [
 
 // A fake tracker: `fetch` and `exec` for the fake app, the `issues` it holds (an update changes them), and what it
 // was `asked`, as { kind, variables, url, authorization }. Set `key` to "" for a computer with no API key, `error`
-// to make every request fail with that message, `more` for an API that has more issues than its page, `details` for the
-// pull requests it tells of
+// to make every request fail with that message, `more` for an API that has more issues than its page. Set `details` on
+// the server it answers for the pull requests it tells of
 export function tracker({ issues = sampleIssues(), teams = [BACK, WEB], myTeams = [BACK, WEB], key = "test-key",
   error = null, more = false } = {}) {
   const server = { issues, asked: [], key, error, more, history: [], details: [],

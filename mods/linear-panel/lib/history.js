@@ -30,7 +30,7 @@ export function timeInStatuses(spans, now) {
   return [...times.values()];
 }
 
-// Cut down to whole units as the tracker does (7.6 hours read "7h"): "5s", "44min", "3d"
+// Cut down to whole units (7.6 hours read "7h"): "5s", "44min", "3d"
 /** @param {number} ms */
 export function timeLabel(ms) {
   const age = Math.max(0, ms), { unit, length } = UNITS.find((entry) => age >= entry.length) ?? SECONDS;

@@ -1,5 +1,5 @@
-// The mod's scale of sizes, and the theme's colors named by what they mean. Every text size, corner and gap comes from
-// here, but Markdown's headings (lib/markdown.js), and tests/unit/style.test.js checks it. A corner of half its
+// The mod's scale of sizes, and the theme's colors named by what they mean. Every fixed text size, corner and gap comes
+// from here, but Markdown's headings (lib/markdown.js), and tests/unit/style.test.js checks it. A corner of half its
 // control's height uses `rounded_full()`
 
 export const Text = Object.freeze({ CAPTION: 11, SMALL: 12, BODY: 13, LARGE: 14, TITLE: 16, HEADLINE: 18 });

@@ -7,9 +7,9 @@ import { join } from "node:path";
 import { host } from "./herdr.js";
 
 // The element methods of the Herdr installed on this computer, read from the type file it writes: a call to a method
-// that does not exist then fails here as it would in Herdr. Null without Herdr, where any name passes; but when
-// HERDR_APP_HOME names a home (as in CI), a missing file or one the reading finds nothing in is an error, so that the
-// check never turns itself off unnoticed
+// that does not exist then fails here as it would in Herdr. Null without Herdr, where any name passes, but a missing
+// file is an error when HERDR_APP_HOME names a home (as in CI), and a file the reading finds no method in always is:
+// the check never turns itself off unnoticed
 function knownMethods() {
   const named = process.env.HERDR_APP_HOME;
   const file = join(named ?? join(homedir(), ".config", "herdr-app"), "gpui-kit.d.ts");

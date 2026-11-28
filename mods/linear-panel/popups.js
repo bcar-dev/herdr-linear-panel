@@ -9,7 +9,7 @@ import { zoom } from "./ui.js";
 import { breaksHeight, heightFor as choicesHeightFor, leadFor as choicesLeadFor } from "./parts/commands.js";
 import { heightFor as commentHeightFor } from "./parts/comment-menu.js";
 import { placeholderFor, shownLabels } from "./lib/labels.js";
-import { FRAME_PADDING_PX } from "./parts/menu.js";
+import { FRAME_CHROME_PX } from "./parts/menu.js";
 import { chromeFor, copyHeightFor, listHeightFor, menuHeightFor } from "./parts/sizes.js";
 import { heightFor as teamsHeightFor } from "./parts/team-picker.js";
 import { Height } from "./style.js";
@@ -53,7 +53,7 @@ const popup = (width, height, where, props) => {
 const spot = (where, width, height) => place(
   // The page's first row under its border and padding, as tall as the entry
   where.beside && !where.narrow && where.lead === undefined
-    ? { ...where, lead: FRAME_PADDING_PX / 2 * zoom() + where.beside.height / 2 } : where,
+    ? { ...where, lead: FRAME_CHROME_PX / 2 * zoom() + where.beside.height / 2 } : where,
   width * zoom(), height * zoom());
 
 // Listed as open at once: the popup's own copy only starts a moment later, and until then the menu that opened it
@@ -124,8 +124,8 @@ export function openStartPrompt(issue, where, agentName) {
   return lightRow(issue, popup(width, START_PROMPT_HEIGHT_PX, where, { part: "start", issue, agentName }));
 }
 
-// The chip naming the issue is left out beside the issue menu, which names it, and from a control of the row itself,
-// which stays lit
+// The chip naming the issue is left out beside the issue menu, which names it, and from a control of the row or of the
+// issue's page, which stays lit
 /**
  * @param {Issue[]} targets
  * @param {Team[]} teams
@@ -150,7 +150,8 @@ export function openChoices(targets, teams, page, myId, where,
     visible = fit.visible;
     if (fit.side === Side.ABOVE) where = { above: control, frame, gap: where.gap };
   } else if (where?.beside && where.frame) {
-    // The panel's whole height: `place` moves the page up rather than shrink it
+    // The panel's whole height, or the room under the entry with `narrow`: `place` moves the page up rather than shrink
+    // it
     const { beside, frame, narrow } = where;
     if (!narrow) where = { ...where, lead: choicesLeadFor({ hideIssueChip }) * zoom() };
     const room = (narrow ? (frame.y + frame.height - beside.y) / zoom() - CONTROL_GAP_PX : frame.height / zoom())
@@ -225,7 +226,8 @@ export function openLabels(issue, labels, frequent, where, { group, parent, anch
   if (!group || standalone) texts.push(placeholderFor(issue, labels, group));
   const width = fitWidth(texts, LABELS_REST_PX, LABELS_MIN_WIDTH_PX, LABELS_MAX_WIDTH_PX);
   const chrome = chromeFor({ group, standalone });
-  // The panel's whole height: `place` moves the picker up rather than shrink it
+  // The panel's whole height, or the room under the entry with `narrow`: `place` moves the picker up rather than
+  // shrink it
   const room = !where.frame ? PICK_MAX_ROWS * Height.MENU_ROW
     : where.beside && where.narrow
       ? (where.frame.y + where.frame.height - where.beside.y) / zoom() - CONTROL_GAP_PX - chrome

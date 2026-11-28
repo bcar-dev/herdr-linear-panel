@@ -117,6 +117,13 @@ describe("an issue's page", () => {
     assert.deepEqual(new Store().drafts, new Map([["back-1:", "Half a thought"]]));
   });
 
+  it("stores a draft as it is typed, before the page closes", async () => {
+    const panel = await opened();
+    slideIn(panel);
+    panel.view.part.detail.comments.composer.type("Half a thought", panel.context);
+    assert.deepEqual(new Store().drafts, new Map([["back-1:", "Half a thought"]]));
+  });
+
   it("gives a reply field to each thread, not to each reply", async () => {
     const panel = await opened();
     assert.deepEqual([...panel.view.part.detail.comments.replies.keys()], ["c1"]);
@@ -514,7 +521,6 @@ describe("the brightness of the top of the page", () => {
     const icon = () => find(panel.draw(), "page-copy-id").$.children[0].$.style.text_color;
     assert.deepEqual([style().border_color, style().bg, icon()], ["theme.border", undefined, "theme.muted"]);
     hover(find(panel.draw(), "page-copy-id"), true, panel.context);
-    // Only the icon is lit: the circle stays
     assert.deepEqual([style().border_color, style().bg, icon()], ["theme.border", undefined, "theme.foreground"]);
     hover(find(panel.draw(), "page-copy-id"), false, panel.context);
     assert.equal(style().border_color, "theme.border");

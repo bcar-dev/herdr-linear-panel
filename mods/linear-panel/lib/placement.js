@@ -62,7 +62,7 @@ export function place({ point, frame, beside, below, above, narrow, gap, lead } 
  * @param {number} rows
  * @param {number} rowHeight
  * @param {number} chromeHeight what the popup takes besides its rows
- * @param {number} minRows the fewest rows a scrolling list shows
+ * @param {number} minRows
  * @returns {{ side: Exclude<Side, "right">, visible: number }}
  */
 export function listFit({ below, above }, rows, rowHeight, chromeHeight, minRows) {
