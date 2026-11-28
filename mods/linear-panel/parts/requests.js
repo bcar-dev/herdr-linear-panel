@@ -34,6 +34,16 @@ export class Requests {
     this.lastServedAt = channel.pending()?.at ?? 0;
   }
 
+  // Shows the failure in the panel, and writes it whole to Herdr's console for a bug report
+  /**
+   * @param {string} what
+   * @param {unknown} error
+   */
+  fail(what, error) {
+    this.failed = `${what}: ${message(error)}`;
+    console.error(what, error);
+  }
+
   // The requests the popups left since the last drawing. The panel serves them from a drawing, where it may write
   // nothing, so a clipboard write waits for a timer
   /** @param {Context} context */
@@ -82,7 +92,7 @@ export class Requests {
       try {
         await this.#carryOut(request, targets, context);
       } catch (error) {
-        this.failed = `${issuesName(targets)}: ${message(error)}`;
+        this.fail(issuesName(targets), error);
         undo?.();
       } finally {
         if (changes) {
@@ -112,7 +122,7 @@ export class Requests {
         await task();
         then(context);
       } catch (error) {
-        this.failed = `${issue.identifier}: ${message(error)}`;
+        this.fail(issue.identifier, error);
       } finally {
         loader.end();
         loader.unspin(context);
@@ -133,7 +143,7 @@ export class Requests {
       try {
         await pending;
       } catch (error) {
-        this.failed = `Could not load ${what}: ${message(error)}`;
+        this.fail(`Could not load ${what}`, error);
       }
       context.notify();
     });
@@ -153,7 +163,7 @@ export class Requests {
           hints.clear();
           page.comments.startEdit(comment, context);
         } catch (error) {
-          this.failed = `${page.issue.identifier}: ${message(error)}`;
+          this.fail(page.issue.identifier, error);
           context.notify();
         }
       });

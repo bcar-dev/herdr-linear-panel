@@ -89,6 +89,7 @@ export class Loader {
   #end(failure, context) {
     this.needsKey = failure instanceof NoKey;
     this.loadError = failure === undefined || this.needsKey ? null : message(failure);
+    if (this.loadError) console.error("Could not load the issues", failure);
     if (failure instanceof RateLimited) {
       this.pausedUntil = Date.now() + RATE_LIMIT_PAUSE_MS;
       this.loadError += ` The panel reloads on its own again in ${RATE_LIMIT_PAUSE_MS / MINUTE_MS} minutes.`;

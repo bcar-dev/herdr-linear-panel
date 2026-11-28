@@ -18,3 +18,5 @@ const storage = {
 };
 Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true });
 globalThis.fetch = (url, options) => host.fetch(url, options);
+// What the mod writes to Herdr's console goes to the fake app, where a test can read it, not to the test's output
+console.error = (...values) => { host.logged.push(values); };

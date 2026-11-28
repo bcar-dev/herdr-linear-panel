@@ -75,6 +75,9 @@
 
 ### Fixed
 
+- `herdr-app check` no longer warns that a reload strands the panel's work: the panel starts no loads or timers
+  while Herdr checks it.
+- A failure the panel shows is also written whole to Herdr's console, for a bug report.
 - An issue that wears more than 10 labels shows all of them on its page and in the label picker.
 - When Linear's rate limit is reached, the panel says so and stops reloading on its own for 10 minutes; `R` still
   reloads.

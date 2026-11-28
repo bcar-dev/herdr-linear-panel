@@ -5,7 +5,6 @@ import { TextareaState } from "gpui-base";
 import * as api from "../api.js";
 import { CommentChange } from "../enums.js";
 import { focusSoon } from "../ui.js";
-import { message } from "../lib/text.js";
 
 const FIELD_MAX_ROWS = 8;
 const FIELD_MIN_ROWS = 1;
@@ -46,7 +45,7 @@ export class Comments {
         this.panel.store.pages.set(this.issue.id, page);
         this.#take(page);
       } catch (error) {
-        this.panel.requests.failed = `${this.issue.identifier}: ${message(error)}`;
+        this.panel.requests.fail(this.issue.identifier, error);
       }
       context.notify();
     });
