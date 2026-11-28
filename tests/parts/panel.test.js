@@ -1756,6 +1756,16 @@ describe("lookups that fail", () => {
     const panel = await startPanel({ load: false, app: { agentsError: "No shell" } });
     await panel.context.idle();
     assert.match(text(panel.draw()), /Could not list the agents: No shell/);
+    assert.deepEqual(host.logged.map(([what, error]) => [what, error.message]),
+      [["Could not list the agents", "No shell"]]);
+  });
+
+  it("starts no background work while Herdr checks the mod", async () => {
+    const panel = await startPanel({ load: false, app: { checking: true } });
+    panel.draw();
+    await panel.context.idle();
+    assert.deepEqual(panel.server.asked, []);
+    assert.deepEqual(panel.context.timers.filter((timer) => timer.repeats), []);
   });
 
   it("says so when the teams kept from the last run cannot be refreshed", async () => {

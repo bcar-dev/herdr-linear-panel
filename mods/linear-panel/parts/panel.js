@@ -6,7 +6,7 @@ import { ScrollHandle } from "gpui-base";
 import * as api from "../api.js";
 import * as channel from "../channel.js";
 import * as dock from "../dock.js";
-import { knownAgents } from "herdr";
+import { checking, knownAgents } from "herdr";
 import { COMPLETED, ORDERINGS, RELOAD_EVERY_MS, VIEWS, icon } from "../config.js";
 import { Completed, Ordering, RequestKind, ViewKey } from "../enums.js";
 import { isMac, openPage } from "../tracker.js";
@@ -17,7 +17,6 @@ import { filters, groups } from "../lib/listing.js";
 import { commandDown } from "../lib/keys.js";
 import { Selection } from "../lib/selection.js";
 import { pickAgent } from "../lib/start.js";
-import { message } from "../lib/text.js";
 import { Hints } from "./hints.js";
 import { Loader } from "./loader.js";
 import { IssuePage, SLIDE_MS } from "./issue-page.js";
@@ -87,14 +86,6 @@ export class Panel {
     this.settings = settings;
     this.requests = new Requests(this);
     api.use(settings.api, (ms) => new Promise((resolve) => context.timer.after(ms, () => resolve())));
-    context.spawn(async (context) => {
-      try {
-        this.agents = await knownAgents();
-      } catch (error) {
-        this.requests.failed = `Could not list the agents: ${message(error)}`;
-      }
-      context.notify();
-    });
     this.view = stored("view", VIEWS) ?? ViewKey.CYCLE;
     this.display = {
       by: stored("order", ORDERINGS) ?? Ordering.PRIORITY,
@@ -113,6 +104,16 @@ export class Panel {
     this.handle = context.focus_handle();
     channel.reset();
     this.keyboardAt = channel.givenBack();
+    // `herdr-app check` draws the panel once and ends: work started now would outlive it
+    if (checking()) return;
+    context.spawn(async (context) => {
+      try {
+        this.agents = await knownAgents();
+      } catch (error) {
+        this.requests.fail("Could not list the agents", error);
+      }
+      context.notify();
+    });
     this.poll(context);
     context.timer.every(RELOAD_EVERY_MS, (context) => this.poll(context));
   }

@@ -28,6 +28,9 @@ export function reset(changes = {}) {
     notes: [],
     overlays: [],
     closed: [],
+    // What the mod wrote to the console as errors
+    logged: [],
+    checking: false,
     // The key bindings the mod asked the app for
     bound: [],
     exec: () => ({ code: 0, stdout: "", stderr: "" }),
@@ -42,6 +45,7 @@ export const window = () => ({ platform: host.platform });
 export const props = () => host.props;
 export const layout = () => host.layout;
 export const settings = () => host.settings;
+export const checking = () => host.checking;
 export const knownAgents = async () => {
   if (host.agentsError) throw new Error(host.agentsError);
   return host.agents;
