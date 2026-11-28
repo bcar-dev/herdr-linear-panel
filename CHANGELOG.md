@@ -15,6 +15,8 @@
 
 ### Changed
 
+- `RECIPE.md` names the menu rule's height and the style scale as the code has them, and states only the style rules
+  the tests hold. A test checks that every constant the recipe names exists with the value it gives.
 - Names say what they hold, so the comments that explained them are gone: `highlightedId` (was `litId`),
   `popupIssueId`, a tooltip's `id` (was `key`), `standalone` (was `searchable`), `asPopup` and `hideIssueChip` (were
   `compact` and `bare`), `agentName`, an edit's `body` (was `extra`), `noChordModifier`, `commandOnly`, `NEW_THREAD`,
