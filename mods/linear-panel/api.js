@@ -262,7 +262,7 @@ export async function comment(issueId, body, parentId) {
 
 /**
  * @type {Record<CommentChange, {
- *   query: string, field: CommentMutation, variables: (id: string, extra: string) => Record<string, string>
+ *   query: string, field: CommentMutation, variables: (id: string, body: string) => Record<string, string>
  * }>}
  */
 const COMMENT_CHANGES = {
@@ -274,11 +274,11 @@ const COMMENT_CHANGES = {
 /**
  * @param {CommentChange} change
  * @param {string} id the comment
- * @param {string} [extra] the new body of an edit
+ * @param {string} [body] an edit's new text
  */
-export async function changeComment(change, id, extra = "") {
+export async function changeComment(change, id, body = "") {
   const { query, field, variables } = COMMENT_CHANGES[change];
-  const data = await request(query, variables(id, extra));
+  const data = await request(query, variables(id, body));
   if (!data[field]?.success) throw new Error(`${NAME} refused the change`);
 }
 

@@ -67,7 +67,7 @@ export function warming(panel, mark, id, color, bright, { still = false, tooltip
     panel.hoverControl(id, hovered, context);
     if (hovered) entered?.(context);
   };
-  return tooltip ? panel.hints.on(colored, tooltip.label, { caps: tooltip.caps, body: tooltip.body, key: id, hover })
+  return tooltip ? panel.hints.on(colored, tooltip.label, { caps: tooltip.caps, body: tooltip.body, id, hover })
     : colored.on_hover(hover);
 }
 
@@ -303,7 +303,7 @@ function heading(panel, group, theme) {
  * @param {boolean} still
  */
 function tickBox(panel, issue, theme, still) {
-  const ticked = panel.selection.has(issue.id), shows = ticked || (!still && panel.litId === issue.id);
+  const ticked = panel.selection.has(issue.id), shows = ticked || (!still && panel.highlightedId === issue.id);
   const box = div()
     .id(`tick-${issue.id}`)
     .size(14)
@@ -317,7 +317,7 @@ function tickBox(panel, issue, theme, still) {
     .bg(ticked ? theme.accent : theme.background);
   const hinted = panel.hints.on((still ? box : box.hover((style) => style.border_color(theme.accent)))
     .when(!shows, (element) => element.invisible()),
-  "Select issue", { caps: ["X"], key: `tick-${issue.id}` });
+  "Select issue", { caps: ["X"], id: `tick-${issue.id}` });
   // 2 px more than the row's gap puts the box and the priority mark 24 px apart, center to center: WCAG 2.2 accepts
   // a target smaller than 24 px when no other target is that close
   return panel.control(hinted, (context, event) => panel.tick(issue, event.modifiers.shift, context))
@@ -446,10 +446,10 @@ function chips(panel, issue, theme, still, team, estimateWidth) {
  * @param {Look} look
  * @param {{ above: boolean, below: boolean }} joined
  */
-function row(panel, issue, group, { theme, identifierWidth, estimateWidth, lit }, joined) {
+function row(panel, issue, group, { theme, identifierWidth, estimateWidth, popupIssueId }, joined) {
   const { selection, drag } = panel, team = panel.store.teams.get(issue.team.id), ticked = selection.has(issue.id);
-  // While a popup is open on an issue, that row alone is lit: the others do not answer the pointer
-  const still = lit !== null;
+  // While a popup is open on an issue, the other rows do not answer the pointer
+  const still = popupIssueId !== null;
   const { pressed } = drag;
   const carried = drag.carrying && pressed !== null && (pressed === issue.id || (ticked && selection.has(pressed)));
   return h_flex()
@@ -463,9 +463,9 @@ function row(panel, issue, group, { theme, identifierWidth, estimateWidth, lit }
     .rounded_t(joined.above ? 0 : Radius.CONTROL)
     .rounded_b(joined.below ? 0 : Radius.CONTROL)
     .when(ticked, (element) => element.bg(withAlpha(theme.accent, TICKED_ALPHA)))
-    .when(lit === issue.id && !ticked, (element) => element.bg(theme.hover))
-    // The arrow keys move the light too (`litId`), and only one row is lit, so the row has no hover style
-    .when(!still && panel.litId === issue.id,
+    .when(popupIssueId === issue.id && !ticked, (element) => element.bg(theme.hover))
+    // The arrow keys move the light too (`highlightedId`), and only one row is lit, so the row has no hover style
+    .when(!still && panel.highlightedId === issue.id,
       (element) => element.bg(ticked ? withAlpha(theme.accent, TICKED_HOVER_ALPHA) : theme.hover))
     .when(carried, (element) => element.opacity(CARRIED_OPACITY))
     .on_hover((hovered, context) => panel.hover(issue, hovered, context))

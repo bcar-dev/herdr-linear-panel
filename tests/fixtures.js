@@ -14,12 +14,12 @@ const cycle = (number, starts) => ({ id: `cycle-${number}`, number, name: null,
     .toISOString(), endsAt: new Date(NOW + (starts + 2) * WEEK)
     .toISOString() });
 const CYCLES = [cycle(11, -3), cycle(12, -1), cycle(13, 1), cycle(14, 3)];
-// The current cycle as an issue in it carries it
-export const CYCLE = {
+// As an issue in it carries it
+export const CURRENT_CYCLE = {
   ...CYCLES[1], description: "Capacity: 20 pts\nMore below", progress: 0.7, scopeHistory: [8, 10],
 };
-// The next one, which has no history yet
-export const NEXT = { ...CYCLES[2], description: null, progress: 0, scopeHistory: [] };
+// It has no history yet
+export const NEXT_CYCLE = { ...CYCLES[2], description: null, progress: 0, scopeHistory: [] };
 
 // A team that estimates in Fibonacci points and has cycles, and one that does neither
 export const BACK = {
@@ -71,10 +71,10 @@ export const detail = (url, more = {}) => ({ url, diffStats: { fileCount: 6, add
 
 // Three issues in the current cycle (one urgent and open, one urgent and done) and two outside it
 export const sampleIssues = () => [
-  issue("BACK-1", "Fix login", BACK, "In Progress", { priority: 1, estimate: 3, cycle: CYCLE }),
-  issue("BACK-2", "Add audit log", BACK, "Todo", { priority: 2, cycle: CYCLE }),
+  issue("BACK-1", "Fix login", BACK, "In Progress", { priority: 1, estimate: 3, cycle: CURRENT_CYCLE }),
+  issue("BACK-2", "Add audit log", BACK, "Todo", { priority: 2, cycle: CURRENT_CYCLE }),
   issue("BACK-3", "Old bug", BACK, "Done",
-    { priority: 1, estimate: 5, cycle: CYCLE, completedAt: "2026-11-20T09:00:00.000Z" }),
+    { priority: 1, estimate: 5, cycle: CURRENT_CYCLE, completedAt: "2026-11-20T09:00:00.000Z" }),
   issue("WEB-7", "Landing page", WEB, "Todo"),
   issue("BACK-10", "Tidy the backlog", BACK, "Backlog", { priority: 4, estimate: 2 }),
 ];

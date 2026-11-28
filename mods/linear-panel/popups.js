@@ -87,16 +87,16 @@ function lightRow(issue, overlay, parent, anchor) {
  * @param {Team[]} teams
  * @param {string} myId
  * @param {Where} where
- * @param {string | null} agent
+ * @param {string | null} agentName
  * @param {Bounds} [row] the row pressed, which Start opens under
  */
-export function openIssueMenu(issues, teams, myId, where, agent, row) {
-  const height = menuHeightFor({ issues, teams, agent });
+export function openIssueMenu(issues, teams, myId, where, agentName, row) {
+  const height = menuHeightFor({ issues, teams, agentName });
   // The menu is told where it opened: a page asked for by its key takes the menu's place there
   const at = where ? spot(where, ISSUE_MENU_WIDTH_PX, height) : "pointer";
   const origin = at === "pointer" ? undefined : at;
-  const props = { part: /** @type {const} */ ("issue-menu"), issues, teams, myId, agent, frame: where?.frame, origin,
-    row };
+  const props = { part: /** @type {const} */ ("issue-menu"), issues, teams, myId, agentName, frame: where?.frame,
+    origin, row };
   const overlay = popupAt(ISSUE_MENU_WIDTH_PX, height, at, props);
   const [only] = issues;
   return only && issues.length === 1 ? lightRow(only, overlay) : overlay;
@@ -117,28 +117,29 @@ export function openCopyMenu(issues, where, parent) {
 /**
  * @param {Issue} issue
  * @param {Where} where
- * @param {string} agent
+ * @param {string} agentName
  */
-export function openStartPrompt(issue, where, agent) {
+export function openStartPrompt(issue, where, agentName) {
   const width = where.below ? where.below.width / zoom() : START_PROMPT_WIDTH_PX;
-  return lightRow(issue, popup(width, START_PROMPT_HEIGHT_PX, where, { part: "start", issue, agent }));
+  return lightRow(issue, popup(width, START_PROMPT_HEIGHT_PX, where, { part: "start", issue, agentName }));
 }
 
-// `bare` leaves out the chip naming the issue: beside the issue menu, which names it, and from a control of the row
-// itself, which stays lit
+// The chip naming the issue is left out beside the issue menu, which names it, and from a control of the row itself,
+// which stays lit
 /**
  * @param {Issue[]} targets
  * @param {Team[]} teams
  * @param {Property} page
  * @param {string} myId
  * @param {Where} where
- * @param {{ parent?: string, bare?: boolean, anchor?: string }} options
+ * @param {{ parent?: string, hideIssueChip?: boolean, anchor?: string }} options
  */
-export function openChoices(targets, teams, page, myId, where, { parent, bare = Boolean(parent), anchor } = {}) {
+export function openChoices(targets, teams, page, myId, where,
+  { parent, hideIssueChip = Boolean(parent), anchor } = {}) {
   const list = choiceRows(page, { targets, teams, myId, projectMembers: projectMembersOf(targets) });
   const labels = list.map((row) => [row.label, row.note].filter(Boolean).join(" "));
   const breaksPx = breaksHeight(list);
-  const extra = choicesHeightFor({ breaksPx, bare, visible: 0 });
+  const extra = choicesHeightFor({ breaksPx, hideIssueChip, visible: 0 });
   const rows = labels.length;
   let visible = Math.min(rows, PICK_MAX_ROWS);
   if (where?.below && where.frame) {
@@ -151,7 +152,7 @@ export function openChoices(targets, teams, page, myId, where, { parent, bare = 
   } else if (where?.beside && where.frame) {
     // The panel's whole height: `place` moves the page up rather than shrink it
     const { beside, frame, narrow } = where;
-    if (!narrow) where = { ...where, lead: choicesLeadFor({ bare }) * zoom() };
+    if (!narrow) where = { ...where, lead: choicesLeadFor({ hideIssueChip }) * zoom() };
     const room = (narrow ? (frame.y + frame.height - beside.y) / zoom() - CONTROL_GAP_PX : frame.height / zoom())
       - extra;
     visible = Math.max(Math.min(PICK_LEAST_ROWS, rows), Math.min(rows, Math.floor(room / Height.MENU_ROW)));
@@ -159,10 +160,10 @@ export function openChoices(targets, teams, page, myId, where, { parent, bare = 
     const room = where.frame.height / zoom() - extra;
     visible = Math.max(Math.min(PICK_LEAST_ROWS, rows), Math.min(rows, Math.floor(room / Height.MENU_ROW)));
   }
-  const height = choicesHeightFor({ breaksPx, bare, visible });
+  const height = choicesHeightFor({ breaksPx, hideIssueChip, visible });
   const width = fitWidth(labels, PICK_LABEL_REST_PX, PICK_MIN_WIDTH_PX, PICK_MAX_WIDTH_PX);
   const overlay = popup(width, height, where,
-    { part: "commands", targets, teams, page, myId, compact: true, bare, parent, visible });
+    { part: "commands", targets, teams, page, myId, asPopup: true, hideIssueChip, parent, visible });
   const [only] = targets;
   return only && targets.length === 1 ? lightRow(only, overlay, parent, anchor) : overlay;
 }
@@ -219,11 +220,11 @@ export const openDisplayOptions = (display, where) =>
  * @param {{ group?: string, parent?: string, anchor?: string }} [options]
  */
 export function openLabels(issue, labels, frequent, where, { group, parent, anchor } = {}) {
-  const searchable = Boolean(group && !parent);
+  const standalone = Boolean(group && !parent);
   const texts = shownLabels(labels, group).map((label) => label.name);
-  if (!group || searchable) texts.push(placeholderFor(issue, labels, group));
+  if (!group || standalone) texts.push(placeholderFor(issue, labels, group));
   const width = fitWidth(texts, LABELS_REST_PX, LABELS_MIN_WIDTH_PX, LABELS_MAX_WIDTH_PX);
-  const chrome = chromeFor({ group, searchable });
+  const chrome = chromeFor({ group, standalone });
   // The panel's whole height: `place` moves the picker up rather than shrink it
   const room = !where.frame ? PICK_MAX_ROWS * Height.MENU_ROW
     : where.beside && where.narrow
@@ -231,7 +232,7 @@ export function openLabels(issue, labels, frequent, where, { group, parent, anch
       : where.frame.height / zoom() - chrome;
   const list = listHeightFor({ issue, labels, frequent, group }, room);
   const overlay = popup(width, list + chrome, where, { part: "labels", issue, labels, frequent, group, parent, list,
-    searchable, frame: where.frame });
+    standalone, frame: where.frame });
   return anchor ? lightRow(issue, overlay, parent, anchor) : overlay;
 }
 

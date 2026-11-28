@@ -204,11 +204,11 @@ describe("a popup opened by its key on the page", () => {
     note(root, "page-priority", { x: 1040, y: 60, width: 100, height: 28 }, panel.context);
     press(panel.draw(), "p", panel.context);
     // At the pointer the choices name their issue
-    assert.equal(host.overlays.at(-1).props.bare, false);
+    assert.equal(host.overlays.at(-1).props.hideIssueChip, false);
     note(panel.draw(), "page-priority", { x: 1040, y: 300, width: 100, height: 28 }, panel.context);
     panel.view.part.requests.failed = "Something went wrong";
     press(panel.draw(), "p", panel.context);
-    assert.equal(host.overlays.at(-1).props.bare, false);
+    assert.equal(host.overlays.at(-1).props.hideIssueChip, false);
   });
 
   it("opens a property's picker close under its line, wherever the page scrolled since", async () => {

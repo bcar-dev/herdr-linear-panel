@@ -53,25 +53,26 @@ describe("panel button", () => {
 });
 
 describe("the row a popup is open on", () => {
-  // The props of the field that asks what the agent should do, open on an issue
-  const FIELD = { part: "start", issue: { id: "back-1", identifier: "BACK-1" }, agent: "Codex", overlay: "overlay-1" };
+  // Open on an issue
+  const START_FIELD_PROPS = { part: "start", issue: { id: "back-1", identifier: "BACK-1" }, agentName: "Codex",
+    overlay: "overlay-1" };
   beforeEach(() => reset());
   const lit = () => host.shared["linear-panel.open"];
 
   it("is unlit when its popup closes", () => {
     host.shared["linear-panel.open"] = { issue: "back-1", owner: "overlay-1" };
-    mount(FIELD).view.close();
+    mount(START_FIELD_PROPS).view.close();
     assert.equal(lit(), null);
   });
 
   it("stays lit when a later popup took it over", () => {
     host.shared["linear-panel.open"] = { issue: "back-1", owner: "overlay-2" };
-    mount(FIELD).view.close();
+    mount(START_FIELD_PROPS).view.close();
     assert.deepEqual(lit(), { issue: "back-1", owner: "overlay-2" });
   });
 
   it("its popup lists itself among the open popups, and unlists itself when it goes", () => {
-    const popup = mount(FIELD);
+    const popup = mount(START_FIELD_PROPS);
     assert.deepEqual(host.shared["linear-panel.popups"], ["overlay-1"]);
     popup.view.close();
     assert.deepEqual(host.shared["linear-panel.popups"], []);

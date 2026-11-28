@@ -1,6 +1,6 @@
 // What the issue page's tests share: the made-up comments and labels, and a page opened on the first issue
 import { click, find, send } from "../host/elements.js";
-import { BACK, CYCLE, at, clickRow, issue, mr, startPanel } from "../fixtures.js";
+import { BACK, CURRENT_CYCLE, at, clickRow, issue, mr, startPanel } from "../fixtures.js";
 
 export const COMMENTS = [
   { id: "c1", body: "Seen it too", createdAt: "2026-11-21T10:00:00.000Z", parent: null, botActor: null,
@@ -16,7 +16,8 @@ export const LABELS = [
   { id: "l-disc", name: "Discovery", color: "#f4c7c3", isGroup: false, parent: { id: "l-type" },
     team: { id: "team-back" } },
 ];
-export const mine = () => [issue("BACK-1", "Fix login", BACK, "In Progress", { priority: 1, estimate: 3, cycle: CYCLE,
+export const mine = () => [issue("BACK-1", "Fix login", BACK, "In Progress", {
+  priority: 1, estimate: 3, cycle: CURRENT_CYCLE,
   attachments: { nodes: [mr("gitlab", "acme/app", 12, "open")] } })];
 
 export const slideIn = (panel) => { panel.context.elapse(); return panel.draw(); };
@@ -42,7 +43,7 @@ export const OKR = { id: "l-okr", name: "OKR Tech", color: "#f2c94c", parent: nu
 export const SPEC = { id: "l-spec", name: "Spec", color: "#f2c94c", parent: { id: "l-type" } };
 // The page of an issue that wears these labels, slid in
 export const wearing = (...labels) => openPage([issue("BACK-1", "Fix login", BACK, "In Progress",
-  { cycle: CYCLE, labels: { nodes: labels } })], { slide: true });
+  { cycle: CURRENT_CYCLE, labels: { nodes: labels } })], { slide: true });
 // Presses a label of the issue's page, as a click with the control's place
 export function pressLabel(panel, id) {
   const root = panel.draw(), chip = find(root, `page-label-${id}`);

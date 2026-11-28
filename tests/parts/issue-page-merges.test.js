@@ -1,12 +1,12 @@
 import { describe, it } from "node:test";
 import { find, hover, text, texts, walk } from "../host/elements.js";
-import { BACK, CYCLE, issue, mr } from "../fixtures.js";
+import { BACK, CURRENT_CYCLE, issue, mr } from "../fixtures.js";
 import assert from "node:assert/strict";
 import { slideIn, openPage, clickOn } from "./issue-page-helpers.js";
 
 
 describe("the merge requests of the page", () => {
-  const many = (count) => [issue("BACK-1", "Fix login", BACK, "In Progress", { cycle: CYCLE,
+  const many = (count) => [issue("BACK-1", "Fix login", BACK, "In Progress", { cycle: CURRENT_CYCLE,
     attachments: { nodes: Array.from({ length: count }, (_, nth) => mr("gitlab", "acme/app", nth + 1, "open")) } })];
   const open = (count) => openPage(many(count), { slide: true });
   const listed = (panel) => [...walk(find(panel.draw(), "issue-page"))]
@@ -37,7 +37,7 @@ describe("the merge requests of the page", () => {
 
 describe("the title of a merge request on the page", () => {
   const LONG = "feat!: enable SQLAlchemy 2.0 strict mode in every service of the monorepo [BACK-5609]";
-  const open = () => openPage([issue("BACK-1", "Fix login", BACK, "In Progress", { cycle: CYCLE,
+  const open = () => openPage([issue("BACK-1", "Fix login", BACK, "In Progress", { cycle: CURRENT_CYCLE,
     attachments: { nodes: [mr("gitlab", "acme/app", 12, "open", { title: LONG })] } })], { slide: true });
   const line = (panel) => find(panel.draw(), "page-merge-https://gitlab.com/acme/app/-/merge_requests/12");
 
@@ -56,7 +56,7 @@ describe("the title of a merge request on the page", () => {
 
 describe("a draft merge request on the page", () => {
   it("shows a grey icon, where an open one has a green one", async () => {
-    const panel = await openPage([issue("BACK-1", "Fix login", BACK, "In Progress", { cycle: CYCLE,
+    const panel = await openPage([issue("BACK-1", "Fix login", BACK, "In Progress", { cycle: CURRENT_CYCLE,
       attachments: { nodes: [mr("gitlab", "acme/app", 12, "draft"), mr("gitlab", "acme/app", 13, "open")] } })]);
     const page = slideIn(panel);
     const color = (number) => [...walk(find(page, `page-merge-https://gitlab.com/acme/app/-/merge_requests/${number}`))]

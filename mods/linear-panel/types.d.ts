@@ -59,7 +59,7 @@ type TooltipBody = { element: NativeElement; width: number; height: number };
 
 /** The tooltip showing (parts/hints.js). `body` draws what it says above its label, or answers null for nothing */
 type Tooltip = {
-  key: string;
+  id: string;
   label: string;
   caps: string[];
   side: Side;
@@ -263,7 +263,7 @@ type Display = {
 };
 
 /** What every row of one drawing shares (parts/issue-list.js) */
-type Look = { theme: Theme; identifierWidth: number; estimateWidth: number; lit: string | null };
+type Look = { theme: Theme; identifierWidth: number; estimateWidth: number; popupIssueId: string | null };
 
 type Property = import("./enums.js").Property;
 type Page = import("./enums.js").Page;
@@ -318,7 +318,7 @@ type Work =
   | { kind: Kinds["UPDATE"]; input: IssueUpdate }
   // A change to a comment of the open page. "start-edit" opens its field, "confirm-delete" the dialog that asks first
   | { kind: Kinds["COMMENT"]; change: CommentChange | "start-edit" | "confirm-delete"; comment: string;
-    extra?: string }
+    body?: string }
   // Text for the clipboard, and the toast that says so
   | { kind: Kinds["CLIPBOARD"]; text: string; label: string }
   // Each issue to its own team's status of that name
@@ -347,19 +347,19 @@ type PanelRequest = Ask & { ids: string[]; at?: number };
 type OpenOn = { issue: string; owner: string; anchor?: string };
 
 type IssueMenuProps = {
-  part: "issue-menu"; issues: Issue[]; teams: Team[]; myId: string; agent?: string | null; frame?: Bounds;
+  part: "issue-menu"; issues: Issue[]; teams: Team[]; myId: string; agentName?: string | null; frame?: Bounds;
   origin?: Point; row?: Bounds;
 };
 type CopyMenuProps = { part: "copy-menu"; issues: Issue[]; parent: string };
-type StartProps = { part: "start"; issue: Issue; agent: string };
+type StartProps = { part: "start"; issue: Issue; agentName: string };
 type CommandsProps = {
   part: "commands";
   targets: Issue[];
   teams: Team[];
   page: Page;
   myId: string;
-  compact?: boolean;
-  bare?: boolean;
+  asPopup?: boolean;
+  hideIssueChip?: boolean;
   parent?: string;
   /** How many rows the list of a popup shows at once, when the room is short: it scrolls past them */
   visible?: number;
@@ -375,7 +375,7 @@ type TeamPickerProps = { part: "teams"; teams: MyTeam[]; issue?: Issue };
 type LabelsProps = {
   part: "labels"; issue: Issue; labels: AnyLabel[]; frequent: string[]; group?: string; parent?: string;
   /** A group's page opened from a label of the issue (no `parent`): it has a search field, and closes on a choice */
-  searchable?: boolean;
+  standalone?: boolean;
   frame?: Bounds;
   list: number;
 };

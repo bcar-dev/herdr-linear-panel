@@ -7,7 +7,7 @@ import { RequestKind } from "../enums.js";
 import { openChoices, openCopyMenu, openStartPrompt } from "../popups.js";
 import { NAME, isMac } from "../tracker.js";
 import { GLYPH_SIZE_PX, chordCaps, glyph, takeKeyboard } from "../ui.js";
-import { PROPERTIES, copyShortcut, spelled, unmodified } from "../lib/keys.js";
+import { PROPERTIES, copyShortcut, spelled, noChordModifier } from "../lib/keys.js";
 import { changeable } from "../lib/teams.js";
 import { issuesName } from "../lib/text.js";
 import { caption, entry, frame, rule } from "./menu.js";
@@ -17,7 +17,7 @@ export class IssueMenu {
   /** @type {Issue[]} */ issues;
   /** @type {Team[]} */ teams;
   /** @type {string} */ myId;
-  /** @type {string | null} */ agent;
+  /** @type {string | null} */ agentName;
   /** @type {Bounds | undefined} */ frame;
   /** @type {Point | undefined} */ origin;
   /** @type {Bounds | undefined} */ row;
@@ -31,11 +31,11 @@ export class IssueMenu {
    * @param {Opened<IssueMenuProps>} props
    * @param {Context} context
    */
-  constructor({ issues, teams, myId, agent, frame, origin, row, overlay }, context) {
+  constructor({ issues, teams, myId, agentName, frame, origin, row, overlay }, context) {
     this.issues = issues;
     this.teams = teams;
     this.myId = myId;
-    this.agent = agent ?? null;
+    this.agentName = agentName ?? null;
     this.frame = frame;
     this.origin = origin;
     this.row = row;
@@ -65,7 +65,7 @@ export class IssueMenu {
   key(event, context) {
     const modifiers = event.modifiers, property = this.properties()
       .find(({ key }) => key === spelled(event));
-    if (property && unmodified(modifiers)) {
+    if (property && noChordModifier(modifiers)) {
       context.stop_propagation();
       this.replaceWith((where) => openChoices(this.issues, this.teams, property.page, this.myId, where));
     }
@@ -73,7 +73,7 @@ export class IssueMenu {
 
   /** @param {Theme} theme */
   render(theme) {
-    const { issues, teams, myId, agent, overlay } = this, [issue] = issues;
+    const { issues, teams, myId, agentName, overlay } = this, [issue] = issues;
     const single = issue !== undefined && issues.length === 1;
     // Without the entry's bounds, the page opens at the pointer
     /** @param {Bounds} [bounds] */
@@ -116,15 +116,15 @@ export class IssueMenu {
         .child(plain("open", glyph(theme, "external-link"), `Open in ${NAME}`,
           () => { this.pages.close(); submit({ overlay }, issues, { kind: RequestKind.OPEN }); },
           chordCaps(["Click"]))))
-      .children(single && agent !== null ? [
+      .children(single && agentName !== null ? [
         rule(theme),
         plain("start", svg(shipped("terminal"))
           .size(GLYPH_SIZE_PX)
-          .text_color(theme.muted), `Start with ${agent}…`,
+          .text_color(theme.muted), `Start with ${agentName}…`,
         // shortcut: the row's place is the one at the right-click, so a list that reloads meanwhile and moves the row
         // opens the field where the row was; ask the panel for the row's place then if it shows
         () => this.replaceWith((where) =>
-          openStartPrompt(issue, this.row ? { below: this.row, frame: this.frame, gap: 0 } : where, agent))),
+          openStartPrompt(issue, this.row ? { below: this.row, frame: this.frame, gap: 0 } : where, agentName))),
       ] : []);
   }
 }

@@ -26,7 +26,7 @@ export class StartPrompt {
   /** @param {Theme} theme */
   render(theme) {
     return frame(theme, "start-prompt", this.handle)
-      .child(caption(theme, `Start ${this.props.issue.identifier} with ${this.props.agent}`))
+      .child(caption(theme, `Start ${this.props.issue.identifier} with ${this.props.agentName}`))
       .child(h_flex()
         .h(32)
         .flex_none()

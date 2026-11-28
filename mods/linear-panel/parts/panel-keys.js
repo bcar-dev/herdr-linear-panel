@@ -33,10 +33,10 @@ export function detailKey(panel, page, event, context) {
  * @param {Context} context
  */
 export function listKey(panel, event, context) {
-  const { selection, litId } = panel, store = panel.store;
+  const { selection, highlightedId } = panel, store = panel.store;
   const hasTicked = selection.size > 0;
-  const lit = litId !== null && panel.visibleIds.includes(litId) ? store.index()
-    .get(litId) : null;
+  const lit = highlightedId !== null && panel.visibleIds.includes(highlightedId) ? store.index()
+    .get(highlightedId) : null;
   const copied = hasTicked ? selection.list() : lit ? [lit.id] : [];
   const asked = panelKey(event,
     { mac: isMac(), viewCount: VIEWS.length, hasTicked, hasLit: Boolean(lit), canCopy: copied.length > 0 });

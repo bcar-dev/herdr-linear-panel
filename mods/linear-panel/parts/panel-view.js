@@ -252,7 +252,7 @@ function list(panel, theme, sections) {
     theme,
     identifierWidth: widest(issues.map((issue) => issue.identifier)),
     estimateWidth: widest(issues.map((issue) => estimateLabel(store.teams.get(issue.team.id), issue.estimate) ?? "")),
-    lit: channel.lit(),
+    popupIssueId: channel.lit(),
   };
   const empty = panel.loader.loading ? "Loading issues…"
     : panel.view === ViewKey.CYCLE ? "No issues in the current cycle" : "No assigned issues";

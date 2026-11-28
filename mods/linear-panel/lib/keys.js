@@ -6,7 +6,7 @@ export const spelled = (event) => (event.modifiers.shift ? event.key.toUpperCase
 
 // Whether none of Control, Alt and the platform key is held: a plain letter, with Shift or not
 /** @param {KeyEvent["modifiers"]} modifiers */
-export const unmodified = (modifiers) => !modifiers.control && !modifiers.alt && !modifiers.platform;
+export const noChordModifier = (modifiers) => !modifiers.control && !modifiers.alt && !modifiers.platform;
 
 // Whether the command key is down: Cmd on a Mac, Ctrl elsewhere
 /**
@@ -20,7 +20,7 @@ export const commandDown = (modifiers, mac) => (mac ? modifiers.platform : modif
  * @param {KeyEvent["modifiers"]} modifiers
  * @param {boolean} mac
  */
-const commandHeld = (modifiers, mac) =>
+const commandOnly = (modifiers, mac) =>
   (mac ? modifiers.platform && !modifiers.control : modifiers.control && !modifiers.platform);
 
 // The key is as `spelled` names it, the caps as menus show it. This is the one place a property's shortcut is written
@@ -50,7 +50,7 @@ export function pageShortcut(event, mac) {
   const { modifiers } = event;
   return Object.values(PAGE_KEYS)
     .find((entry) => event.key.toLowerCase() === entry.key && Boolean(modifiers.shift) === entry.shift
-      && !modifiers.alt && (entry.command ? commandDown(modifiers, mac) : unmodified(modifiers))) ?? null;
+      && !modifiers.alt && (entry.command ? commandDown(modifiers, mac) : noChordModifier(modifiers))) ?? null;
 }
 /** @type {Record<string, Property>} */
 const PROPERTY_OF_KEY = Object.fromEntries(PROPERTIES.map(({ page, key }) => [key, page]));
@@ -99,7 +99,7 @@ export const copyCaps = (what) => COPY_KEYS.find((entry) => entry.what === what)
  */
 export function copyShortcut(event, mac) {
   const modifiers = event.modifiers, key = event.key.toLowerCase();
-  if (!commandHeld(modifiers, mac)) return null;
+  if (!commandOnly(modifiers, mac)) return null;
   /** @param {CopyKey} entry */
   const held = ({ keys, held: want }) => keys.includes(key) && Boolean(want.shift) === Boolean(modifiers.shift) &&
     Boolean(want.alt) === Boolean(modifiers.alt);
@@ -114,11 +114,11 @@ export function copyShortcut(event, mac) {
 export function panelKey(event, { mac, viewCount, hasTicked, hasLit, canCopy }) {
   const modifiers = event.modifiers, page = PROPERTY_OF_KEY[spelled(event)], nth = Number(event.key) - 1;
   const what = copyShortcut(event, mac);
-  if (commandHeld(modifiers, mac) && !modifiers.alt && !modifiers.shift && event.key === "k") {
+  if (commandOnly(modifiers, mac) && !modifiers.alt && !modifiers.shift && event.key === "k") {
     return { do: KeyAction.COMMANDS };
   }
   if (what && canCopy) return { do: KeyAction.COPY, what };
-  if (!unmodified(modifiers)) return null;
+  if (!noChordModifier(modifiers)) return null;
   // Shift+c is the cycle's key, not this one
   if (spelled(event) === "c") return { do: KeyAction.COMPOSE };
   if (event.key === "r") return { do: KeyAction.RELOAD };

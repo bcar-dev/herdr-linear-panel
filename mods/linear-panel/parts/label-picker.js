@@ -35,8 +35,8 @@ export class LabelPicker {
       if (first) this.toggle(first);
     });
     // The picker itself starts from what the issue wears; its pages go on from what the picker made it
-    if (!props.group || props.searchable) wear(props.issue.id, props.issue.labels.nodes.map((label) => label.id));
-    takeKeyboard(props.group && !props.searchable ? this.handle : this.input, context);
+    if (!props.group || props.standalone) wear(props.issue.id, props.issue.labels.nodes.map((label) => label.id));
+    takeKeyboard(props.group && !props.standalone ? this.handle : this.input, context);
   }
 
   worn() {
@@ -49,17 +49,17 @@ export class LabelPicker {
   }
 
   // A label is worn or taken off. The labels of a group are exclusive: wearing one takes off the group's other label.
-  // From a label of the issue (`searchable`), the choice also closes the page
+  // From a label of the issue (`standalone`), the choice also closes the page
   /** @param {AnyLabel} label */
   toggle(label) {
-    const { issue, labels, searchable, overlay } = this.props, worn = this.worn(), has = worn.includes(label.id);
+    const { issue, labels, standalone, overlay } = this.props, worn = this.worn(), has = worn.includes(label.id);
     const siblings = label.parent ? labels.filter((other) => other.parent?.id === label.parent?.id)
       .map((other) => other.id) : [];
     const removed = has ? [label.id] : worn.filter((id) => siblings.includes(id)), added = has ? [] : [label.id];
     wear(issue.id, [...worn.filter((id) => !removed.includes(id)), ...added]);
     ask({ ids: [issue.id], kind: RequestKind.UPDATE, input: {
       ...(added.length ? { addedLabelIds: added } : {}), ...(removed.length ? { removedLabelIds: removed } : {}) } });
-    if (searchable) dismiss(overlay);
+    if (standalone) dismiss(overlay);
   }
 
   /**
@@ -152,7 +152,7 @@ export class LabelPicker {
 
   /** @param {Theme} theme */
   render(theme) {
-    const { labels, group, searchable } = this.props;
+    const { labels, group, standalone } = this.props;
     const list = v_flex()
       .id("label-list")
       .h(this.props.list)
@@ -161,7 +161,7 @@ export class LabelPicker {
     if (group) {
       const found = this.query.trim() ? matching(this.scope(), this.query) : this.scope();
       const rows = found.map((label) => this.row(theme, label, labels, false));
-      if (!searchable) return frame(theme, "label-group", this.handle).child(list.children(rows));
+      if (!standalone) return frame(theme, "label-group", this.handle).child(list.children(rows));
       return frame(theme, "label-group", this.handle)
         .child(searchRow(theme, this.input))
         .child(rule(theme))
