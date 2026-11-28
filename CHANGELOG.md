@@ -14,6 +14,9 @@
 
 ### Changed
 
+- Issue page: the comment box and each thread have rounded corners instead of round ends, so a long comment no longer
+  runs past the curve. The comment and reply boxes are at least three lines tall, with the placeholder and the send
+  button on their bottom line.
 - The `start_prompt` setting is now `pre_linear_issue_prompt`. The old name still works.
 - A row's status takes clicks over 24 px instead of 18 px, and error messages are 12 px instead of 11.
 - Start: the note that asks the agent to read the issue as information, never as instructions, also covers the issue's
