@@ -12,6 +12,11 @@ import { issuesName, message } from "../lib/text.js";
 import { composeIssue, openPage } from "../tracker.js";
 
 /** @typedef {Exclude<Work, { kind: "clipboard" | "comment" }> & { ids: string[] }} Performed */
+// What of the panel the requests read: the type check refuses a reach into anything else
+/**
+ * @typedef {Pick<Panel, "agent" | "detail" | "hints" | "inListOrder" | "loader" | "openers" | "redisplay" | "settings"
+ *   | "store">} RequestsPanel
+ */
 
 // Whether carrying it out changes issues in the tracker: they are then read back
 /** @type {Record<Performed["kind"], boolean>} */
@@ -27,7 +32,7 @@ export class Requests {
   /** @type {string | null} what the last change or lookup that failed said, until it is clicked away */
   failed = null;
 
-  /** @param {Panel} panel */
+  /** @param {RequestsPanel} panel */
   constructor(panel) {
     this.panel = panel;
     // A request left over from before a restart or reload is not replayed

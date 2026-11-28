@@ -136,11 +136,15 @@ export function panelKey(event, { mac, viewCount, hasTicked, hasLit, canCopy }) 
   return null;
 }
 
-// The other spellings a key can be reported in, by the key as a shortcut shows it: Shift turns "," into "<", Option
-// turns "P" into "π"
+// The spellings a key can be reported in, by the key as a shortcut shows it: Shift turns "," into "<", Option turns
+// "P" into "π". Gathered from the copy shortcuts, the only ones held with Shift or Option on a punctuation key
 /** @type {Record<string, string[]>} */
-const SPELLINGS = { ",": [",", "<"], ".": [".", ">"], "'": ["'", '"'], p: ["p", "π"], c: ["c", "ç"],
-  m: ["m", "µ"], x: ["x", "≈"] };
+const SPELLINGS = {};
+for (const { keys, caps } of COPY_KEYS) {
+  const cap = /** @type {string} */ (caps.at(-1))
+    .toLowerCase();
+  SPELLINGS[cap] = [...new Set([...SPELLINGS[cap] ?? [], ...keys])];
+}
 
 // A cap is a modifier's sign or name, or the key itself. `held` is the modifiers held and the last key pressed
 /**

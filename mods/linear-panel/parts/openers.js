@@ -17,7 +17,10 @@ const CORNER_OFFSET_Y_PX = 4;
 const PROPERTY_GAP_PX = 2;
 
 export class Openers {
-  /** @param {Panel} panel */
+  /**
+   * @param {Pick<Panel, "agent" | "detail" | "display" | "frame" | "handle" | "inListOrder" | "loadLabels" | "pointer"
+   *   | "pressedAt" | "pressedBounds" | "selection" | "store" | "ticked">} panel all the popups read of the panel
+   */
   constructor(panel) {
     this.panel = panel;
   }

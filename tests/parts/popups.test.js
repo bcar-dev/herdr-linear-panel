@@ -6,6 +6,7 @@ import { host, reset } from "../host/herdr.js";
 import { mount } from "../host/mount.js";
 import { pending, shareProjects } from "../../mods/linear-panel/channel.js";
 import { BACK, FRAME, WEB, sampleIssues, settled } from "../fixtures.js";
+import { FOCUS_RETRY_MS } from "../../mods/linear-panel/ui.js";
 
 const [fixLogin, auditLog, , landingPage] = sampleIssues();
 // What a popup asked of the panel, without the time it asked
@@ -87,7 +88,7 @@ describe("issue menu", () => {
     const menu = open();
     assert.equal(focuses(menu.draw()), 1);
     menu.context.elapse();
-    assert.equal(focuses(menu.draw()), 2);
+    assert.equal(focuses(menu.draw()), 1 + FOCUS_RETRY_MS.length);
   });
 
   it("shows an entry's choices beside it once the pointer has rested there", () => {

@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { PRIORITIES, VIEWS, copiesFor } from "../../mods/linear-panel/config.js";
 import { PROPERTIES } from "../../mods/linear-panel/lib/keys.js";
@@ -36,5 +37,19 @@ describe("the icon tables", () => {
       .filter((file) => file.endsWith(".svg"))
       .map((file) => file.slice(0, -4));
     assert.deepEqual(files.filter((name) => !code.includes(`"${name}"`)), []);
+  });
+
+  // The tick, chevrons, spinner and terminal come from the mod Herdr ships for its own chrome (config.js `shipped`).
+  // Without Herdr installed, as in CI, there is nothing to look in
+  it("borrow only icons that Herdr ships", (testContext) => {
+    const home = process.env.HERDR_APP_HOME ?? join(homedir(), ".config", "herdr-app");
+    const folder = join(home, "mods", "workspace-chrome");
+    if (!existsSync(folder)) return testContext.skip("Herdr is not installed here");
+    const borrowed = [...new Set(sources(MOD)
+      .join("\n")
+      .matchAll(/shipped\("([\w-]+)"\)/g)
+      .map((match) => match[1]))];
+    assert.ok(borrowed.length);
+    assert.deepEqual(borrowed.filter((name) => !existsSync(join(folder, `${name}.svg`))), []);
   });
 });

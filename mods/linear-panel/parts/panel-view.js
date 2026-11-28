@@ -155,9 +155,7 @@ function island(panel, theme) {
  */
 function pageOf(panel, theme, page) {
   const width = panel.frame ? panel.frame.width / zoom() : DEFAULT_PANEL_WIDTH_PX;
-  const issue = panel.store.index()
-    .get(page.issue.id) ?? page.issue;
-  return page.render(theme, issue, width, (context) => panel.closeDetail(context));
+  return page.render(theme, width, (context) => panel.closeDetail(context));
 }
 
 // The total of the view, in the mode the groups' totals are in: the number of issues, or their estimates. Like

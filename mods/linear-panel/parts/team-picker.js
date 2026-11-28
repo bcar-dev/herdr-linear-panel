@@ -2,7 +2,6 @@
 // issue to the team: a search field, my teams, a tick on the issue's own
 import { div } from "gpui-kit";
 import { InputState } from "gpui-base";
-import { } from "../config.js";
 import { ask, dismiss, submit } from "../channel.js";
 import { RequestKind } from "../enums.js";
 import { chordCaps, takeKeyboard, teamMark } from "../ui.js";

@@ -10,7 +10,7 @@ import { checking, knownAgents } from "herdr";
 import { COMPLETED, ORDERINGS, RELOAD_EVERY_MS, VIEWS, icon } from "../config.js";
 import { Completed, Ordering, RequestKind, ViewKey } from "../enums.js";
 import { isMac, openPage } from "../tracker.js";
-import { lit, roundButton } from "../ui.js";
+import { focusSoon, lit, roundButton } from "../ui.js";
 import { keepSetting, readSetting } from "../lib/cache.js";
 import { Drag } from "../lib/drag.js";
 import { filters, groups } from "../lib/listing.js";
@@ -32,8 +32,6 @@ const DETAIL_APPEAR_DELAY_MS = 30;
 const DETAIL_RELEASE_DELAY_MS = SLIDE_MS + 60;
 const DETAIL_SETTLE_DELAY_MS = SLIDE_MS + 40;
 const ICON_BUTTON_GLYPH_PX = 14;
-const KEYBOARD_RETAKE_DELAYS_MS = [1, 8, 30];
-const KEYBOARD_RETAKE_FINAL_DELAY_MS = 150;
 
 // The stored value when it is the id of one of the options
 /**
@@ -48,7 +46,7 @@ const stored = (name, options) => options.find(({ id }) => id === readSetting(na
 function storedNames(name) {
   try {
     const names = JSON.parse(readSetting(name) ?? "[]");
-    return Array.isArray(names) ? /** @type {string[]} */ (names) : [];
+    return Array.isArray(names) ? names.filter((name) => typeof name === "string") : [];
   } catch {
     return [];
   }
@@ -169,9 +167,8 @@ export class Panel {
 
   // Takes the keyboard back once a popup opened from the panel has gone (channel.js), unless another popup is still
   // open. Herdr hands the keyboard to the terminal a few milliseconds after a popup closes, whoever had it before:
-  // the panel takes it again right after, several times because the moment is not known. It cannot take it here,
-  // while drawing. Meanwhile it keeps its focused look (`retaking`), so its outline does not blink. The first tries
-  // come sooner than `focusSoon` goes, and the last one ends the look
+  // the panel takes it again right after, several times because the moment is not known (`focusSoon`). It cannot take
+  // it here, while drawing. Meanwhile it keeps its focused look (`retaking`), so its outline does not blink
   /** @param {Context} context */
   retake(context) {
     const at = channel.givenBack();
@@ -181,9 +178,7 @@ export class Panel {
     // The panel never heard the keys let go while the popup had the keyboard
     this.hints.forgetKeys();
     const take = () => { if (!channel.popups().length && !this.detail?.comments.edited) this.handle.focus(); };
-    for (const wait of KEYBOARD_RETAKE_DELAYS_MS) context.timer.after(wait, take);
-    context.timer.after(KEYBOARD_RETAKE_FINAL_DELAY_MS, (context) => {
-      take();
+    focusSoon(context, take, (context) => {
       this.retaking = false;
       context.notify();
     });

@@ -14,12 +14,12 @@ export const CYCLE_BLUE = "#5e6ad2";
 const EMOJI = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f)+$/u;
 const EMOJI_TEXT_RATIO = 0.85;
 export const FACE_SIZE_PX = 18;
-// When Herdr hands the keyboard around (a popup closing, a field showing), a focus asked once may be lost: it is asked
-// again after each of these delays
-const FOCUS_RETRY_MS = [30, 120, 250, 500];
+// shortcut: Herdr hands the keyboard around (a popup closing, a field showing) a few milliseconds later, at a moment it
+// does not tell, so a focus asked once may be lost and is asked again after each of these delays; drop them once Herdr
+// can give the keyboard back itself when an overlay closes
+export const FOCUS_RETRY_MS = [1, 8, 30, 120, 250];
 export const GLYPH_SIZE_PX = 15;
 const INITIALS_TEXT_RATIO = 0.45;
-const KEYBOARD_RETAKE_DELAY_MS = 100;
 const KEYCAP_HEIGHT_PX = 20;
 const KEYCAP_LIT_WHITE_MIX = 0.22;
 export const KEYCAP_MIN_WIDTH_PX = 20;
@@ -276,22 +276,23 @@ export const glyph = (theme, name) => svg(icon(name))
   .size(GLYPH_SIZE_PX)
   .text_color(theme.muted);
 
-// Asked again after the delay of `FOCUS_RETRY_MS`, as many of them as `retries` says: `focus` is run each time
+// Runs `focus` after each delay of FOCUS_RETRY_MS, then `done`
 /**
  * @param {Context} context
  * @param {() => void} focus
- * @param {number} [retries]
+ * @param {(context: Context) => void} [done]
  */
-export function focusSoon(context, focus, retries = FOCUS_RETRY_MS.length) {
-  for (const wait of FOCUS_RETRY_MS.slice(0, retries)) context.timer.after(wait, focus);
+export function focusSoon(context, focus, done) {
+  for (const wait of FOCUS_RETRY_MS) context.timer.after(wait, focus);
+  if (done) context.timer.after(/** @type {number} */ (FOCUS_RETRY_MS.at(-1)), done);
 }
 
-// Asked twice: the second call is for a popup that was not ready for the first
+// A popup takes the keyboard at once, and again in case it was not ready
 /**
  * @param {{ focus(): void }} target
  * @param {Context} context
  */
 export function takeKeyboard(target, context) {
   target.focus();
-  context.timer.after(KEYBOARD_RETAKE_DELAY_MS, () => target.focus());
+  focusSoon(context, () => target.focus());
 }

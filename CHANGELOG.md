@@ -15,6 +15,11 @@
 
 ### Changed
 
+- The panel and its popups take the keyboard back on one schedule (1 to 250 ms) instead of three, marked as a
+  `shortcut:` until Herdr can give the keyboard back itself.
+- `Requests`, `Comments` and `Openers` are typed with only the parts of the panel they read, so the type check refuses
+  a new reach into the rest. The issue page reads its issue from the store (`IssuePage.current()`) instead of keeping
+  the one its last drawing saw. A test checks that the icons borrowed from Herdr's `workspace-chrome` mod exist.
 - On a light theme, an urgent issue's mark is a darker orange, which keeps 3:1 against the background.
 - A row's checkbox sits 2 px further from its priority mark, so the two small targets are 24 px apart, as WCAG 2.2
   asks of targets under 24 px.
