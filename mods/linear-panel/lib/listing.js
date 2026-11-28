@@ -31,7 +31,7 @@ export const isFinished = (issue) => FINISHED.includes(issue.state.type);
 const rank = (character) =>
   (/\s/u.test(character) ? 0 : /\p{L}/u.test(character) ? 3 : /\p{N}/u.test(character) ? 2 : 1);
 
-// Titles in order with case ignored: spaces, then punctuation, then digits, then letters
+// Sorts titles ignoring case: spaces, then punctuation, then digits, then letters
 /**
  * @param {string} first
  * @param {string} second

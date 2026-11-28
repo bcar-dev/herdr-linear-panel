@@ -6,10 +6,10 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { host } from "./herdr.js";
 
-// The element methods of the Herdr installed on this computer, read from the type file it writes: a call to a method
-// that does not exist then fails here as it would in Herdr. Null without Herdr, where any name passes, but a missing
-// file is an error when HERDR_APP_HOME names a home (as in CI), and a file the reading finds no method in always is:
-// the check never turns itself off unnoticed
+// The element methods of the installed Herdr, read from the type file it writes, so a call to a missing method fails
+// here as it would in Herdr. Without Herdr this is null and any name passes. A missing file is an error when
+// HERDR_APP_HOME names a home (as in CI), and a file with no methods always is, so the check never switches itself off
+// unnoticed
 function knownMethods() {
   const named = process.env.HERDR_APP_HOME;
   const file = join(named ?? join(homedir(), ".config", "herdr-app"), "gpui-kit.d.ts");

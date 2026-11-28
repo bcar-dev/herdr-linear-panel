@@ -15,7 +15,7 @@ export const compareText = (first, second) => (first < second ? -1 : first > sec
 export const issuesName = ([first, ...rest]) => (first && !rest.length ? first.identifier
   : `${rest.length + (first ? 1 : 0)} issues`);
 
-// A short name for the text, which another text shares only by rare chance (a 32-bit FNV-1a hash, in base 36)
+// A short id for the text; two different texts rarely share one (a 32-bit FNV-1a hash, in base 36)
 /** @param {string} text */
 export function fingerprint(text) {
   let hash = FNV_OFFSET;

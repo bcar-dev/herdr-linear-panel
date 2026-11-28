@@ -26,7 +26,7 @@ export const KEYCAP_MIN_WIDTH_PX = 20;
 export const KEYCAP_SIDE_PADDING_PX = 5;
 const BUTTON_HOVER_OPACITY = 0.88;
 const URGENT_ORANGE = "#f2793a";
-// The same orange darkened to 3:1 against a white or light grey background, the least WCAG asks of a graphic
+// The same orange, darkened to a 3:1 contrast on a white or light grey background: the minimum WCAG asks of a graphic
 const URGENT_ORANGE_ON_LIGHT = "#cc5f27";
 const WHITE = "#ffffff";
 

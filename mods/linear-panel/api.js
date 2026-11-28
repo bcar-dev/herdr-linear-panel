@@ -78,7 +78,7 @@ const DESCRIPTION = "query($id: String!) { issue(id: $id) { description } }";
 const HISTORY = "query($id: String!, $after: String) { issue(id: $id) { "
   + `stateHistory(first: ${HISTORY_PER_PAGE}, after: $after) { `
   + "nodes { startedAt endedAt state { id name type color position } } pageInfo { hasNextPage endCursor } } } }";
-// All the labels of one issue, for the few that wear more than the issues query reads
+// All the labels of one issue, for the rare issue that has more than the issues query reads
 const ISSUE_LABELS = `query($id: String!, $after: String) { issue(id: $id) { labels(first: ${LABELS_PER_PAGE}, `
   + "after: $after) { nodes { id name color parent { id } } pageInfo { hasNextPage endCursor } } } }";
 const LABELS = `query($team: ID!, $after: String) { issueLabels(first: ${LABELS_PER_PAGE}, after: $after, `
@@ -105,8 +105,8 @@ const PROJECTS = `query($ids: [ID!], $after: String) { projects(first: ${PROJECT
   + "filter: { id: { in: $ids } }) { nodes { id "
   + `members(first: ${MEMBERS_PER_GROUP}) { nodes { id name displayName initials avatarBackgroundColor } } } `
   + "pageInfo { hasNextPage endCursor } } }";
-// Changes with the queries whose answers the store keeps between runs (parts/store.js): an answer of an older shape is
-// then never read back
+// Changes whenever a query whose answer the store keeps between runs changes (parts/store.js), so an answer saved in
+// an older shape is never read back
 export const KEPT_SHAPE = fingerprint(TEAMS + PROJECTS + LABELS);
 
 const UPDATE = "mutation($ids: [UUID!]!, $input: IssueUpdateInput!) "

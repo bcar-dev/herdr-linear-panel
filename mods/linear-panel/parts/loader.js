@@ -18,7 +18,7 @@ export class Loader {
   spinning = false;
   spunAt = 0;
   changesUnderWay = 0;
-  // Until then the timer's reloads are skipped: the tracker said the panel asked too much
+  // Until this time the timer's reloads are skipped, because the tracker rate-limited the panel
   pausedUntil = 0;
 
   /** @param {(context: Context) => Promise<unknown>} load */

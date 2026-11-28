@@ -366,7 +366,7 @@ type TeamPickerProps = { part: "teams"; teams: MyTeam[]; issue?: Issue };
 /**
  * The label picker of an issue: every label its team can wear, and the ids listed first (those most used on my
  * issues). With `group`, the page of that group's labels, opened beside the picker. `list` is the height of its list,
- * in pixels of a style
+ * in style pixels
  */
 type LabelsProps = {
   part: "labels"; issue: Issue; labels: AnyLabel[]; frequent: string[]; group?: string; parent?: string;

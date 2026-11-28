@@ -12,7 +12,7 @@ import { issuesName, message } from "../lib/text.js";
 import { composeIssue, openPage } from "../tracker.js";
 
 /** @typedef {Exclude<Work, { kind: "clipboard" | "comment" }> & { ids: string[] }} Performed */
-// What of the panel the requests read: the type check refuses a reach into anything else
+// The parts of the panel the requests use; the type check rejects any other
 /**
  * @typedef {Pick<Panel, "agent" | "detail" | "hints" | "inListOrder" | "loader" | "openers" | "redisplay" | "settings"
  *   | "store">} RequestsPanel
@@ -39,7 +39,7 @@ export class Requests {
     this.lastServedAt = channel.pending()?.at ?? 0;
   }
 
-  // Shows the failure in the panel, and writes it whole to Herdr's console for a bug report
+  // Shows the failure in the panel, and logs it in full to Herdr's console, for bug reports
   /**
    * @param {string} what
    * @param {unknown} error
@@ -110,8 +110,8 @@ export class Requests {
     });
   }
 
-  // Work of the page that is not an update (a comment). It shows the spinner, which a property change under the page
-  // does not: the comment's field waits for it. `then` runs once it has succeeded
+  // Page work that isn't an update (a comment). Unlike a property change on the page, it shows the spinner, because the
+  // comment's field waits for it. `then` runs only if it succeeds
   /**
    * @param {() => Promise<unknown>} task
    * @param {Issue} issue

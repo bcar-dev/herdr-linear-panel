@@ -294,8 +294,8 @@ function heading(panel, group, theme) {
       .child(note));
 }
 
-// The checkbox, drawn only on the lit row (under the pointer or reached with the arrow keys) or once ticked; its place
-// is always kept, so the row never shifts
+// The checkbox shows only on the highlighted row (under the pointer or reached with the arrow keys) or once ticked.
+// Its space is always kept, so the row never shifts
 /**
  * @param {Panel} panel
  * @param {Issue} issue
@@ -318,8 +318,8 @@ function tickBox(panel, issue, theme, popupOpen) {
   const hinted = panel.hints.on((popupOpen ? box : box.hover((style) => style.border_color(theme.accent)))
     .when(!shows, (element) => element.invisible()),
   "Select issue", { caps: ["X"], id: `tick-${issue.id}` });
-  // 2 px more than the row's gap puts the box and the priority mark 24 px apart, center to center: WCAG 2.2 accepts
-  // a target smaller than 24 px when no other target is that close
+  // Adding 2 px to the row's gap puts the box and the priority mark 24 px apart, center to center. WCAG 2.2 accepts
+  // targets smaller than 24 px when no other target is that close
   return panel.control(hinted, (context, event) => panel.tick(issue, event.modifiers.shift, context))
     .mr(Space.XXS)
     .when(ticked, (element) => element.child(svg(shipped("check"))
@@ -462,7 +462,8 @@ function row(panel, issue, group, { theme, identifierWidth, estimateWidth, popup
     .rounded_b(joined.below ? 0 : Radius.CONTROL)
     .when(ticked, (element) => element.bg(withAlpha(theme.accent, TICKED_ALPHA)))
     .when(popupIssueId === issue.id && !ticked, (element) => element.bg(theme.hover))
-    // The arrow keys move the light too (`highlightedId`), and only one row is lit, so the row has no hover style
+    // The arrow keys move the highlight too (`highlightedId`) and only one row is highlighted, so the row has no hover
+    // style
     .when(!popupOpen && panel.highlightedId === issue.id,
       (element) => element.bg(ticked ? withAlpha(theme.accent, TICKED_HOVER_ALPHA) : theme.hover))
     .when(carried, (element) => element.opacity(CARRIED_OPACITY))

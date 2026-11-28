@@ -1,5 +1,5 @@
-// Opens the popups from the panel, each where it belongs: below or beside the control pressed; for a key, where a click
-// on its control would, else at the pointer
+// Opens the panel's popups where they belong: below or beside the control pressed or, for a key, where a click on its
+// control would open them, else at the pointer
 import { HEADER_HEIGHT_PX } from "../config.js";
 import { Page } from "../enums.js";
 import { openChoices, openCommands, openCommentMenu, openConfirmDelete, openDisplayOptions, openIssueMenu, openLabels,
@@ -19,7 +19,8 @@ const PROPERTY_GAP_PX = 2;
 export class Openers {
   /**
    * @param {Pick<Panel, "agent" | "detail" | "display" | "frame" | "handle" | "inListOrder" | "loadLabels" | "pointer"
-   *   | "pressedAt" | "pressedBounds" | "selection" | "store" | "ticked">} panel all the popups read of the panel
+   *   | "pressedAt" | "pressedBounds" | "selection" | "store" | "ticked">} panel the only parts of the panel the popups
+   *   use
    */
   constructor(panel) {
     this.panel = panel;

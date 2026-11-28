@@ -47,7 +47,7 @@ export class LabelPicker {
     return group ? childrenOf(labels, group) : labels;
   }
 
-  // The labels of a group are exclusive: wearing one takes off the group's other label
+  // A group's labels are exclusive: adding one removes the group's other label
   /** @param {AnyLabel} label */
   toggle(label) {
     const { issue, labels, standalone, overlay } = this.props, worn = this.worn(), has = worn.includes(label.id);

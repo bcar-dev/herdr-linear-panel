@@ -13,7 +13,7 @@ const SEARCH_CHROME_PX = 55;
 export const MENU_CHROME_PX = 47;
 export const START_CHROME_PX = 56;
 
-// Under its caption, the properties, then after a rule Copy, and for one issue Open, and Start under a rule of its own
+// Under its caption: the properties, then Copy after a rule, Open for a single issue, and Start under a rule of its own
 // when there is an agent to start
 /** @param {{ issues: Issue[], teams: Team[], agentName: string | null }} props */
 export function menuHeightFor({ issues, teams, agentName }) {

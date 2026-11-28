@@ -11,7 +11,8 @@ import { merges } from "../lib/merges.js";
 
 const DRAFTS_KEPT = 50;
 const PROJECT_KEY = "project:";
-// The name an answer of the tracker is kept under: an answer kept by a version with other queries is not read back
+// The storage name for an answer from the tracker, so an answer saved by a version with other queries is never read
+// back
 /** @param {string} name */
 const shaped = (name) => `${name}.${api.KEPT_SHAPE}`;
 
@@ -44,10 +45,10 @@ export class Store {
   // An issue's stays in each status, once its status mark was pointed at
   /** @type {Lookups<StatusSpan[]>} */
   historyByIssueId = new Lookups();
-  // The points planned in a cycle to come, once a cycle of it was pointed at
+  // The points planned in an upcoming cycle, once the pointer has been on it
   /** @type {Lookups<number>} */
   plannedPointsByCycleId = new Lookups();
-  // What an issue's merge requests changed and who reviewed them, once they were pointed at
+  // What an issue's merge requests changed and who reviewed them, once the pointer has been on them
   /** @type {Lookups<MergeDetails[]>} */
   mergeDetailsByIssueId = new Lookups();
   /** @type {Map<string, Issue> | null} */
@@ -121,7 +122,7 @@ export class Store {
     });
   }
 
-  // Blank text forgets a draft. Only the latest DRAFTS_KEPT are stored, so drafts of issues never opened again go
+  // Blank text deletes a draft. Only the latest DRAFTS_KEPT are stored, so drafts of issues never opened again drop out
   /** @param {[key: string, text: string][]} drafts */
   keepDrafts(drafts) {
     for (const [key, text] of drafts) {
@@ -131,7 +132,7 @@ export class Store {
     keep("drafts", [...this.drafts].slice(-DRAFTS_KEPT));
   }
 
-  // The issues query reads a few labels of each issue; an issue that wears more gets all of them read, after each load
+  // The issues query reads only a few labels per issue; after each load, an issue with more gets all of them read
   allLabels() {
     const cut = [...this.index()
       .values()].filter((issue) => issue.labels.pageInfo?.hasNextPage);

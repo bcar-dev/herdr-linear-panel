@@ -1,4 +1,4 @@
-// What the issue page's tests share: the made-up comments and labels, and a page opened on the first issue
+// What the issue page's tests share: the made-up comments and labels, and a page opened on BACK-1
 import { click, find, send } from "../host/elements.js";
 import { BACK, CURRENT_CYCLE, at, clickRow, issue, mr, startPanel } from "../fixtures.js";
 

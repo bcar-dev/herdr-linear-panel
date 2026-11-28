@@ -15,7 +15,7 @@ export const noChordModifier = (modifiers) => !modifiers.control && !modifiers.a
  */
 export const commandDown = (modifiers, mac) => (mac ? modifiers.platform : modifiers.control);
 
-// Whether the command key is down and the other of Cmd and Ctrl is not; Shift and Alt may be held too
+// Whether the command key is down without the other of Cmd and Ctrl. Shift and Alt may be down too
 /**
  * @param {KeyEvent["modifiers"]} modifiers
  * @param {boolean} mac
@@ -134,8 +134,8 @@ export function panelKey(event, { mac, viewCount, hasTicked, hasLit, canCopy }) 
   return null;
 }
 
-// The spellings a key can be reported in, by the key as a shortcut shows it: Shift turns "," into "<", Option turns
-// "P" into "π". Gathered from the copy shortcuts, the only ones held with Option, or with Shift on a punctuation key
+// Every character a key can arrive as, by the key its shortcut shows: Shift turns "," into "<", and Option turns "P"
+// into "π". Built from the copy shortcuts, the only ones that use Option, or Shift on a punctuation key
 /** @type {Record<string, string[]>} */
 const SPELLINGS = {};
 for (const { keys, caps } of COPY_KEYS) {

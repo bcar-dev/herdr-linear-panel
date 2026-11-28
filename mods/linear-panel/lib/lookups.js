@@ -4,7 +4,7 @@
 // The answer of a lookup that was asked and has not come back
 export const PENDING = null;
 
-// Keys asked since it was made, for what is asked in one batch (teams, projects, labels)
+// The keys already asked for, for data asked in batches (teams, projects, labels)
 export class Asked {
   /** @type {Set<string>} */
   #keys = new Set();

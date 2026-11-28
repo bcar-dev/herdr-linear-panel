@@ -41,8 +41,8 @@ export function carriedOnMove(panel) {
   return carried(panel.draw());
 }
 
-// The sizes popups are built from, as the mod reckons them: a row, a rule, a property's choices without their rows (the
-// border, the padding, the search line and its rule), and the chip naming the issues above them
+// The sizes popups are built from, as the mod computes them: a row, a rule, a property's choices without their rows
+// (the border, the padding, the search line and its rule), and the chip naming the issues above them
 export const ROW_PX = Height.MENU_ROW;
 export const RULE_PX = MENU_RULE_HEIGHT_PX;
 export const CHOICES_CHROME_PX = choicesHeightFor({ breaksPx: 0, hideIssueChip: true, visible: 0 });
