@@ -406,7 +406,10 @@ function row(panel, issue, group, { theme, identifierWidth, estimateWidth, lit }
       context.stop_propagation();
       panel.openers.openMenu(issue, event.position, event.bounds);
     })
+    // 2 px more than the row's gap puts the box and the priority mark 24 px apart, center to center: WCAG 2.2 accepts
+    // a target smaller than 24 px when no other target is that close
     .child(panel.control(box, (context, event) => panel.tick(issue, event.modifiers.shift, context))
+      .mr(Space.XXS)
       .when(ticked, (element) => element.child(svg(shipped("check"))
         .size(10)
         .text_color(theme.accent_foreground))))

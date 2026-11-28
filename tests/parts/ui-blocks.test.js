@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { pillRow, roundButton } from "../../mods/linear-panel/ui.js";
+import { pillRow, priorityColor, roundButton } from "../../mods/linear-panel/ui.js";
 
 const theme = { hover: "theme.hover" };
 
@@ -28,5 +28,15 @@ describe("roundButton", () => {
     const { style, id } = roundButton("b", 26).$;
     assert.deepEqual([id, style.size, style.rounded_full], ["b", 26, true]);
     assert.deepEqual([style.cursor_pointer, style.justify_center, style.items_center], [true, true, true]);
+  });
+});
+
+describe("priorityColor", () => {
+  it("draws urgent in orange, darker on a light theme so that it keeps 3:1 against it, and the rest muted", () => {
+    const dark = { background: "#011627", muted: "#5f7e97" }, light = { background: "#ffffff", muted: "#888888" };
+    assert.equal(priorityColor(dark, 1, false), "#f2793a");
+    assert.equal(priorityColor(light, 1, false), "#cc5f27");
+    assert.equal(priorityColor(light, 1, true), "#888888");
+    assert.equal(priorityColor(dark, 2, false), "#5f7e97");
   });
 });

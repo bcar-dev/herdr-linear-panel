@@ -4,7 +4,7 @@ import { h_flex } from "gpui-base";
 import { settings } from "herdr";
 import { NEUTRAL_GREY, icon, priorityEntry, shipped } from "./config.js";
 import { drawnColor, isMac } from "./tracker.js";
-import { mix } from "./lib/color.js";
+import { isDark, mix } from "./lib/color.js";
 import { CycleTense, cycleIcon } from "./lib/cycles.js";
 import { MergeStanding, MergeTint } from "./lib/merges.js";
 import { statusIcon } from "./lib/teams.js";
@@ -26,6 +26,8 @@ export const KEYCAP_MIN_WIDTH_PX = 20;
 export const KEYCAP_SIDE_PADDING_PX = 5;
 const BUTTON_HOVER_OPACITY = 0.88;
 const URGENT_ORANGE = "#f2793a";
+// The same orange darkened to 3:1 against a white or light grey background, the least WCAG asks of a graphic
+const URGENT_ORANGE_ON_LIGHT = "#cc5f27";
 const WHITE = "#ffffff";
 
 // How many window pixels one pixel of a style takes: the person's zoom. Herdr scales every length a mod gives it,
@@ -68,7 +70,8 @@ export const chordCaps = (keys) =>
  * @param {boolean} finished
  * @returns {Color}
  */
-export const priorityColor = (theme, priority, finished) => (priority === 1 && !finished ? URGENT_ORANGE : theme.muted);
+export const priorityColor = (theme, priority, finished) => (priority !== 1 || finished ? theme.muted
+  : isDark(theme.background) ? URGENT_ORANGE : URGENT_ORANGE_ON_LIGHT);
 
 /**
  * @param {Theme} theme

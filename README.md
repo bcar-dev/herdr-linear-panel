@@ -103,7 +103,9 @@ The copy shortcuts match Linear's. They copy the selected issues, or else the hi
 | `Cmd+Alt+X` | The links to its merge requests |
 | `Cmd+Alt+P` | The issue as a prompt for an agent (one issue only) |
 
-Off macOS, `Cmd` is `Ctrl`. On macOS, `Alt` is `Option`.
+Off macOS, `Cmd` is `Ctrl`. On macOS, `Alt` is `Option`. A shortcut names the character printed on its key; on a
+layout where that character needs `Shift` (`.` on a French AZERTY keyboard, for one), the shortcut may not answer, and
+the Copy menu does the same.
 
 ## Settings
 

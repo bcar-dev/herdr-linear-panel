@@ -36,7 +36,8 @@ file on a dark theme, the dark one on a light theme, told by the lightness of th
   status also carries a dim line after the figure, truncated when narrow: "Showing issues completed in the past week ·
   Recent first". A view cut at 100 issues ends with the dim line "Showing the first 100 issues".
 - A row is 28 px high, its parts 8 px apart, left to right: a 14 px checkbox, drawn only under the pointer or when
-  ticked (its place is always kept, so the row never shifts); the priority mark; the identifier, in a column as wide as
+  ticked (its place is always kept, so the row never shifts); the priority mark, 10 px after it so that their centers
+  are 24 px apart; the identifier, in a column as wide as
   the longest one listed; the status icon 2 px after it; the title, truncated; then, when the issue has them, its merge
   requests' box, its cycle's box (20 px high, round ends, thin border, the cycle's 13 px icon and its number) and its
   estimate (a 13 px triangle, then the figure in a column as wide as the longest estimate listed, so both line up down
@@ -76,8 +77,9 @@ button or Escape. From the top:
   - A last box with the field to comment and a send arrow. The comment and reply boxes are at least three 21 px lines
     tall, the placeholder and the arrow on the bottom line; the field grows from 1 to 8 lines.
 
-**Priority marks**, 14 px: urgent is a rounded square with "!", orange `#f2793a` on an open issue and gray on a finished
-one; high, medium and low are three bars with 3, 2 and 1 lit; none is three dashes.
+**Priority marks**, 14 px: urgent is a rounded square with "!", orange `#f2793a` on an open issue (`#cc5f27` on a light
+theme, for 3:1) and gray on a finished one; high, medium and low are three bars with 3, 2 and 1 lit; none is three
+dashes.
 
 **Status icons**, 14 px, in the status's Linear color: a dashed ring for backlog, a ring for unstarted, a ring around a
 pie for started, a disc with a check for completed, a cross for canceled, two slanted strokes for duplicate, a double
