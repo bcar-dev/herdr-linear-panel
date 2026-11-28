@@ -8,7 +8,7 @@ import { isDark, mix } from "./lib/color.js";
 import { CycleTense, cycleIcon } from "./lib/cycles.js";
 import { MergeStanding, MergeTint } from "./lib/merges.js";
 import { statusIcon } from "./lib/teams.js";
-import { Height, Radius, Space, Text } from "./style.js";
+import { Height, ICON_PX, Radius, Space, Text } from "./style.js";
 
 export const CYCLE_BLUE = "#5e6ad2";
 const EMOJI = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f)+$/u;
@@ -80,7 +80,7 @@ export const priorityColor = (theme, priority, finished) => (priority !== 1 || f
  */
 export const priorityMark = (theme, priority, finished) =>
   svg(icon(priorityEntry(priority).icon))
-    .size(14)
+    .size(ICON_PX)
     .flex_none()
     .text_color(priorityColor(theme, priority, finished));
 
@@ -90,7 +90,7 @@ export const priorityMark = (theme, priority, finished) =>
  * @param {WorkflowState[]} [states]
  */
 export const statusMark = (state, states) => svg(icon(statusIcon(state, states)))
-  .size(14)
+  .size(ICON_PX)
   .flex_none()
   .text_color(drawnColor(state.color));
 
@@ -225,7 +225,7 @@ export const roundButton = (id, size) => div()
 /** @param {{ color: Color, isGroup?: boolean }} label */
 export const labelMark = (label) => (label.isGroup
   ? svg(icon("label-group"))
-    .size(14)
+    .size(ICON_PX)
     .flex_none()
     .text_color(label.color)
   : div()

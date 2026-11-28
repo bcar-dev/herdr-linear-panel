@@ -3,7 +3,7 @@ import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { icon } from "../config.js";
 import { HOST, KEY_PAGE, KEY_PAGE_PATH, NAME, openLink, keySetup } from "../tracker.js";
-import { Radius, Space, Text } from "../style.js";
+import { ICON_PX, Radius, Space, Text } from "../style.js";
 
 export class Setup {
   copied = false;
@@ -55,7 +55,7 @@ export class Setup {
         .text_color(theme.muted)
         .child("3. Press")
         .child(svg(icon("refresh"))
-          .size(14))
+          .size(ICON_PX))
         .child("above."));
   }
 }

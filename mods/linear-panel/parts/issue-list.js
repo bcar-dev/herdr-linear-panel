@@ -15,7 +15,7 @@ import { propertyTooltip } from "../lib/keys.js";
 import { fitWidth, textWidth } from "../lib/placement.js";
 import { mergeCard } from "./merge-card.js";
 import { estimateLabel, statusIcon } from "../lib/teams.js";
-import { Height, Radius, Space, Text } from "../style.js";
+import { Height, ICON_PX, Radius, Space, Text } from "../style.js";
 
 const ABOUT_HEIGHT_PX = 20;
 const CARRIED_OPACITY = 0.5;
@@ -193,11 +193,11 @@ export function cycleCard(panel, issue, cycle, theme) {
         .gap(Space.XS)
         .items_center()
         .child(ahead ? svg(icon("estimate"))
-          .size(14)
+          .size(ICON_PX)
           .flex_none()
           .text_color(theme.muted)
         : svg(icon(progressIcon(cycle.progress)))
-          .size(14)
+          .size(ICON_PX)
           .flex_none()
           .text_color(CYCLE_BLUE))
         .children(figures.map((figure) => div()
@@ -283,7 +283,7 @@ function heading(panel, group, theme) {
       .child(group.state.name))
     .child(panel.control(figure, (context) => panel.switchTotals(context))
       .when(!counting, (element) => element.child(svg(icon("estimate"))
-        .size(14)))
+        .size(ICON_PX)))
       .child(String(counting ? group.issues.length : points(group.issues, panel.store.teams))))
     .child(div()
       .flex_1()
@@ -346,7 +346,7 @@ function priorityControl(panel, issue, theme, still) {
   { still, tooltip: propertyTooltip(Property.PRIORITY) });
   return panel.control(urgency, () => panel.openers.pick(issue, Property.PRIORITY))
     .child(svg(icon(priorityEntry(issue.priority).icon))
-      .size(14));
+      .size(ICON_PX));
 }
 
 /**
@@ -374,7 +374,7 @@ function statusControl(panel, issue, theme, still, team) {
   });
   return panel.control(status, () => panel.openers.pick(issue, Property.STATUS))
     .child(svg(icon(statusIcon(issue.state, team?.states)))
-      .size(14));
+      .size(ICON_PX));
 }
 
 // The row's chips at its right: its merge requests, its cycle and its estimate, each when it has one

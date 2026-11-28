@@ -21,7 +21,7 @@ import { cycleCard, timeInStatus } from "./issue-list.js";
 import { Comments, NEW_THREAD } from "./comments.js";
 import { markdownView } from "./markdown-view.js";
 import { mergeCardOf } from "./merge-card.js";
-import { Radius, Space, Text } from "../style.js";
+import { ICON_PX, Radius, Space, Text } from "../style.js";
 
 /** @typedef {import("gpui-base").TextareaState} Field */
 
@@ -233,7 +233,7 @@ export class IssuePage {
         .items_center()
         .justify_center()
         .child(svg(icon("unfold"))
-          .size(14)))
+          .size(ICON_PX)))
       .child(this.diffsOpen ? "Show less" : `Show ${hidden} more`)] : [];
     return [this.heading(theme, "Diffs"), ...shown.map((merge) => {
       const key = `page-merge-${merge.url}`, underPointer = this.panel.hoveredControl === key;
@@ -282,7 +282,7 @@ export class IssuePage {
     const cycleLine = this.line(theme, "cycle", cycle
       ? cycleMark(tense(cycle, team?.cycles ?? [], Date.now()), PROPERTY_ICON_PX)
       : svg(icon("cycle-none"))
-        .size(14)
+        .size(ICON_PX)
         .flex_none()
         .text_color(theme.muted),
     cycle ? cycleName(cycle) : "No cycle", choose(Property.CYCLE));
@@ -303,7 +303,7 @@ export class IssuePage {
         .text_color(theme.muted),
       assignee, choose(Property.ASSIGN), propertyTooltip(Property.ASSIGN)),
       this.line(theme, "estimate", svg(icon(issue.estimate === null ? "estimate-none" : "estimate"))
-        .size(14)
+        .size(ICON_PX)
         .flex_none()
         .text_color(theme.muted),
       estimate,
@@ -378,7 +378,7 @@ export class IssuePage {
         .text_color(theme.muted), "Add labels", tooltip),
       open)
         .child(svg(icon("label"))
-          .size(14)
+          .size(ICON_PX)
           .flex_none())
         .child("Add label")];
   }
