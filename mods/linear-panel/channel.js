@@ -22,7 +22,6 @@ export const ask = (request) => setShared(REQUESTS,
 /** @typedef {PanelRequest & { at: number }} SentRequest */
 const queue = () => /** @type {SentRequest[]} */ (shared(REQUESTS)) ?? [];
 
-// The requests sent after the one made at `at`, oldest first
 /** @param {number} at */
 export const requestsAfter = (at) => queue().filter((request) => request.at > at);
 

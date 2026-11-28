@@ -3,7 +3,6 @@ import { compareText } from "./text.js";
 
 const FREQUENT_MOST = 3, WORN_MORE_THAN_ONCE = 1;
 
-// Labels worn once or never are not frequent
 /**
  * @param {Issue[]} issues
  * @param {AnyLabel[]} offered

@@ -51,14 +51,13 @@ export class Openers {
     openCommands(targets, teams, page, panel.store.myId);
   }
 
-  // Where a key's popup opens: at the pointer
   atPointer() {
     return { point: this.panel.pointer, frame: this.panel.frame };
   }
 
   /**
    * @param {"below" | "right" | "either side"} how
-   * @param {Bounds} [bounds] of the control, by default the last one pressed
+   * @param {Bounds} [bounds]
    * @returns {Where}
    */
   placed(how, bounds = this.panel.pressedBounds) {
@@ -79,7 +78,7 @@ export class Openers {
   /**
    * @param {Issue} issue
    * @param {Property} page
-   * @param {Bounds} [bounds] the control, when it is not the one last pressed
+   * @param {Bounds} [bounds]
    */
   pick(issue, page, bounds = this.panel.pressedBounds) {
     this.offer(issue, page, this.placed("below", bounds), { bare: true });
@@ -153,15 +152,15 @@ export class Openers {
   /**
    * @param {Issue} issue
    * @param {Point} at
-   * @param {Bounds} [row] the issue's row
+   * @param {Bounds} [rowBounds]
    */
-  openMenu(issue, at, row) {
+  openMenu(issue, at, rowBounds) {
     const { panel } = this, { selection } = panel;
     panel.handle.focus();
     const together = selection.size > 1 && selection.has(issue.id);
     const issues = together ? panel.inListOrder(panel.ticked()) : [issue];
     openIssueMenu(issues, panel.store.teamsOf(issues), panel.store.myId, { point: at, frame: panel.frame },
-      panel.agent()?.name ?? null, row);
+      panel.agent()?.name ?? null, rowBounds);
   }
 
   /** @param {PageComment} comment */

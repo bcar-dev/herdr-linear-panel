@@ -43,7 +43,6 @@ export class LabelPicker {
     return wornLabels(this.props.issue.id) ?? this.props.issue.labels.nodes.map((label) => label.id);
   }
 
-  // The labels a search is made among: those of the group the page is of, else all
   scope() {
     const { labels, group } = this.props;
     return group ? childrenOf(labels, group) : labels;
@@ -63,7 +62,6 @@ export class LabelPicker {
     if (searchable) dismiss(overlay);
   }
 
-  // On a label it only closes the page that was showing
   /**
    * @param {string | null} group
    * @param {Bounds} bounds

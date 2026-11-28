@@ -8,7 +8,6 @@ import { HEADING_SIZES_PX, TEXT_SIZE_PX, markdownBlocks } from "../lib/markdown.
 const HEADING_GAP_BOTTOM_PX = 4;
 const HEADING_GAP_TOP_PX = 10;
 
-// The first block keeps `id`, the others take their place after it
 /**
  * @param {string} id
  * @param {string} source

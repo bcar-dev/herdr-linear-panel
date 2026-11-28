@@ -58,7 +58,6 @@ const PROPERTY_OF_KEY = Object.fromEntries(PROPERTIES.map(({ page, key }) => [ke
 /** @param {KeyEvent} event */
 export const propertyOf = (event) => PROPERTY_OF_KEY[spelled(event)];
 
-// { key, caps }: the key obeyed and the keys shown
 /** @param {Property} page */
 export function propertyKey(page) {
   const { key, caps } = propertyEntry(page);
@@ -107,7 +106,6 @@ export function copyShortcut(event, mac) {
   return COPY_KEYS.find(held)?.what ?? null;
 }
 
-// What a key press in the panel asks for, as { do, ... }, or null when the key is not the panel's
 /**
  * @param {KeyEvent} event
  * @param {{ mac: boolean, viewCount: number, hasTicked: boolean, hasLit: boolean, canCopy: boolean }} state

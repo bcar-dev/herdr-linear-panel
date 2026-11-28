@@ -50,7 +50,6 @@ export class IssueMenu {
     return PROPERTIES.filter(({ page }) => offered.includes(page));
   }
 
-  // The keyboard goes to the new page, not back to the panel
   /** @param {(where: Where) => string} open */
   replaceWith(open) {
     this.replaced = true;

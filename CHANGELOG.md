@@ -15,6 +15,7 @@
 
 ### Changed
 
+- Comments that only repeated what the code or a name says are gone (28 of them).
 - Comments: 27 that said something the code does not do are corrected, among them `jsconfig.json`'s note on
   `moduleResolution`, which TypeScript 7 no longer needs and is gone. The known limit in `types.d.ts` is marked
   `shortcut:` like the others.

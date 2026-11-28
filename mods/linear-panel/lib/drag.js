@@ -47,7 +47,7 @@ export class Drag {
   // Answers whether the target changed
   /**
    * @param {string} group
-   * @param {boolean} isOwnGroup whether the group is the pressed issue's
+   * @param {boolean} isOwnGroup
    */
   aim(group, isOwnGroup) {
     const over = isOwnGroup ? null : group;

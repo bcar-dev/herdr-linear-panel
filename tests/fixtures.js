@@ -85,7 +85,6 @@ export const sampleIssues = () => [
 // pull requests it tells of
 export function tracker({ issues = sampleIssues(), teams = [BACK, WEB], myTeams = [BACK, WEB], key = "test-key",
   error = null, more = false } = {}) {
-  // Set `more` for an API that has more issues than the page it answers
   const server = { issues, asked: [], key, error, more, history: [], details: [],
     comments: [], labels: [] };
   const page = (nodes) => ({ nodes, pageInfo: { hasNextPage: server.more } });

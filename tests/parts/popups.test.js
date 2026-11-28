@@ -63,7 +63,6 @@ describe("issue menu", () => {
     send(root, find(root, "entry-status"), "on_mouse_move", { bounds: { ...bounds, y: 690 } }, menu.context);
     menu.context.elapse();
     const [page] = host.overlays;
-    // Every status shows, and the page ends at the panel's bottom
     assert.equal(page.props.visible, BACK.states.length);
     assert.equal(page.at.y + page.height, FRAME.y + FRAME.height);
   });

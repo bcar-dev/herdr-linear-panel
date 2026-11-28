@@ -4,7 +4,7 @@ import { timeLabel } from "./history.js";
 
 const ELLIPSIS = "...", INITIALS_LENGTH = 2;
 
-/** Where a merge request stands, as the tracker keeps it: `OPEN`, `IN_REVIEW` and `DRAFT` are not merged yet */
+/** Where a merge request stands, as the tracker keeps it */
 export const MergeStatus = Object.freeze({
   CLOSED: "closed", DRAFT: "draft", IN_REVIEW: "inReview", MERGED: "merged", OPEN: "open",
 });

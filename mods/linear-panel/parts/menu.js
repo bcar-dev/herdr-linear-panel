@@ -1,4 +1,3 @@
-// What the mod's menus are drawn from: the frame, its rows, captions and rules
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, Input } from "gpui-base";
 import { shipped } from "../config.js";
@@ -107,7 +106,6 @@ export const rule = (theme) => div()
   .flex_none()
   .bg(theme.border);
 
-// The field a popup is searched with, as wide as its line
 /**
  * @param {Theme} theme
  * @param {import("gpui-base").InputState} input
