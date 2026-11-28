@@ -242,7 +242,9 @@ open after a choice and the list reorders behind it. The view and every option a
   it does nothing; its links open in the Linear app (Linear addresses) or the browser.
 - A "Diffs" line opens its merge request in the browser.
 - The comment field and a reply field post on Enter or their send arrow, and empty once Linear took the text; a refusal
-  leaves the text. A reply goes to the thread's first comment.
+  leaves the text. A reply goes to the thread's first comment. Text typed and not sent, an unsaved edit included,
+  comes back when the page opens again, after a restart too (the latest 50 drafts are stored). A second press while
+  the text is on its way sends nothing.
 - "Edit…" turns the comment's text into a borderless field, with "Cancel" and "Save" at its bottom right; its options
   button hides meanwhile. Saving an unchanged or empty text just ends the edit, and starting another edit saves the
   first. "Delete" deletes at once. "Resolve thread" marks the thread resolved, its comments kept; "Unresolve thread"

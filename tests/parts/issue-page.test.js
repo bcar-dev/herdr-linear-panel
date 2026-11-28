@@ -4,6 +4,7 @@ import { click, find, focuses, hover, press, send, text, texts, walk } from "../
 import { host } from "../host/herdr.js";
 import { ask } from "../../mods/linear-panel/channel.js";
 import { mountOverlay } from "../host/mount.js";
+import { Store } from "../../mods/linear-panel/parts/store.js";
 import { BACK, CYCLE, at, clickRow, issue, mr, startPanel } from "../fixtures.js";
 
 const COMMENTS = [
@@ -139,6 +140,20 @@ describe("an issue's page", () => {
     panel.context.elapse();
     await clickRow(panel, "back-1");
     assert.equal(panel.view.part.detail.comments.composer.value(), "");
+  });
+
+  it("stores the drafts, so that they outlast a restart", async () => {
+    const panel = await opened();
+    slideIn(panel);
+    panel.view.part.detail.comments.composer.type("Half a thought", panel.context);
+    clickOn(panel, "page-back");
+    panel.context.elapse();
+    assert.deepEqual(new Store().drafts, new Map([["back-1:", "Half a thought"]]));
+  });
+
+  it("gives a reply field to each thread, not to each reply", async () => {
+    const panel = await opened();
+    assert.deepEqual([...panel.view.part.detail.comments.replies.keys()], ["c1"]);
   });
 
   it("saves a new title", async () => {
@@ -283,6 +298,38 @@ describe("editing a comment", () => {
     assert.equal(panel.server.kinds()
       .at(-1), "page");
     assert.equal(detail.comments.edited, null);
+  });
+
+  it("keeps an unsaved edit when the page closes, and starts the next edit of that comment from it", async () => {
+    const panel = await opened();
+    slideIn(panel);
+    ask({ ids: ["back-1"], kind: "comment", change: "start-edit", comment: "c1" });
+    panel.draw();
+    panel.context.elapse();
+    panel.view.part.detail.comments.edited.field.type("Seen it too, half fixed", panel.context);
+    clickOn(panel, "page-back");
+    panel.context.elapse();
+    await clickRow(panel, "back-1");
+    slideIn(panel);
+    ask({ ids: ["back-1"], kind: "comment", change: "start-edit", comment: "c1" });
+    panel.draw();
+    panel.context.elapse();
+    assert.equal(panel.view.part.detail.comments.edited.field.value(), "Seen it too, half fixed");
+  });
+
+  it("saves an edit once, however often Save is pressed while it is on its way", async () => {
+    const panel = await opened();
+    slideIn(panel);
+    ask({ ids: ["back-1"], kind: "comment", change: "start-edit", comment: "c1" });
+    panel.draw();
+    panel.context.elapse();
+    const { comments } = panel.view.part.detail;
+    comments.edited.field.type("Seen it too, fixed", panel.context);
+    comments.saveEdit(panel.context);
+    comments.saveEdit(panel.context);
+    await panel.context.idle();
+    assert.equal(panel.server.kinds()
+      .filter((kind) => kind === "comment-change").length, 1);
   });
 
   it("drops what was typed on Cancel, and changes nothing", async () => {

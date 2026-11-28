@@ -1,6 +1,6 @@
 // An issue page's comments: what the tracker says of them and of the description, and the fields that write, reply and
-// edit. Text typed and not sent stays in the store as a draft, and the panel sends a field once, however often the
-// person submits it. The page draws from here; this file draws nothing
+// edit. Text typed and not sent, an unsaved edit included, stays in the store as a draft, and the panel sends a field
+// once, however often the person submits it. The page draws from here; this file draws nothing
 import { TextareaState } from "gpui-base";
 import * as api from "../api.js";
 import { CommentChange } from "../enums.js";
@@ -9,6 +9,8 @@ import { message } from "../lib/text.js";
 
 const FIELD_MAX_ROWS = 8;
 const FIELD_MIN_ROWS = 1;
+// What `send` takes for the field under the comments, which starts a thread instead of replying to one
+export const NEW_THREAD = "";
 
 /** @typedef {import("gpui-base").TextareaState} Field */
 /** @typedef {(field: Field, left?: (context: Context) => void) => void} Watch */
@@ -17,9 +19,9 @@ export class Comments {
   /** @type {string | null} */ description = null;
   /** @type {PageComment[]} */ posted = [];
   loaded = false;
-  /** @type {Map<string, Field>} by the comment they reply to */ replies = new Map();
+  /** @type {Map<string, Field>} by the first comment of the thread they reply to */ replies = new Map();
   /** @type {{ id: string, field: Field } | null} */ edited = null;
-  /** @type {Set<string>} */ #sendingReplyTo = new Set();
+  /** @type {Set<string>} the keys of the fields whose text is on its way */ #sending = new Set();
 
   /**
    * @param {Panel} panel
@@ -30,7 +32,8 @@ export class Comments {
     this.panel = panel;
     this.issue = issue;
     this.watch = watch;
-    this.composer = this.#field("Leave a comment…", (context) => this.send("", context), "");
+    this.composer = this.#field("Leave a comment…", (context) => this.send(NEW_THREAD, context),
+      this.#replyKey(NEW_THREAD));
     const known = panel.store.pages.get(issue.id);
     if (known) this.#take(known);
   }
@@ -49,22 +52,20 @@ export class Comments {
     });
   }
 
-  // Sends the composer's text when `replyTo` is "", else the text of the reply to that comment
   /**
-   * @param {string} replyTo
+   * @param {string} replyTo the thread's first comment, or NEW_THREAD
    * @param {Context} context
    */
   send(replyTo, context) {
-    const field = replyTo ? this.replies.get(replyTo) : this.composer, body = field?.value()
+    const field = replyTo === NEW_THREAD ? this.composer : this.replies.get(replyTo), key = this.#replyKey(replyTo);
+    const body = field?.value()
       .trim();
-    // A second press while the first is on its way would post the comment twice
-    if (!field || !body || this.#sendingReplyTo.has(replyTo)) return;
-    this.#sendingReplyTo.add(replyTo);
+    if (!field || !body || !this.#claim(key)) return;
     const task = () => api.comment(this.issue.id, body, replyTo || undefined)
-      .finally(() => this.#sendingReplyTo.delete(replyTo));
+      .finally(() => this.#sending.delete(key));
     this.panel.requests.track(task, this.issue, context, (context) => {
       field.set_value("");
-      this.panel.store.drafts.delete(this.#draftKey(replyTo));
+      this.panel.store.keepDrafts([[key, ""]]);
       this.load(context);
     });
   }
@@ -77,8 +78,7 @@ export class Comments {
     const comment = this.posted.find((found) => found.id === id);
     if (!comment) return;
     if (this.edited) this.saveEdit(context);
-    const field = this.#field("Edit comment…", (context) => this.saveEdit(context));
-    field.set_value(comment.body);
+    const field = this.#field("Edit comment…", (context) => this.saveEdit(context), this.#editKey(id), comment.body);
     this.edited = { id, field };
     context.notify();
     const text = field.value();
@@ -93,50 +93,73 @@ export class Comments {
   /** @param {Context} context */
   saveEdit(context) {
     if (!this.edited) return;
-    const { id, field } = this.edited, body = field.value()
+    const { id, field } = this.edited, key = this.#editKey(id), body = field.value()
       .trim();
-    if (!body || body === this.posted.find((comment) => comment.id === id)?.body) return this.stopEdit(context);
-    this.panel.requests.track(() => api.changeComment(CommentChange.EDIT, id, body), this.issue, context,
-      (context) => {
-        if (this.edited?.field === field) this.edited = null;
-        this.#finish(field);
-        this.load(context);
-      });
+    if (!body || body === this.#postedBody(id)) return this.stopEdit(context);
+    if (!this.#claim(key)) return;
+    const task = () => api.changeComment(CommentChange.EDIT, id, body)
+      .finally(() => this.#sending.delete(key));
+    this.panel.requests.track(task, this.issue, context, (context) => {
+      this.panel.store.keepDrafts([[key, ""]]);
+      if (this.edited?.field === field) this.edited = null;
+      this.#finish(field);
+      this.load(context);
+    });
   }
 
+  // Cancelling an edit forgets its draft
   /** @param {Context} context */
   stopEdit(context) {
-    if (this.edited) this.#finish(this.edited.field);
+    if (this.edited) {
+      this.panel.store.keepDrafts([[this.#editKey(this.edited.id), ""]]);
+      this.#finish(this.edited.field);
+    }
     this.edited = null;
     context.notify();
   }
 
   release() {
-    const { drafts } = this.panel.store;
     /** @type {[string, Field][]} */
-    const writing = [["", this.composer], ...this.replies];
-    for (const [replyTo, field] of writing) {
-      const text = field.value(), key = this.#draftKey(replyTo);
-      if (text.trim()) drafts.set(key, text);
-      else drafts.delete(key);
+    const writing = [[this.#replyKey(NEW_THREAD), this.composer],
+      ...[...this.replies].map(([id, field]) => /** @type {[string, Field]} */ ([this.#replyKey(id), field]))];
+    /** @type {[string, string][]} */
+    const drafts = writing.map(([key, field]) => [key, field.value()]);
+    if (this.edited) {
+      const { id, field } = this.edited, text = field.value();
+      drafts.push([this.#editKey(id), text.trim() === this.#postedBody(id) ? "" : text]);
     }
+    this.panel.store.keepDrafts(drafts);
     for (const [, field] of writing) field.release();
     this.edited?.field.release();
   }
 
-  // A field that replies starts from its draft; an edit's field starts empty
+  // A field starts from its draft, else from `text`
   /**
    * @param {string} placeholder
    * @param {(context: Context) => void} submit
-   * @param {string} [replyTo]
+   * @param {string} key
+   * @param {string} [text]
    */
-  #field(placeholder, submit, replyTo) {
+  #field(placeholder, submit, key, text = "") {
     const field = TextareaState.new({ placeholder });
-    if (replyTo !== undefined) field.set_value(this.panel.store.drafts.get(this.#draftKey(replyTo)) ?? "");
+    field.set_value(this.panel.store.drafts.get(key) ?? text);
     field.set_auto_grow(FIELD_MIN_ROWS, FIELD_MAX_ROWS);
     this.watch(field);
     field.on("submit", (_event, context) => submit(context));
     return field;
+  }
+
+  // A second press while the first is on its way would send the text twice
+  /** @param {string} key */
+  #claim(key) {
+    if (this.#sending.has(key)) return false;
+    this.#sending.add(key);
+    return true;
+  }
+
+  /** @param {string} id */
+  #postedBody(id) {
+    return this.posted.find((comment) => comment.id === id)?.body;
   }
 
   /** @param {{ description: string, comments: PageComment[] }} page */
@@ -147,16 +170,22 @@ export class Comments {
     for (const [id, field] of this.replies) {
       if (!present.has(id)) { field.release(); this.replies.delete(id); }
     }
-    for (const { id } of page.comments) {
-      if (!this.replies.has(id)) this.replies.set(id, this.#field("Leave a reply…", (context) => this.send(id, context),
-        id));
+    for (const { id, parent } of page.comments) {
+      if (!parent && !this.replies.has(id)) {
+        this.replies.set(id, this.#field("Leave a reply…", (context) => this.send(id, context), this.#replyKey(id)));
+      }
     }
     this.loaded = true;
   }
 
   /** @param {string} replyTo */
-  #draftKey(replyTo) {
+  #replyKey(replyTo) {
     return `${this.issue.id}:${replyTo}`;
+  }
+
+  /** @param {string} id */
+  #editKey(id) {
+    return `${this.issue.id}:edit:${id}`;
   }
 
   // Freeing a field is not a blur, and the page counts the fields that have the keyboard: it is given back first

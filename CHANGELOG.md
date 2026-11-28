@@ -8,7 +8,8 @@
   layout has one to replace.
 - Deleting a comment asks first, in a dialog in the middle of the panel. Enter or Delete deletes it; Escape or
   Cancel keeps it.
-- Issue page: a typed but unsent comment or reply is still there when the page opens again, until Herdr restarts.
+- Issue page: a typed but unsent comment, reply or edit is still there when the page opens again, after a restart
+  too. The panel keeps the latest 50 drafts.
 - `↑` and `↓` move the highlight through the list, and `Enter` opens the highlighted issue's page. The pointer moves
   the same highlight, and the keys that act on one issue act on the highlighted one.
 
@@ -74,6 +75,7 @@
 
 ### Fixed
 
+- Issue page: pressing Save twice while an edit is on its way sends it once, as a comment already did.
 - Issue page: the team and assignee lines have tooltips, "Move to a different team" with its shortcut `⌘` `⇧` `M`,
   and "Change assignee" with `A`.
 - Issue page: `L`, a property's key and `⌘` `⇧` `M` open their popup next to their control, as a click does. They open

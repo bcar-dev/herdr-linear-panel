@@ -9,6 +9,7 @@ import { Asked, Lookups } from "../lib/lookups.js";
 import { points } from "../lib/listing.js";
 import { merges } from "../lib/merges.js";
 
+const DRAFTS_KEPT = 50;
 const PROJECT_KEY = "project:";
 
 export class Store {
@@ -32,9 +33,9 @@ export class Store {
   // The description and comments last read of each issue: its page opens with them, then reads again
   /** @type {Map<string, { description: string, comments: PageComment[] }>} */
   pages = new Map();
-  // Unsent comment text, by "<issue id>:<comment replied to>" ("" for a new comment)
+  // Unsent comment text, kept between runs, by the key of the field it was typed in (parts/comments.js)
   /** @type {Map<string, string>} */
-  drafts = new Map();
+  drafts = new Map(recall("drafts", []));
   /** @type {Asked} the teams, projects and labels of teams asked since this run began */
   asked = new Asked();
   // An issue's stays in each status, once its status mark was pointed at
@@ -116,6 +117,16 @@ export class Store {
       this.labels.set(team, await api.labels(team));
       keep("labels", [...this.labels]);
     });
+  }
+
+  // Blank text forgets a draft. Only the latest DRAFTS_KEPT are stored, so drafts of issues never opened again go
+  /** @param {[key: string, text: string][]} drafts */
+  keepDrafts(drafts) {
+    for (const [key, text] of drafts) {
+      this.drafts.delete(key);
+      if (text.trim()) this.drafts.set(key, text);
+    }
+    keep("drafts", [...this.drafts].slice(-DRAFTS_KEPT));
   }
 
   askAgainWhenNeeded() {
