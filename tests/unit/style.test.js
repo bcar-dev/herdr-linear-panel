@@ -42,7 +42,8 @@ const modSources = () => files()
     .split("\n") }));
 
 it("sizes text, corners and gaps from the shared scale in style.js", () => {
-  const bare = /\.(text_size|rounded|gap)\(\s*-?\d/;
+  // A number anywhere in the call (a ternary's branch, a sum), any corner (`rounded_t`), but a zero
+  const bare = /\.(text_size|rounded\w*|gap)\([^)]*(?<![\w.])(?!0\b)\d/;
   const found = modSources()
     .filter(({ path }) => !path.endsWith("/style.js"))
     .flatMap(({ path, lines }) => lines.flatMap((line, nth) => (bare.test(line) ? [`${path}:${nth + 1}`] : [])));

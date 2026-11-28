@@ -5,7 +5,7 @@ import { logo } from "../config.js";
 import * as dock from "../dock.js";
 import { isDark } from "../lib/color.js";
 import { NAME, SLOT } from "../tracker.js";
-import { Space, Text } from "../style.js";
+import { ICON_PX, Space, Text } from "../style.js";
 
 export class PanelButton {
   constructor() {
@@ -38,7 +38,7 @@ export class PanelButton {
         .on_mouse_down("left", (_event, context) => context.stop_propagation())
         .on_click(() => (on ? dock.hide() : dock.show()))
         .child(image(logo(isDark(theme.chrome)))
-          .size(14)
+          .size(ICON_PX)
           .flex_none())
         .child(NAME));
   }

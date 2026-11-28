@@ -15,6 +15,9 @@
 
 ### Changed
 
+- Styles: a row's corners, the merge card's gap and Markdown's body text come from the shared scale, and icons share
+  one named size (`ICON_PX`, 14 px). The style test also catches a bare number in a corner such as `rounded_t`, or in
+  a ternary's branch.
 - Code: the longest drawing functions (a row, the panel, the command window, the display options, the issue page)
   are split into one function per control, and the linter warns about a function of the mod over 80 lines. A chain of
   two calls fits on one line. A popup's place is typed as one way only, so the type check refuses a popup asked to

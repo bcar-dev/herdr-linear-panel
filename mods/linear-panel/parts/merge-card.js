@@ -7,10 +7,10 @@ import { MERGE_COLORS, face } from "../ui.js";
 import { MergeStanding, initials, merges, reference, reviewedBy, standing, when } from "../lib/merges.js";
 import { PENDING } from "../lib/lookups.js";
 import { textWidth } from "../lib/placement.js";
-import { Space } from "../style.js";
+import { ICON_PX, Space } from "../style.js";
 
 const AUTHOR_FACE_BLUE = "#1d8cf0";
-const BLOCK_GAP_PX = 6;
+const BLOCK_GAP_PX = Space.S;
 const BLOCK_HEIGHT_PX = 46;
 const CARD_MAX_WIDTH_PX = 360;
 const CARD_PADDING_PX = 12;
@@ -39,7 +39,7 @@ const mark = (merge) => div()
   .flex()
   .items_center()
   .child(svg(icon(ICONS[standing(merge)]))
-    .size(14)
+    .size(ICON_PX)
     .text_color(MERGE_COLORS[standing(merge)]));
 
 /**

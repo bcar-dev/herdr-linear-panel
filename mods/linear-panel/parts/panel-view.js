@@ -13,7 +13,7 @@ import { points } from "../lib/listing.js";
 import { textWidth } from "../lib/placement.js";
 import { estimateLabel } from "../lib/teams.js";
 import { carried, section, warming } from "./issue-list.js";
-import { Height, Radius, Space, Text } from "../style.js";
+import { Height, ICON_PX, Radius, Space, Text } from "../style.js";
 
 const CLEAR_BUTTON_GLYPH_PX = 13;
 const CLEAR_BUTTON_SIZE_PX = 28;
@@ -67,7 +67,7 @@ function header(panel, theme) {
     .border_color(theme.border)
     .child(panel.hints.on(home, `Open ${NAME}`)
       .child(image(logo(isDark(theme.background)))
-        .size(14)
+        .size(ICON_PX)
         .flex_none())
       .child(NAME))
     .child(div()
@@ -177,7 +177,7 @@ function totalButton(panel, theme, issues) {
     .cursor_pointer()
     .text_size(Text.SMALL), "total-view", theme.muted, theme.foreground), (context) => panel.switchTotals(context))
     .when(!counting, (element) => element.child(svg(icon("estimate"))
-      .size(14)))
+      .size(ICON_PX)))
     .child(counting ? `${issues.length}${cut ? "+" : ""} ${issues.length === 1 && !cut ? "issue" : "issues"}`
     : String(points(issues, panel.store.teams)));
 }
@@ -215,7 +215,7 @@ const pill = (panel, theme, { id: view, label, icon: name }, nth) => panel.hints
     .when(panel.view !== view, (element) => element.hover((style) => style.bg(theme.hover)))
     .on_click((_event, context) => panel.show(view, context))
     .child(svg(icon(name))
-      .size(14)
+      .size(ICON_PX)
       .flex_none())
     .child(label),
   label, { caps: [String(nth + 1)] });
