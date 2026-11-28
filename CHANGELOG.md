@@ -15,6 +15,7 @@
 
 ### Changed
 
+- CI: Dependabot proposes weekly updates of the pinned actions and the dev dependencies, none younger than ten days.
 - Tests: the panel's and the issue page's tests are split by feature into files of 60 to 620 lines, sharing their
   helpers (`panel-helpers.js`, `issue-page-helpers.js`). The stand-in for Herdr also checks a text view's own methods
   and the methods of a hover style, and fails when `HERDR_APP_HOME` names a home it cannot read methods from, instead

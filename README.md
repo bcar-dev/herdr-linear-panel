@@ -193,8 +193,10 @@ tests/
 ```
 
 CI runs the linter, the type check and the tests on every push to `main` and every pull request
-(`.github/workflows/test.yml`). CI has no Herdr, so it uses the copy of Herdr's `gpui-kit.d.ts` in `vendor/herdr/`,
-taken from Herdr 0.1.18. After a Herdr update, refresh it: `cp mods/linear-panel/gpui-kit.d.ts vendor/herdr/`.
+(`.github/workflows/test.yml`). Dependabot proposes updates of the actions and the dev dependencies once a week,
+none younger than ten days (`.github/dependabot.yml`). CI has no Herdr, so it uses the copy of Herdr's
+`gpui-kit.d.ts` in `vendor/herdr/`, taken from Herdr 0.1.18. After a Herdr update, refresh it:
+`cp mods/linear-panel/gpui-kit.d.ts vendor/herdr/`.
 
 The [changelog](CHANGELOG.md) lists what changed. The version in `package.json` is the date of the latest changelog
 entry, so a bug report can name the version it was seen in.
