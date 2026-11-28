@@ -13,8 +13,7 @@ import { isMac } from "../tracker.js";
  */
 export function detailKey(panel, page, event, context) {
   const { modifiers } = event, mac = isMac(), typing = page.focusedFieldCount > 0;
-  const issue = panel.store.index()
-    .get(page.issue.id) ?? page.issue;
+  const issue = page.current();
   const copied = copyShortcut(event, mac), property = propertyOf(event), shortcut = pageShortcut(event, mac);
   if (event.key === "escape" && !typing) panel.closeDetail(context);
   else if (shortcut === PAGE_KEYS.TEAM) panel.openers.pickTeamByKey(issue);
@@ -42,7 +41,6 @@ export function listKey(panel, event, context) {
   const asked = panelKey(event,
     { mac: isMac(), viewCount: VIEWS.length, hasTicked, hasLit: Boolean(lit), canCopy: copied.length > 0 });
   if (!asked) return;
-  const litIssue = /** @type {Issue} */ (lit);
   switch (asked.do) {
     case KeyAction.COMMANDS: panel.openers.commands(asked.page); break;
     case KeyAction.COPY:
@@ -55,15 +53,15 @@ export function listKey(panel, event, context) {
     case KeyAction.RELOAD: panel.refresh(context); break;
     case KeyAction.DISPLAY: panel.openers.displayOptions(); break;
     case KeyAction.VIEW: panel.show(VIEWS[asked.nth]?.id ?? panel.view, context); break;
-    case KeyAction.CHOOSE: panel.openers.chooseByKey(litIssue, asked.page); break;
+    case KeyAction.CHOOSE: if (lit) panel.openers.chooseByKey(lit, asked.page); break;
     case KeyAction.UNASSIGN:
-      panel.requests.perform({ kind: RequestKind.UPDATE, ids: hasTicked ? selection.list() : [litIssue.id],
+      panel.requests.perform({ kind: RequestKind.UPDATE, ids: hasTicked ? selection.list() : lit ? [lit.id] : [],
         input: { assigneeId: null } }, context);
       break;
     case KeyAction.UNTICK: selection.clear(); break;
-    case KeyAction.TICK: panel.tick(litIssue, asked.extend, context); break;
+    case KeyAction.TICK: if (lit) panel.tick(lit, asked.extend, context); break;
     case KeyAction.MOVE: panel.moveCursor(asked.by, context); break;
-    case KeyAction.OPEN: panel.openDetail(litIssue, context); break;
+    case KeyAction.OPEN: if (lit) panel.openDetail(lit, context); break;
   }
   context.stop_propagation();
   context.notify();

@@ -117,14 +117,20 @@ export class IssuePage {
     });
   }
 
+  // The issue as the last load tells it, which the page opened on until a load lists it
+  current() {
+    return this.panel.store.index()
+      .get(this.issue.id) ?? this.issue;
+  }
+
   /** @param {Context} context */
   saveTitle(context) {
-    const title = this.title.value()
+    const issue = this.current(), title = this.title.value()
       .trim();
-    if (!title) { this.title.set_value(this.issue.title); return; }
-    if (title === this.issue.title || title === this.lastSavedTitle) return;
+    if (!title) { this.title.set_value(issue.title); return; }
+    if (title === issue.title || title === this.lastSavedTitle) return;
     this.lastSavedTitle = title;
-    this.panel.requests.perform({ kind: RequestKind.UPDATE, ids: [this.issue.id], input: { title } }, context,
+    this.panel.requests.perform({ kind: RequestKind.UPDATE, ids: [issue.id], input: { title } }, context,
       () => { this.lastSavedTitle = ""; });
   }
 
@@ -565,12 +571,11 @@ export class IssuePage {
   // waits
   /**
    * @param {Theme} theme
-   * @param {Issue} issue
    * @param {number} width
    * @param {(context: Context) => void} close
    */
-  render(theme, issue, width, close) {
-    this.issue = issue;
+  render(theme, width, close) {
+    const issue = this.current();
     const layoutKey = [Boolean(this.panel.requests.failed), this.diffsOpen, merges(issue).length, zoom(),
       issue.labels.nodes.map((label) => label.id)
         .join()].join("|");

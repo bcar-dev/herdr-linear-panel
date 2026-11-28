@@ -23,7 +23,7 @@ export class Comments {
   /** @type {Set<string>} the keys of the fields whose text is on its way */ #sending = new Set();
 
   /**
-   * @param {Panel} panel
+   * @param {Pick<Panel, "requests" | "store">} panel all the comments read of the panel
    * @param {Issue} issue
    * @param {Watch} watch counts the fields that have the keyboard
    */

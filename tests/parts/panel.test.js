@@ -6,6 +6,7 @@ import { host } from "../host/herdr.js";
 import { ask, closed, opened } from "../../mods/linear-panel/channel.js";
 import { mountOverlay } from "../host/mount.js";
 import { KEPT_SHAPE } from "../../mods/linear-panel/api.js";
+import { FOCUS_RETRY_MS } from "../../mods/linear-panel/ui.js";
 import { BACK, FRAME, NEXT, WEB, at, clickRow, detail, mr, sampleIssues, settled, startPanel,
   tracker } from "../fixtures.js";
 
@@ -976,7 +977,7 @@ describe("keys", () => {
       assert.equal(panel.draw().$.style.border_color, "theme.accent");
       assert.equal(focuses(panel.draw()), before);
       panel.context.elapse();
-      assert.equal(focuses(panel.draw()), before + 4);
+      assert.equal(focuses(panel.draw()), before + FOCUS_RETRY_MS.length);
       assert.equal(panel.draw().$.style.border_color, "theme.border");
     });
 
@@ -989,7 +990,7 @@ describe("keys", () => {
       popup.view.close();
       panel.draw();
       panel.context.elapse();
-      assert.equal(focuses(panel.draw()), before + 4);
+      assert.equal(focuses(panel.draw()), before + FOCUS_RETRY_MS.length);
     }
   });
 
