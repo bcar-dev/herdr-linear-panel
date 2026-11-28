@@ -88,8 +88,7 @@ function completedFilter(completed, now) {
   if (completed === Completed.ALL) return null;
   if (completed === Completed.NONE) return UNFINISHED;
   if (completed === Completed.CYCLE) return { or: [UNFINISHED, IN_ACTIVE_CYCLE] };
-  const since = new Date(now - PAST[completed])
-    .toISOString();
+  const since = new Date(now - PAST[completed]).toISOString();
   return { or: [UNFINISHED, { completedAt: { gte: since } }, { canceledAt: { gte: since } }] };
 }
 

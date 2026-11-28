@@ -127,8 +127,7 @@ export function tracker({ issues = sampleIssues(), teams = [BACK, WEB], myTeams 
       for (const found of server.issues.filter((issue) => ids.includes(issue.id))) {
         const { stateId, ...fields } = input;
         Object.assign(found, fields);
-        if (stateId) found.state = teams.flatMap((team) => team.states)
-          .find((status) => status.id === stateId);
+        if (stateId) found.state = teams.flatMap((team) => team.states).find((status) => status.id === stateId);
       }
       return { issueBatchUpdate: { success: true } };
     },

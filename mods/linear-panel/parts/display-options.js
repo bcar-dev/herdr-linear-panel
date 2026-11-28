@@ -12,6 +12,26 @@ const DROPDOWN_WIDTH_PX = 124;
 /** @type {{ by: NamedOption<Ordering>[], completed: NamedOption<Completed>[] }} */
 const OPTIONS = { by: ORDERINGS, completed: COMPLETED };
 
+/**
+ * @param {Theme} theme
+ * @param {string} label
+ * @param {NativeElement[]} controls
+ */
+const optionLine = (theme, label, controls) => h_flex()
+  .h(34)
+  .flex_none()
+  .px(9)
+  .gap(Space.M)
+  .items_center()
+  .child(div()
+    .flex_1()
+    .min_w(0)
+    .truncate()
+    .text_size(Text.BODY)
+    .text_color(theme.muted)
+    .child(label))
+  .children(controls);
+
 export class DisplayOptions {
   /**
    * @param {Opened<DisplayProps>} props
@@ -36,41 +56,13 @@ export class DisplayOptions {
     context.notify();
   }
 
-  /** @param {Theme} theme */
-  render(theme) {
-    const display = this.display, field = this.openDropdown;
-    /** @type {(change: Partial<Display>) => OnClick} */
-    const set = (change) => (_event, context) => this.set(change, context);
-    const root = frame(theme, "display-options", this.handle);
-    // The popup cannot grow, so an open dropdown's choices replace the popup's content until one is picked
-    if (field) {
-      /** @param {string} value */
-      const pick = (value) => set(/** @type {Partial<Display>} */ ({ [field]: value }));
-      return root.children(OPTIONS[field].map(({ id: value, label }) =>
-        item(theme, value, [div()
-          .child(label)], pick(value), display[field] === value)
-          .h(21)));
-    }
-    /**
-     * @param {string} label
-     * @param {NativeElement[]} controls
-     */
-    const line = (label, controls) => h_flex()
-      .h(34)
-      .flex_none()
-      .px(9)
-      .gap(Space.M)
-      .items_center()
-      .child(div()
-        .flex_1()
-        .min_w(0)
-        .truncate()
-        .text_size(Text.BODY)
-        .text_color(theme.muted)
-        .child(label))
-      .children(controls);
-    /** @param {"by" | "completed"} name */
-    const dropdown = (name) => h_flex()
+  // A closed dropdown: the option's value, and a click opens its choices
+  /**
+   * @param {Theme} theme
+   * @param {"by" | "completed"} name
+   */
+  #dropdown(theme, name) {
+    return h_flex()
       .id(`option-${name}`)
       .h(30)
       .w(DROPDOWN_WIDTH_PX)
@@ -90,11 +82,35 @@ export class DisplayOptions {
         .flex_1()
         .min_w(0)
         .truncate()
-        .child(OPTIONS[name].find(({ id }) => id === display[name])?.label ?? display[name]))
+        .child(OPTIONS[name].find(({ id }) => id === this.display[name])?.label ?? this.display[name]))
       .child(svg(shipped("chevron-down"))
         .size(13)
         .flex_none()
         .text_color(theme.muted));
+  }
+
+  /** @param {Theme} theme */
+  render(theme) {
+    const display = this.display, field = this.openDropdown;
+    /** @type {(change: Partial<Display>) => OnClick} */
+    const set = (change) => (_event, context) => this.set(change, context);
+    const root = frame(theme, "display-options", this.handle);
+    // The popup cannot grow, so an open dropdown's choices replace the popup's content until one is picked
+    if (field) {
+      /** @param {string} value */
+      const pick = (value) => set(/** @type {Partial<Display>} */ ({ [field]: value }));
+      return root.children(OPTIONS[field].map(({ id: value, label }) =>
+        item(theme, value, [div()
+          .child(label)], pick(value), display[field] === value)
+          .h(21)));
+    }
+    /**
+     * @param {string} label
+     * @param {NativeElement[]} controls
+     */
+    const line = (label, controls) => optionLine(theme, label, controls);
+    /** @param {"by" | "completed"} name */
+    const dropdown = (name) => this.#dropdown(theme, name);
     const direction = div()
       .id("direction")
       .size(28)

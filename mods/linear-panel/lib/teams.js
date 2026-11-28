@@ -21,8 +21,7 @@ export const workflow = (states) =>
  * @param {WorkflowState[]} states
  */
 function progress(state, states) {
-  const started = workflow(states)
-      .filter((candidate) => candidate.type === StateType.STARTED),
+  const started = workflow(states).filter((candidate) => candidate.type === StateType.STARTED),
     nth = started.findIndex((candidate) => candidate.id === state.id);
   if (nth < 0 || started.length === 1) return 0.5;
   if (started.length === 2) return nth === 0 ? 0.5 : 0.75;

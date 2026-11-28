@@ -75,8 +75,7 @@ export function texts(root) {
   if (typeof root === "string" || typeof root === "number") return [String(root)];
   return (root?.$?.children ?? []).flatMap(texts);
 }
-export const text = (root) => texts(root)
-  .join(" ");
+export const text = (root) => texts(root).join(" ");
 
 // The file names of the icons under an element, without folder or extension
 export const icons = (root) => [...walk(root)].filter((node) => node.$.kind === "svg")

@@ -47,8 +47,7 @@ export class Openers {
   commands(page = Page.ACTIONS) {
     const { panel } = this, targets = panel.ticked(), teams = panel.store.teamsOf(targets);
     if (!targets.length || !teams.length) return;
-    if (page !== Page.ACTIONS && !changeable(teams)
-      .includes(page)) return;
+    if (page !== Page.ACTIONS && !changeable(teams).includes(page)) return;
     openCommands(targets, teams, page, panel.store.myId);
   }
 
@@ -112,8 +111,7 @@ export class Openers {
    */
   offer(issue, page, where, { bare, anchor }) {
     const { panel } = this, teams = panel.store.teamsOf([issue]);
-    if (changeable(teams)
-      .includes(page)) openChoices([issue], teams, page, panel.store.myId, where, { bare, anchor });
+    if (changeable(teams).includes(page)) openChoices([issue], teams, page, panel.store.myId, where, { bare, anchor });
   }
 
   /** @param {Issue} issue */

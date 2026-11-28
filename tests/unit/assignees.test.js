@@ -22,7 +22,6 @@ describe("assigneeRows", () => {
 
   it("lists me, then each of several issues' assignees once, in the first block", () => {
     const rows = assigneeRows([{ assignee: ada }, { assignee: bob }, { assignee: ada }], [TEAM], [], "di");
-    assert.deepEqual(ids(rows)
-      .slice(0, 4), [[null, 0], ["di", 0], ["ada", 0], ["bob", 0]]);
+    assert.deepEqual(ids(rows).slice(0, 4), [[null, 0], ["di", 0], ["ada", 0], ["bob", 0]]);
   });
 });

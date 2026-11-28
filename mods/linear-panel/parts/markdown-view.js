@@ -16,8 +16,7 @@ const HEADING_GAP_TOP_PX = 10;
  */
 export function markdownView(id, source, selectable = false) {
   const view = (/** @type {string} */ key, /** @type {string} */ text) => {
-    const shown = TextView.markdown(key, text)
-      .on_link_click((url) => { openLink(url); });
+    const shown = TextView.markdown(key, text).on_link_click((url) => { openLink(url); });
     return selectable ? shown.selectable() : shown;
   };
   return v_flex()

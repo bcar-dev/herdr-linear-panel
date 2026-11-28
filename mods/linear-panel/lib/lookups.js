@@ -21,11 +21,10 @@ export class Asked {
     const fresh = [...new Set(keys)].filter((key) => !this.#keys.has(key));
     if (!fresh.length) return undefined;
     fresh.forEach((key) => this.#keys.add(key));
-    return fetch(fresh)
-      .catch((error) => {
-        fresh.forEach((key) => this.#keys.delete(key));
-        throw error;
-      });
+    return fetch(fresh).catch((error) => {
+      fresh.forEach((key) => this.#keys.delete(key));
+      throw error;
+    });
   }
 }
 

@@ -15,6 +15,10 @@
 
 ### Changed
 
+- Code: the longest drawing functions (a row, the panel, the command window, the display options, the issue page)
+  are split into one function per control, and the linter warns about a function of the mod over 80 lines. A chain of
+  two calls fits on one line. A popup's place is typed as one way only, so the type check refuses a popup asked to
+  open both below and beside a control.
 - The panel and its popups take the keyboard back on one schedule (1 to 250 ms) instead of three, marked as a
   `shortcut:` until Herdr can give the keyboard back itself.
 - `Requests`, `Comments` and `Openers` are typed with only the parts of the panel they read, so the type check refuses

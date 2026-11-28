@@ -40,8 +40,7 @@ export function cleanAnswer(value, field = "") {
   if (typeof value === "string") return cleanText(value, PROSE_FIELDS.includes(field));
   if (Array.isArray(value)) return value.map((item) => cleanAnswer(item, field));
   if (value && typeof value === "object") {
-    return Object.fromEntries(Object.entries(value)
-      .map(([name, item]) => [name, cleanAnswer(item, name)]));
+    return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, cleanAnswer(item, name)]));
   }
   return value;
 }

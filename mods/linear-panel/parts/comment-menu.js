@@ -68,7 +68,6 @@ export class CommentMenu {
       .children(entriesOf(comment, isMine)
         .flatMap((group, nth) => [...(nth ? [rule(theme)] : []),
           ...group.map(({ name, icon, label, request }) =>
-            entry(theme, name, glyph(theme, icon), label)
-              .on_click(() => this.run(request)))]));
+            entry(theme, name, glyph(theme, icon), label).on_click(() => this.run(request)))]));
   }
 }

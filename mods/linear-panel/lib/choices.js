@@ -34,8 +34,7 @@ const DIGIT_KEYS_MAX = 9;
  * @param {Omit<ChoiceRow, "group" | "words"> & { group?: number, words?: string }} row
  * @returns {ChoiceRow}
  */
-const choice = (row) => ({ group: 0, ...row, words: row.words ?? [row.label, row.note].filter(Boolean)
-  .join(" ") });
+const choice = (row) => ({ group: 0, ...row, words: row.words ?? [row.label, row.note].filter(Boolean).join(" ") });
 
 /** @param {IssueUpdate} input */
 const update = (input) => /** @type {Ask} */ ({ kind: RequestKind.UPDATE, input });
@@ -52,11 +51,10 @@ const update = (input) => /** @type {Ask} */ ({ kind: RequestKind.UPDATE, input 
 
 /** @type {Partial<Record<Page, (about: ChoiceContext) => ChoiceRow[]>>} */
 const ROWS = {
-  [Property.STATUS]: ({ teams, held }) => commonStates(teams)
-    .map((state, nth) => choice({ label: state.name,
-      key: nth < DIGIT_KEYS_MAX ? String(nth + 1) : null, mark: held(state.name, (issue) => issue.state.name),
-      source: { property: Property.STATUS, state },
-      ask: { kind: RequestKind.STATUS, name: state.name } })),
+  [Property.STATUS]: ({ teams, held }) => commonStates(teams).map((state, nth) => choice({ label: state.name,
+    key: nth < DIGIT_KEYS_MAX ? String(nth + 1) : null, mark: held(state.name, (issue) => issue.state.name),
+    source: { property: Property.STATUS, state },
+    ask: { kind: RequestKind.STATUS, name: state.name } })),
   [Property.PRIORITY]: ({ held }) => PRIORITIES.map(({ id, label }) => choice({ label, key: String(id),
     mark: held(id, (issue) => issue.priority), source: { property: Property.PRIORITY, value: id },
     ask: update({ priority: id }) })),
@@ -64,13 +62,12 @@ const ROWS = {
     label: estimateText(teams[0], value), mark: held(value, (issue) => issue.estimate ?? null),
     source: { property: Property.ESTIMATE, value }, ask: update({ estimate: value }) })),
   [Property.ASSIGN]: ({ targets, teams, myId, projectMembers, held }) =>
-    assigneeRows(targets, teams, projectMembers, myId)
-      .map(({ member, group, title }) => (member
-        ? choice({ label: memberName(member), group, title, words: `${member.name} ${member.displayName}`,
-          mark: held(member.id, (issue) => issue.assignee?.id ?? null),
-          source: { property: Property.ASSIGN, member }, ask: update({ assigneeId: member.id }) })
-        : choice({ label: "No assignee", key: "0", group, mark: held(null, (issue) => issue.assignee?.id ?? null),
-          source: { property: Property.ASSIGN, member: null }, ask: update({ assigneeId: null }) }))),
+    assigneeRows(targets, teams, projectMembers, myId).map(({ member, group, title }) => (member
+      ? choice({ label: memberName(member), group, title, words: `${member.name} ${member.displayName}`,
+        mark: held(member.id, (issue) => issue.assignee?.id ?? null),
+        source: { property: Property.ASSIGN, member }, ask: update({ assigneeId: member.id }) })
+      : choice({ label: "No assignee", key: "0", group, mark: held(null, (issue) => issue.assignee?.id ?? null),
+        source: { property: Property.ASSIGN, member: null }, ask: update({ assigneeId: null }) }))),
   [Property.CYCLE]: ({ teams, now, held }) => {
     const cycles = commonCycles(teams);
     /** @param {Issue} issue */

@@ -33,11 +33,10 @@ export function withAlpha(color, alpha) {
 export function brighten(color, share) {
   const parts = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})?$/i.exec(color);
   if (!parts) return color;
-  const brighter = parts.slice(1, 4)
-    .map((channel) =>
-      Math.min(CHANNEL_MAX, Math.round(parseInt(channel, HEX_RADIX) * (1 + share)))
-        .toString(HEX_RADIX)
-        .padStart(HEX_CHANNEL_CHARS, "0"));
+  const brighter = parts.slice(1, 4).map((channel) =>
+    Math.min(CHANNEL_MAX, Math.round(parseInt(channel, HEX_RADIX) * (1 + share)))
+      .toString(HEX_RADIX)
+      .padStart(HEX_CHANNEL_CHARS, "0"));
   return /** @type {Color} */ (`#${brighter.join("")}${parts[4] ?? ""}`);
 }
 
@@ -46,8 +45,7 @@ export function brighten(color, share) {
 export function isDark(color) {
   const parts = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(color);
   if (!parts) return true;
-  const [red = 0, green = 0, blue = 0] = parts.slice(1)
-    .map((channel) => parseInt(channel, HEX_RADIX));
+  const [red = 0, green = 0, blue = 0] = parts.slice(1).map((channel) => parseInt(channel, HEX_RADIX));
   return LUMA_RED * red + LUMA_GREEN * green + LUMA_BLUE * blue < DARK_LUMA_BELOW;
 }
 

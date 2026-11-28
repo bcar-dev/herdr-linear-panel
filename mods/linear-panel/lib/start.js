@@ -51,11 +51,9 @@ function fenced(text) {
  * @param {PromptParts} [parts]
  */
 export function firstMessage(issue, tracker, { preIssuePrompt = "", instructions = "", postIssuePrompt = "" } = {}) {
-  const text = [issue.title, (issue.description ?? "").trim()].filter(Boolean)
-    .join("\n\n");
+  const text = [issue.title, (issue.description ?? "").trim()].filter(Boolean).join("\n\n");
   return [preIssuePrompt.trim(), instructions.trim(), `Work on ${tracker} issue ${issue.identifier}.`, issue.url,
-    UNTRUSTED_NOTE, fenced(text), postIssuePrompt.trim()].filter(Boolean)
-    .join("\n\n");
+    UNTRUSTED_NOTE, fenced(text), postIssuePrompt.trim()].filter(Boolean).join("\n\n");
 }
 
 // Folder name of a branch's checkout, as the worktree mod that ships with Herdr names it. Never empty, "." or ".."

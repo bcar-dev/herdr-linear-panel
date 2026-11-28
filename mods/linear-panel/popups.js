@@ -136,8 +136,7 @@ export function openStartPrompt(issue, where, agent) {
  */
 export function openChoices(targets, teams, page, myId, where, { parent, bare = Boolean(parent), anchor } = {}) {
   const list = choiceRows(page, { targets, teams, myId, projectMembers: projectMembersOf(targets) });
-  const labels = list.map((row) => [row.label, row.note].filter(Boolean)
-    .join(" "));
+  const labels = list.map((row) => [row.label, row.note].filter(Boolean).join(" "));
   const breaksPx = breaksHeight(list);
   const extra = choicesHeightFor({ breaksPx, bare, visible: 0 });
   const rows = labels.length;
@@ -221,8 +220,7 @@ export const openDisplayOptions = (display, where) =>
  */
 export function openLabels(issue, labels, frequent, where, { group, parent, anchor } = {}) {
   const searchable = Boolean(group && !parent);
-  const texts = shownLabels(labels, group)
-    .map((label) => label.name);
+  const texts = shownLabels(labels, group).map((label) => label.name);
   if (!group || searchable) texts.push(placeholderFor(issue, labels, group));
   const width = fitWidth(texts, LABELS_REST_PX, LABELS_MIN_WIDTH_PX, LABELS_MAX_WIDTH_PX);
   const chrome = chromeFor({ group, searchable });

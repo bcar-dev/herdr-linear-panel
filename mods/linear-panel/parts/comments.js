@@ -60,8 +60,7 @@ export class Comments {
     const body = field?.value()
       .trim();
     if (!field || !body || !this.#claim(key)) return;
-    const task = () => api.comment(this.issue.id, body, replyTo || undefined)
-      .finally(() => this.#sending.delete(key));
+    const task = () => api.comment(this.issue.id, body, replyTo || undefined).finally(() => this.#sending.delete(key));
     this.panel.requests.track(task, this.issue, context, (context) => {
       field.set_value("");
       this.panel.store.keepDrafts([[key, ""]]);
@@ -96,8 +95,7 @@ export class Comments {
       .trim();
     if (!body || body === this.#postedBody(id)) return this.stopEdit(context);
     if (!this.#claim(key)) return;
-    const task = () => api.changeComment(CommentChange.EDIT, id, body)
-      .finally(() => this.#sending.delete(key));
+    const task = () => api.changeComment(CommentChange.EDIT, id, body).finally(() => this.#sending.delete(key));
     this.panel.requests.track(task, this.issue, context, (context) => {
       this.panel.store.keepDrafts([[key, ""]]);
       if (this.edited?.field === field) this.edited = null;

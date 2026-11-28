@@ -547,7 +547,7 @@ team's status of that name.
 including the sanitizer and that every icon named has a file and every file is named. `tests/parts/` drives every part
 in a stand-in for Herdr (`tests/host/`: fake `herdr`, `gpui-kit`, `gpui-base`, refusing any element method the
 installed `gpui-kit.d.ts` lacks) against a fake Linear (`tests/fixtures.js`). `pnpm test`, `pnpm run lint` (ESLint
-recommended, 2-space indent, one call per line in a chain of two or more), `pnpm run typecheck`, `pnpm run check`
+recommended, 2-space indent, one call per line in a chain of three or more), `pnpm run typecheck`, `pnpm run check`
 (`herdr-app check`), `pnpm run link` and `pnpm run reload`. `.github/workflows/test.yml` runs install, lint and test on
 pushes to `main` and pull requests, actions pinned to commit SHAs.
 
@@ -653,7 +653,7 @@ pushes to `main` and pull requests, actions pinned to commit SHAs.
   per issue. Kept data shows Linear's changes one run later. Start works for spaces on this computer only; the new
   worktree's submodules are empty.
 - **Style the tests hold:** every line of `.js`, `.ts`, `.json` and `.md` within 120 characters, this recipe's too
-  (table rows excepted); one call per line in a chain of two or more; numbers named with their unit (`_MS`, `_PX`); a
+  (table rows excepted); one call per line in a chain of three or more; numbers named with their unit (`_MS`, `_PX`); a
   closed set of strings only in `enums.js`; icons named in tables, never chosen in drawing code; semicolons and double
   quotes.
 - **The key needs write access** for Start and every change.

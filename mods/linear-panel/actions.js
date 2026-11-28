@@ -31,8 +31,7 @@ export async function copy(issues, what, context) {
     return;
   }
   context.write_to_clipboard(text);
-  const { done } = /** @type {{ done: string }} */ (copiesFor(issues.length)
-    .find((entry) => entry.what === what));
+  const { done } = /** @type {{ done: string }} */ (copiesFor(issues.length).find((entry) => entry.what === what));
   notify({ title: `${done} · ${copied}`, timeout: TOAST_MS });
 }
 
@@ -64,8 +63,7 @@ async function worktreesFolder() {
  */
 export async function start(issue, states, agent, parts) {
   if (!agent) throw new Error("No agent to start: install one, or name one in the panel's settings");
-  const space = spaces()
-      .find((candidate) => candidate.active), pane = focused();
+  const space = spaces().find((candidate) => candidate.active), pane = focused();
   if (space?.machine) throw new Error("Start only works in a space on this computer");
   const cwd = panes()
     .find((listed) => listed.pane === pane?.pane)?.cwd || pane?.cwd || space?.folder;

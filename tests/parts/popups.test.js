@@ -51,8 +51,7 @@ describe("issue menu", () => {
   });
 
   it("offers no estimate for a team that does not estimate, and only the priority without the team", () => {
-    assert.doesNotMatch(text(open([landingPage], [WEB])
-      .draw()), /Estimate/);
+    assert.doesNotMatch(text(open([landingPage], [WEB]).draw()), /Estimate/);
     assert.deepEqual(texts(open([fixLogin], [])
       .draw())
       .slice(0, 4), ["BACK-1 · Fix login", "Priority", "P", "Copy"]);
@@ -312,8 +311,7 @@ describe("start prompt", () => {
       .submit(prompt.context), (prompt) => clickOn(prompt, "submit")]) {
       reset();
       const prompt = open();
-      field(prompt.draw())
-        .type("Keep it small", prompt.context);
+      field(prompt.draw()).type("Keep it small", prompt.context);
       submit(prompt);
       assert.deepEqual(asked(), { ids: ["back-2"], kind: "start", instructions: "Keep it small" });
       assert.deepEqual(host.closed, ["start"]);
@@ -331,8 +329,7 @@ describe("display options", () => {
       .draw();
     assert.deepEqual(texts(root),
       ["Ordering", "Priority", "Order completed by recency", "Completed issues", "Past week"]);
-    assert.ok(icons(root)
-      .includes("sort-down"));
+    assert.ok(icons(root).includes("sort-down"));
     assert.equal(find(root, "recency").$.style.bg, "theme.accent");
   });
 
@@ -340,8 +337,7 @@ describe("display options", () => {
     const options = open();
     clickOn(options, "direction");
     assert.deepEqual(asked(), { kind: "display", ids: [], change: { reversed: true } });
-    assert.ok(icons(options.draw())
-      .includes("sort-up"));
+    assert.ok(icons(options.draw()).includes("sort-up"));
     clickOn(options, "recency");
     assert.deepEqual(asked().change, { recency: false });
     assert.equal(find(options.draw(), "recency").$.style.bg, "theme.input");
@@ -355,8 +351,7 @@ describe("display options", () => {
     assert.deepEqual(icons(find(options.draw(), "item-week")), ["check"]);
     clickOn(options, "item-month");
     assert.deepEqual(asked().change, { completed: "month" });
-    assert.deepEqual(texts(options.draw())
-      .slice(-2), ["Completed issues", "Past month"]);
+    assert.deepEqual(texts(options.draw()).slice(-2), ["Completed issues", "Past month"]);
   });
 
   it("does not change the panel's own options before the panel is asked", () => {
@@ -386,15 +381,13 @@ const commandWindow = (props = {}) =>
 describe("command window", () => {
   const open = commandWindow;
   const rows = (commands) => [...walk(commands.draw())].filter((node) => /^command-\d+$/.test(node.$.id ?? ""));
-  const labels = (commands) => rows(commands)
-    .map((row) => text(row.$.children[1]));
+  const labels = (commands) => rows(commands).map((row) => text(row.$.children[1]));
   // What each row shows beside its value: a check when all the issues have it, a dash when only some do
   const marks = (commands) => rows(commands)
     .map((row) => (icons(row)
       .includes("check") ? "all" : texts(row)
       .includes("–") ? "some" : null));
-  const lit = (commands) => rows(commands)
-    .map((row) => row.$.style.bg === "theme.selected");
+  const lit = (commands) => rows(commands).map((row) => row.$.style.bg === "theme.selected");
   // Escape as the window gets it: through its own binding
   const escape = (commands) => { const root = commands.draw(); send(root, root, "on_action:linear_panel_escape", {},
     commands.context); };
@@ -409,14 +402,12 @@ describe("command window", () => {
 
   it("says Set where no issue has a value yet, and names a single issue", () => {
     const commands = open({ targets: [{ ...auditLog, priority: 0 }] });
-    assert.deepEqual(labels(commands)
-      .slice(3), ["Set priority…", "Set estimate…", "Move to cycle…"]);
+    assert.deepEqual(labels(commands).slice(3), ["Set priority…", "Set estimate…", "Move to cycle…"]);
     assert.match(text(commands.draw()), /^BACK-2 · Add audit log Actions/);
   });
 
   it("offers no estimate when the teams share none", () => {
-    assert.deepEqual(labels(open({ targets: [fixLogin, landingPage], teams: [BACK, WEB] }))
-      .at(-1), "Change priority…");
+    assert.deepEqual(labels(open({ targets: [fixLogin, landingPage], teams: [BACK, WEB] })).at(-1), "Change priority…");
   });
 
   it("opens a page on its key and comes back to the actions on Escape, then closes", () => {
@@ -507,11 +498,9 @@ describe("command window", () => {
     assert.equal(field(commands.draw()).focused > 0, true);
     assert.deepEqual(labels(commands), ["No assignee", "me", "ada"]);
     assert.deepEqual(marks(commands), ["all", null, null]);
-    field(commands.draw())
-      .type("love", commands.context);
+    field(commands.draw()).type("love", commands.context);
     assert.deepEqual(labels(commands), ["ada"]);
-    field(commands.draw())
-      .submit(commands.context);
+    field(commands.draw()).submit(commands.context);
     assert.deepEqual(asked().input, { assigneeId: "ada" });
   });
 
@@ -520,8 +509,7 @@ describe("command window", () => {
       ["estimate", "no", ["No estimate"]]]) {
       const commands = open({ page });
       assert.equal(field(commands.draw()).focused > 0, true);
-      field(commands.draw())
-        .type(typed, commands.context);
+      field(commands.draw()).type(typed, commands.context);
       assert.deepEqual(labels(commands), expected);
     }
   });
@@ -536,8 +524,7 @@ describe("command window", () => {
     const commands = open({ page: "assign" });
     pressKey(commands, "s");
     assert.deepEqual(labels(commands), ["No assignee", "me", "ada"]);
-    field(commands.draw())
-      .type("nobody", commands.context);
+    field(commands.draw()).type("nobody", commands.context);
     assert.match(text(commands.draw()), /No one matches/);
   });
 
@@ -561,8 +548,7 @@ describe("command window", () => {
     const drawn = commands.draw();
     const list = find(drawn, "commands-list").$.children;
     // The rule sits between the last cycle to come and the previous one
-    const rules = list.map((child, nth) => (child.$.style.h === 1 ? nth : null))
-      .filter((nth) => nth !== null);
+    const rules = list.map((child, nth) => (child.$.style.h === 1 ? nth : null)).filter((nth) => nth !== null);
     assert.deepEqual(rules, [4]);
     pressKey(commands, "0");
     assert.deepEqual(asked().input, { cycleId: null });
@@ -586,9 +572,8 @@ describe("command window", () => {
         .join(" "));
     assert.deepEqual(names, ["No cycle", "Cycle 12", "Cycle 13", "Cycle 14", "Cycle 11"]);
     // Each cycle's days follow its name, then where it stands, when it has a word
-    assert.deepEqual(labels(commands)
-      .map((label) => label.match(/ · (\w+)$/)?.[1] ?? null),
-    [null, "Current", "Upcoming", null, "Previous"]);
+    assert.deepEqual(labels(commands).map((label) => label.match(/ · (\w+)$/)?.[1] ?? null),
+      [null, "Current", "Upcoming", null, "Previous"]);
     assert.deepEqual(marks(commands), [null, "all", null, null, null]);
     assert.deepEqual(icons(find(commands.draw(), "commands-list")),
       ["cycle-none", "view-cycle", "check", "cycle", "cycle-future", "cycle-past"]);
@@ -600,20 +585,17 @@ describe("command window", () => {
 
   it("filters the cycles by what is typed", () => {
     const commands = open({ page: "cycle" });
-    field(commands.draw())
-      .type("cycle 13", commands.context);
+    field(commands.draw()).type("cycle 13", commands.context);
     assert.deepEqual(labels(commands)
       .map((label) => label.split(" ")
         .slice(0, 2)
         .join(" ")), ["Cycle 13"]);
-    field(commands.draw())
-      .type("previous", commands.context);
+    field(commands.draw()).type("previous", commands.context);
     assert.deepEqual(labels(commands)
       .map((label) => label.split(" ")
         .slice(0, 2)
         .join(" ")), ["Cycle 11"]);
-    field(commands.draw())
-      .type("nothing", commands.context);
+    field(commands.draw()).type("nothing", commands.context);
     assert.match(text(commands.draw()), /No cycle matches/);
   });
 
@@ -636,11 +618,9 @@ describe("command window", () => {
 
   it("lights the value every issue already has, and scrolls to it", () => {
     const commands = open({ targets: [fixLogin], page: "status", compact: true, bare: true });
-    const held = marks(commands)
-      .indexOf("all");
+    const held = marks(commands).indexOf("all");
     assert.ok(held > 0);
-    assert.equal(lit(commands)
-      .indexOf(true), held);
+    assert.equal(lit(commands).indexOf(true), held);
     assert.equal(commands.view.part.scroll.revealed, held);
   });
 
@@ -660,24 +640,19 @@ describe("command window", () => {
     const commands = open({ targets: [{ ...fixLogin, cycle: previous }], page: "cycle", compact: true, bare: true });
     const { scroll } = commands.view.part;
     // No cycle, 12, 13, 14, then the rule, then 11: the fifth row is the list's sixth child
-    assert.equal(lit(commands)
-      .indexOf(true), 4);
+    assert.equal(lit(commands).indexOf(true), 4);
     assert.equal(scroll.revealed, 5);
-    field(commands.draw())
-      .type("Cycle", commands.context);
-    assert.deepEqual([lit(commands)
-      .indexOf(true), scroll.revealed], [0, 0]);
+    field(commands.draw()).type("Cycle", commands.context);
+    assert.deepEqual([lit(commands).indexOf(true), scroll.revealed], [0, 0]);
   });
 
   it("opens a page again with an empty filter", () => {
     const commands = open();
     pressKey(commands, "a");
-    field(commands.draw())
-      .type("zz", commands.context);
+    field(commands.draw()).type("zz", commands.context);
     escape(commands);
     pressKey(commands, "a");
-    assert.equal(field(commands.draw())
-      .value(), "");
+    assert.equal(field(commands.draw()).value(), "");
   });
 
   it("gives back its scroll handle and its fields as it goes", () => {
@@ -702,14 +677,11 @@ describe("the assignee page in blocks", () => {
     const commands = mount({ part: "commands", targets: [inProject], teams: [BACK], page: "assign", myId: "me",
       compact: true, bare: true, overlay: "commands" });
     const drawn = commands.draw();
-    assert.deepEqual(texts(drawn)
-      .filter((piece) => ["No assignee", "me", "ada"].includes(piece)),
-    ["No assignee", "me", "ada"]);
+    assert.deepEqual(texts(drawn).filter((piece) => ["No assignee", "me", "ada"].includes(piece)),
+      ["No assignee", "me", "ada"]);
     // The team's members are both listed already: no third block, and no rule
-    assert.ok(texts(drawn)
-      .includes("Project members"));
-    assert.ok(!texts(drawn)
-      .includes("Team members"));
+    assert.ok(texts(drawn).includes("Project members"));
+    assert.ok(!texts(drawn).includes("Team members"));
     assert.equal([...walk(drawn)].filter((node) => node.$.style.h === 1 && node.$.id !== "commands-rule").length, 0);
   });
 });
@@ -718,8 +690,7 @@ describe("a popup list that matches nothing", () => {
   it("keeps the room of its message in every page, whatever the number of blocks", () => {
     for (const page of ["status", "priority", "estimate", "assign", "cycle"]) {
       const commands = commandWindow({ page, compact: true, bare: true });
-      field(commands.draw())
-        .type("zzzzzz", commands.context);
+      field(commands.draw()).type("zzzzzz", commands.context);
       assert.ok(find(commands.draw(), "commands-list").$.style.h >= 28, page);
     }
   });

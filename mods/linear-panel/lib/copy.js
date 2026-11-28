@@ -36,8 +36,7 @@ const commentText = (comment) => {
 };
 
 /** @param {(string | undefined)[]} parts */
-const paragraphs = (parts) => parts.filter(Boolean)
-  .join(FIELD_JOINER);
+const paragraphs = (parts) => parts.filter(Boolean).join(FIELD_JOINER);
 
 /**
  * @param {CopyWhat} what
@@ -52,8 +51,7 @@ function issueText(what, issue, { description, comments = [] } = {}, tracker) {
   if (what === CopyWhat.MARKDOWN) return markdown;
   if (what === CopyWhat.EVERYTHING) return paragraphs([markdown, ...(comments.length ? [COMMENTS_HEADING] : []),
     ...comments.map(commentText)]);
-  const opening = ["Work on", tracker, `issue ${issue.identifier}: ${issue.title}`].filter(Boolean)
-    .join(" ");
+  const opening = ["Work on", tracker, `issue ${issue.identifier}: ${issue.title}`].filter(Boolean).join(" ");
   return paragraphs([opening, body, issue.url]);
 }
 

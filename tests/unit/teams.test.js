@@ -12,9 +12,8 @@ describe("workflow", () => {
       state("Todo", "unstarted", 1),
       state("In Progress", "started", 2), state("Backlog", "backlog", 0), state("On Hold", "started", 1.5),
     ];
-    assert.deepEqual(workflow(states)
-      .map((status) => status.name),
-    ["Backlog", "Todo", "On Hold", "In Progress", "In Review", "Done", "Duplicate"]);
+    assert.deepEqual(workflow(states).map((status) => status.name),
+      ["Backlog", "Todo", "On Hold", "In Progress", "In Review", "Done", "Duplicate"]);
   });
 });
 
@@ -83,22 +82,17 @@ describe("what several teams have in common", () => {
   };
 
   it("keeps the statuses every team has, by name, in the first team's workflow order", () => {
-    assert.deepEqual(commonStates([backend, frontend])
-      .map((status) => status.name), ["Todo", "Done"]);
-    assert.deepEqual(commonStates([backend])
-      .map((status) => status.name), ["Todo", "In QA", "Done"]);
+    assert.deepEqual(commonStates([backend, frontend]).map((status) => status.name), ["Todo", "Done"]);
+    assert.deepEqual(commonStates([backend]).map((status) => status.name), ["Todo", "In QA", "Done"]);
     assert.deepEqual(commonStates([]), []);
   });
 
   it("keeps the members of every team, ordered by username", () => {
-    assert.deepEqual(commonMembers([backend, frontend])
-      .map((member) => member.name), ["Adam", "zoe"]);
-    assert.deepEqual(commonMembers([backend])
-      .map((member) => member.name), ["Adam", "Bob", "zoe"]);
+    assert.deepEqual(commonMembers([backend, frontend]).map((member) => member.name), ["Adam", "zoe"]);
+    assert.deepEqual(commonMembers([backend]).map((member) => member.name), ["Adam", "Bob", "zoe"]);
     const named = { members: [{ id: "a", name: "Zed Young", displayName: "al" },
       { id: "b", name: "Amy Adams", displayName: "zoe" }] };
-    assert.deepEqual(commonMembers([named])
-      .map((member) => member.displayName), ["al", "zoe"]);
+    assert.deepEqual(commonMembers([named]).map((member) => member.displayName), ["al", "zoe"]);
   });
 
   it("keeps the estimates every scale offers", () => {

@@ -198,8 +198,7 @@ export function button(theme, { id, label, tone = "plain", action }) {
     .on_click(action)
     .child(label);
   if (tone === "quiet") {
-    return base.text_color(theme.foreground)
-      .hover((style) => style.bg(theme.hover));
+    return base.text_color(theme.foreground).hover((style) => style.bg(theme.hover));
   }
   const danger = tone === "danger";
   return base.bg(danger ? theme.danger : theme.raised)
@@ -264,8 +263,7 @@ export function teamMark(team, size) {
       .text_size(size * EMOJI_TEXT_RATIO)
       .child(team.icon);
   }
-  return face(team.name.slice(0, 1)
-    .toUpperCase(), drawnColor(team.color), size);
+  return face(team.name.slice(0, 1).toUpperCase(), drawnColor(team.color), size);
 }
 
 /**

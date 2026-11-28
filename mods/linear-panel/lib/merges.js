@@ -41,8 +41,7 @@ export const standing = (merge) => (STANDING_STATUSES.includes(merge.status)
  * @returns {MergeTint}
  */
 export function tint(list) {
-  const live = list.map(standing)
-    .filter((status) => status !== MergeStanding.CLOSED);
+  const live = list.map(standing).filter((status) => status !== MergeStanding.CLOSED);
   if (!live.length) return MergeTint.CLOSED;
   if (live.every((status) => status === MergeStanding.DRAFT)) return MergeTint.DRAFT;
   const merged = live.filter((status) => status === MergeStanding.MERGED).length;
@@ -64,14 +63,12 @@ export const reference = (merge, owner) =>
 export const chipLabel = ([first, ...rest]) => (first && !rest.length ? numbered(first) : `${rest.length + 1} PRs`);
 
 /** @param {string} login */
-export const initials = (login) => login.slice(0, INITIALS_LENGTH)
-  .toUpperCase();
+export const initials = (login) => login.slice(0, INITIALS_LENGTH).toUpperCase();
 
 /** @param {string[]} names */
 export function reviewedBy(names) {
   if (!names.length) return "";
-  const listed = names.length === 1 ? names[0] : `${names.slice(0, -1)
-    .join(", ")} and ${names.at(-1)}`;
+  const listed = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
   return `Reviewed by ${listed}`;
 }
 

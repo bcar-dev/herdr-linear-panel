@@ -77,8 +77,7 @@ export class Store {
     this.#byId = null;
     // What is known of an issue's stays is out of date once its status has changed
     for (const [id, spans] of [...this.historyByIssueId.answers()]) {
-      if (spans?.at(-1)?.state?.id !== this.index()
-        .get(id)?.state.id) this.historyByIssueId.forget(id);
+      if (spans?.at(-1)?.state?.id !== this.index().get(id)?.state.id) this.historyByIssueId.forget(id);
     }
   }
 
@@ -168,8 +167,7 @@ export class Store {
     // The tracker does not document this query (api.js), so when it fails, the card goes without what it would add
     return this.mergeDetailsByIssueId.ask(issue.id, async () => {
       const found = await api.mergeDetails(list.map((merge) => merge.number),
-        [...new Set(list.map((merge) => merge.repoName))])
-        .catch(() => []);
+        [...new Set(list.map((merge) => merge.repoName))]).catch(() => []);
       return found.filter((details) => urls.has(details.url));
     }, since);
   }

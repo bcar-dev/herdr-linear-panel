@@ -164,8 +164,7 @@ function single(merge, details, pending, theme) {
 function several(list, detailsOf, theme) {
   const shown = list.slice(0, MOST_BLOCKS_SHOWN), more = list.length - shown.length;
   const blocks = shown.map((merge) => ({ merge, below: [reference(merge, true),
-    reviewedBy((detailsOf(merge)?.reviewers ?? []).map((reviewer) => reviewer.name))].filter(Boolean)
-    .join(" · ") }));
+    reviewedBy((detailsOf(merge)?.reviewers ?? []).map((reviewer) => reviewer.name))].filter(Boolean).join(" · ") }));
   const width = Math.ceil(Math.min(CARD_MAX_WIDTH_PX, CARD_PADDING_PX + Math.max(...blocks
     .map(({ merge, below }) => Math.max(TITLE_BESIDE_PX + textWidth(merge.title),
       TITLE_INDENT_PX + textWidth(below))))));

@@ -61,8 +61,7 @@ const TICKED_HOVER_ALPHA = 0.3;
  * }} options
  */
 export function warming(panel, mark, id, color, bright, { still = false, tooltip, entered } = {}) {
-  const colored = mark.id(id)
-    .text_color(panel.hoveredControl === id && !still ? bright : color);
+  const colored = mark.id(id).text_color(panel.hoveredControl === id && !still ? bright : color);
   /** @type {(hovered: boolean, context: Context) => void} */
   const hover = (hovered, context) => {
     panel.hoverControl(id, hovered, context);
@@ -296,42 +295,68 @@ function heading(panel, group, theme) {
       .child(note));
 }
 
+// The checkbox, drawn only under the pointer or once ticked; its place is always kept, so the row never shifts
 /**
  * @param {Panel} panel
  * @param {Issue} issue
- * @param {Group} group
- * @param {Look} look
- * @param {{ above: boolean, below: boolean }} joined
+ * @param {Theme} theme
+ * @param {boolean} still
  */
-function row(panel, issue, group, { theme, identifierWidth, estimateWidth, lit }, joined) {
-  const { selection, drag } = panel;
-  const team = panel.store.teams.get(issue.team.id), estimate = estimateLabel(team, issue.estimate),
-    ticked = selection.has(issue.id);
-  // While a popup is open on an issue, that row alone is lit: the others do not answer the pointer
-  const still = lit !== null;
-  /**
-   * @param {NativeElement} element
-   * @param {Restyle} style
-   */
-  const hovers = (element, style) => (still ? element : element.hover(style));
-  const { pressed } = drag;
-  const carried = drag.carrying && pressed !== null && (pressed === issue.id || (ticked && selection.has(pressed)));
-  const boxShows = ticked || (!still && panel.litId === issue.id);
-  const box = panel.hints.on(
-    hovers(div()
-      .id(`tick-${issue.id}`)
-      .size(14)
-      .flex_none()
-      .flex()
-      .items_center()
-      .justify_center()
-      .rounded(Radius.MARK)
-      .border_1()
-      .border_color(ticked ? theme.accent : theme.input)
-      .bg(ticked ? theme.accent : theme.background),
-    (style) => style.border_color(theme.accent))
-      .when(!boxShows, (element) => element.invisible()),
-    "Select issue", { caps: ["X"], key: `tick-${issue.id}` });
+function tickBox(panel, issue, theme, still) {
+  const ticked = panel.selection.has(issue.id), shows = ticked || (!still && panel.litId === issue.id);
+  const box = div()
+    .id(`tick-${issue.id}`)
+    .size(14)
+    .flex_none()
+    .flex()
+    .items_center()
+    .justify_center()
+    .rounded(Radius.MARK)
+    .border_1()
+    .border_color(ticked ? theme.accent : theme.input)
+    .bg(ticked ? theme.accent : theme.background);
+  const hinted = panel.hints.on((still ? box : box.hover((style) => style.border_color(theme.accent)))
+    .when(!shows, (element) => element.invisible()),
+  "Select issue", { caps: ["X"], key: `tick-${issue.id}` });
+  // 2 px more than the row's gap puts the box and the priority mark 24 px apart, center to center: WCAG 2.2 accepts
+  // a target smaller than 24 px when no other target is that close
+  return panel.control(hinted, (context, event) => panel.tick(issue, event.modifiers.shift, context))
+    .mr(Space.XXS)
+    .when(ticked, (element) => element.child(svg(shipped("check"))
+      .size(10)
+      .text_color(theme.accent_foreground)));
+}
+
+/**
+ * @param {Panel} panel
+ * @param {Issue} issue
+ * @param {Theme} theme
+ * @param {boolean} still
+ */
+function priorityControl(panel, issue, theme, still) {
+  const finished = isFinished(issue), urgent = issue.priority === 1 && !finished;
+  const plain = priorityColor(theme, issue.priority, finished);
+  const urgency = warming(panel, div()
+    .size(14)
+    .flex_none()
+    .flex()
+    .items_center()
+    .justify_center(),
+  `priority-${issue.id}`, plain, urgent ? plain : theme.foreground,
+  { still, tooltip: propertyTooltip(Property.PRIORITY) });
+  return panel.control(urgency, () => panel.openers.pick(issue, Property.PRIORITY))
+    .child(svg(icon(priorityEntry(issue.priority).icon))
+      .size(14));
+}
+
+/**
+ * @param {Panel} panel
+ * @param {Issue} issue
+ * @param {Theme} theme
+ * @param {boolean} still
+ * @param {Team | undefined} team
+ */
+function statusControl(panel, issue, theme, still, team) {
   const stateColor = drawnColor(issue.state.color);
   const status = warming(panel, div()
     .size(STATUS_BUTTON_PX)
@@ -347,16 +372,22 @@ function row(panel, issue, group, { theme, identifierWidth, estimateWidth, lit }
     },
     entered: (context) => panel.loadStatusHistory(issue, context),
   });
-  const urgent = issue.priority === 1 && !isFinished(issue),
-    plain = priorityColor(theme, issue.priority, isFinished(issue));
-  const urgency = warming(panel, div()
-    .size(14)
-    .flex_none()
-    .flex()
-    .items_center()
-    .justify_center(),
-  `priority-${issue.id}`, plain, urgent ? plain : theme.foreground,
-  { still, tooltip: propertyTooltip(Property.PRIORITY) });
+  return panel.control(status, () => panel.openers.pick(issue, Property.STATUS))
+    .child(svg(icon(statusIcon(issue.state, team?.states)))
+      .size(14));
+}
+
+// The row's chips at its right: its merge requests, its cycle and its estimate, each when it has one
+/**
+ * @param {Panel} panel
+ * @param {Issue} issue
+ * @param {Theme} theme
+ * @param {boolean} still
+ * @param {Team | undefined} team
+ * @param {number} estimateWidth
+ */
+function chips(panel, issue, theme, still, team, estimateWidth) {
+  const estimate = estimateLabel(team, issue.estimate), { cycle } = issue, linked = merges(issue);
   const size = warming(panel, h_flex()
     .h(20)
     .pr(4)
@@ -367,18 +398,60 @@ function row(panel, issue, group, { theme, identifierWidth, estimateWidth, lit }
     .text_size(Text.CAPTION),
   `estimate-${issue.id}`, theme.muted, theme.foreground,
   { still, tooltip: propertyTooltip(Property.ESTIMATE) });
-  const { cycle } = issue;
   const term = cycle && chip(panel, theme, `cycle-${issue.id}`, {
     still,
     tooltip: { label: "", caps: [], body: (theme) => cycleCard(panel, issue, cycle, theme) },
     entered: (context) => { if (Date.parse(cycle.startsAt) > Date.now()) panel.loadPlannedPoints(cycle, context); },
   });
-  const linked = merges(issue);
   const requests = linked.length > 0 && chip(panel, theme, `merges-${issue.id}`, {
     still,
     tooltip: { label: "", caps: [], body: (theme) => mergeCard(panel, issue, theme) },
     entered: (context) => panel.loadMergeDetails(issue, context),
   });
+  return h_flex()
+    .flex_none()
+    .gap(Space.XS)
+    .items_center()
+    .children(requests ? [panel.control(requests, () => { for (const merge of linked) openLink(merge.url); })
+      .on_mouse_down("right", (_event, context) => context.stop_propagation())
+      .child(mergeMark(tinted(linked), ROW_MARK_PX))
+      .child(chipLabel(linked))] : [])
+    .children(term && cycle ? [panel.control(term, () => openCycle(issue, cycle))
+      .on_mouse_down("right", (event, context) => {
+        context.stop_propagation();
+        panel.handle.focus();
+        panel.openers.pick(issue, Property.CYCLE, event.bounds);
+      })
+      .child(cycleMark(tense(cycle, team?.cycles ?? [], Date.now()), ROW_MARK_PX))
+      .child(String(cycle.number))] : [])
+    .children(estimate === null ? [] : [panel.control(size, () => panel.openers.pick(issue, Property.ESTIMATE))
+      .child(div()
+        .w(ROW_MARK_PX)
+        .flex_none()
+        .flex()
+        .justify_center()
+        .child(svg(icon("estimate"))
+          .size(ROW_MARK_PX)))
+      .child(div()
+        .w(estimateWidth)
+        .flex_none()
+        .text_center()
+        .child(estimate))]);
+}
+
+/**
+ * @param {Panel} panel
+ * @param {Issue} issue
+ * @param {Group} group
+ * @param {Look} look
+ * @param {{ above: boolean, below: boolean }} joined
+ */
+function row(panel, issue, group, { theme, identifierWidth, estimateWidth, lit }, joined) {
+  const { selection, drag } = panel, team = panel.store.teams.get(issue.team.id), ticked = selection.has(issue.id);
+  // While a popup is open on an issue, that row alone is lit: the others do not answer the pointer
+  const still = lit !== null;
+  const { pressed } = drag;
+  const carried = drag.carrying && pressed !== null && (pressed === issue.id || (ticked && selection.has(pressed)));
   return h_flex()
     .id(`issue-${issue.id}`)
     .h(Height.ROW)
@@ -387,8 +460,8 @@ function row(panel, issue, group, { theme, identifierWidth, estimateWidth, lit }
     .gap(Space.M)
     .items_center()
     .cursor_pointer()
-    .rounded_t(joined.above ? 0 : 7)
-    .rounded_b(joined.below ? 0 : 7)
+    .rounded_t(joined.above ? 0 : Radius.CONTROL)
+    .rounded_b(joined.below ? 0 : Radius.CONTROL)
     .when(ticked, (element) => element.bg(withAlpha(theme.accent, TICKED_ALPHA)))
     .when(lit === issue.id && !ticked, (element) => element.bg(theme.hover))
     // The arrow keys move the light too (`litId`), and only one row is lit, so the row has no hover style
@@ -406,16 +479,8 @@ function row(panel, issue, group, { theme, identifierWidth, estimateWidth, lit }
       context.stop_propagation();
       panel.openers.openMenu(issue, event.position, event.bounds);
     })
-    // 2 px more than the row's gap puts the box and the priority mark 24 px apart, center to center: WCAG 2.2 accepts
-    // a target smaller than 24 px when no other target is that close
-    .child(panel.control(box, (context, event) => panel.tick(issue, event.modifiers.shift, context))
-      .mr(Space.XXS)
-      .when(ticked, (element) => element.child(svg(shipped("check"))
-        .size(10)
-        .text_color(theme.accent_foreground))))
-    .child(panel.control(urgency, () => panel.openers.pick(issue, Property.PRIORITY))
-      .child(svg(icon(priorityEntry(issue.priority).icon))
-        .size(14)))
+    .child(tickBox(panel, issue, theme, still))
+    .child(priorityControl(panel, issue, theme, still))
     .child(h_flex()
       .flex_none()
       .gap(Space.XXS)
@@ -426,43 +491,13 @@ function row(panel, issue, group, { theme, identifierWidth, estimateWidth, lit }
         .text_size(Text.CAPTION)
         .text_color(theme.dim)
         .child(issue.identifier))
-      .child(panel.control(status, () => panel.openers.pick(issue, Property.STATUS))
-        .child(svg(icon(statusIcon(issue.state, team?.states)))
-          .size(14))))
+      .child(statusControl(panel, issue, theme, still, team)))
     .child(div()
       .flex_1()
       .min_w(0)
       .truncate()
       .child(issue.title))
-    .child(h_flex()
-      .flex_none()
-      .gap(Space.XS)
-      .items_center()
-      .children(requests ? [panel.control(requests, () => { for (const merge of linked) openLink(merge.url); })
-        .on_mouse_down("right", (_event, context) => context.stop_propagation())
-        .child(mergeMark(tinted(linked), ROW_MARK_PX))
-        .child(chipLabel(linked))] : [])
-      .children(term && cycle ? [panel.control(term, () => openCycle(issue, cycle))
-        .on_mouse_down("right", (event, context) => {
-          context.stop_propagation();
-          panel.handle.focus();
-          panel.openers.pick(issue, Property.CYCLE, event.bounds);
-        })
-        .child(cycleMark(tense(cycle, team?.cycles ?? [], Date.now()), ROW_MARK_PX))
-        .child(String(cycle.number))] : [])
-      .children(estimate === null ? [] : [panel.control(size, () => panel.openers.pick(issue, Property.ESTIMATE))
-        .child(div()
-          .w(ROW_MARK_PX)
-          .flex_none()
-          .flex()
-          .justify_center()
-          .child(svg(icon("estimate"))
-            .size(ROW_MARK_PX)))
-        .child(div()
-          .w(estimateWidth)
-          .flex_none()
-          .text_center()
-          .child(estimate))]));
+    .child(chips(panel, issue, theme, still, team, estimateWidth));
 }
 
 // It sits beside the pointer, not under it: the group beneath must still get the release

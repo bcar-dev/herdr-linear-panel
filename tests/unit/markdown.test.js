@@ -3,9 +3,8 @@ import { describe, it } from "node:test";
 import { markdownBlocks } from "../../mods/linear-panel/lib/markdown.js";
 
 // The blocks without their places, which have tests of their own
-const plain = (/** @type {string} */ source) => markdownBlocks(source)
-  .map((block) => "heading" in block
-    ? { heading: { level: block.heading.level, text: block.heading.text } } : { markdown: block.markdown });
+const plain = (/** @type {string} */ source) => markdownBlocks(source).map((block) => "heading" in block
+  ? { heading: { level: block.heading.level, text: block.heading.text } } : { markdown: block.markdown });
 
 describe("markdownBlocks", () => {
   it("finds a heading of each level, with the text around them", () => {

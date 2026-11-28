@@ -72,7 +72,8 @@ export class LabelPicker {
   rest(group, bounds, context) {
     const { issue, labels, frequent, frame, overlay } = this.props;
     const opens = group ? (/** @type {Bounds | undefined} */ beside) =>
-      openLabels(issue, labels, frequent, { beside, frame, gap: 0 }, { group, parent: overlay }) : null;
+      openLabels(issue, labels, frequent, beside ? { beside, frame, gap: 0 } : { frame }, { group, parent: overlay })
+      : null;
     this.pages.rest(group, bounds, opens, context);
   }
 
@@ -139,9 +140,8 @@ export class LabelPicker {
         .min_w(0)
         .truncate()
         .child(label.name));
-    if (!child) return row.on_click(() => this.toggle(label))
-      .on_mouse_move((_event, context) =>
-        this.rest(null, NO_BOUNDS, context));
+    if (!child) return row.on_click(() => this.toggle(label)).on_mouse_move((_event, context) =>
+      this.rest(null, NO_BOUNDS, context));
     return row.on_mouse_move((event, context) => this.rest(label.id, /** @type {Bounds} */ (event.bounds), context))
       .child(div()
         .flex_1()
@@ -163,8 +163,7 @@ export class LabelPicker {
     if (group) {
       const found = this.query.trim() ? matching(this.scope(), this.query) : this.scope();
       const rows = found.map((label) => this.row(theme, label, labels, false));
-      if (!searchable) return frame(theme, "label-group", this.handle)
-        .child(list.children(rows));
+      if (!searchable) return frame(theme, "label-group", this.handle).child(list.children(rows));
       return frame(theme, "label-group", this.handle)
         .child(searchRow(theme, this.input))
         .child(rule(theme))

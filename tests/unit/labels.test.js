@@ -28,9 +28,8 @@ describe("labels", () => {
 
   it("lists the frequent labels, then the team's and the workspace's, groups included, grouped labels left out",
     () => {
-      assert.deepEqual(blocks(ALL, ["a"])
-        .map(({ title, labels }) => [title, labels.map(({ id }) => id)]),
-      [["Frequently used", ["a"]], ["Team labels", ["g", "b"]], ["Workspace labels", ["a"]]]);
+      assert.deepEqual(blocks(ALL, ["a"]).map(({ title, labels }) => [title, labels.map(({ id }) => id)]),
+        [["Frequently used", ["a"]], ["Team labels", ["g", "b"]], ["Workspace labels", ["a"]]]);
     });
 });
 
@@ -45,8 +44,7 @@ describe("wornRows", () => {
   });
 
   it("lists a group once, and leaves out a label it does not know", () => {
-    assert.deepEqual(wornRows(all, ["late", "bg", "missing"])
-      .map(({ label }) => label.id), ["g"]);
+    assert.deepEqual(wornRows(all, ["late", "bg", "missing"]).map(({ label }) => label.id), ["g"]);
   });
 });
 
@@ -58,8 +56,7 @@ describe("the order of the labels", () => {
     sub("Sub estimation"), sub("Background task"), sub("client urgence")];
 
   it("lists the groups first, then the other labels, each alphabetically whatever the case", () => {
-    const [team] = blocks(mixed, [])
-      .map(({ labels }) => labels.map(({ name }) => name));
+    const [team] = blocks(mixed, []).map(({ labels }) => labels.map(({ name }) => name));
     assert.deepEqual(team, ["Flow Alerts", "Repo", "Ticket type", "Data", "EPIC", "incident", "Legal"]);
   });
 
