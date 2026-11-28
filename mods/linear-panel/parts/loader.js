@@ -1,9 +1,12 @@
 // When the panel loads its issues, and when its spinner shows. One load runs at a time: a load asked meanwhile runs
 // once that one ends. The spinner stays for at least MIN_SPIN_MS, and while a load or a change is under way. The
 // panel says what a load does; this file draws nothing
-import { NoKey } from "../api.js";
+import { NoKey, RateLimited } from "../api.js";
 import { MIN_SPIN_MS } from "../config.js";
 import { message } from "../lib/text.js";
+
+const MINUTE_MS = 60_000;
+const RATE_LIMIT_PAUSE_MS = 10 * MINUTE_MS;
 
 export class Loader {
   queued = false;
@@ -15,6 +18,8 @@ export class Loader {
   spinning = false;
   spunAt = 0;
   changesUnderWay = 0;
+  // Until then the timer's reloads are skipped: the tracker said the panel asked too much
+  pausedUntil = 0;
 
   /** @param {(context: Context) => Promise<unknown>} load */
   constructor(load) {
@@ -84,6 +89,10 @@ export class Loader {
   #end(failure, context) {
     this.needsKey = failure instanceof NoKey;
     this.loadError = failure === undefined || this.needsKey ? null : message(failure);
+    if (failure instanceof RateLimited) {
+      this.pausedUntil = Date.now() + RATE_LIMIT_PAUSE_MS;
+      this.loadError += ` The panel reloads on its own again in ${RATE_LIMIT_PAUSE_MS / MINUTE_MS} minutes.`;
+    }
     this.loading = false;
     if (this.queued) { this.queued = false; this.reloadQuietly(context); }
     else if (this.spinning) this.unspin(context);

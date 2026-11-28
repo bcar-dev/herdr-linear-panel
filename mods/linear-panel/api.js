@@ -2,7 +2,7 @@
 import { URL } from "url";
 import { CommentChange } from "./enums.js";
 import { cleanAnswer } from "./lib/sanitize.js";
-import { compareText } from "./lib/text.js";
+import { compareText, fingerprint, message } from "./lib/text.js";
 import { API, NAME, apiKey } from "./tracker.js";
 
 const ANSWER_TIMEOUT_MS = 30_000;
@@ -18,6 +18,7 @@ const MEMBERS_PER_GROUP = 100;
 const MERGES_PER_PAGE = 50;
 const PLANNED_PER_PAGE = 250;
 const PROJECTS_PER_PAGE = 50;
+const RATE_LIMITED = "RATELIMITED";
 const STATES_PER_TEAM = 50;
 const TEAMS_PER_PAGE = 10;
 const UNAUTHORIZED = 401;
@@ -31,7 +32,7 @@ const ISSUE = `fragment I on Issue {
   team { id key name color icon }
   assignee { id name displayName initials avatarBackgroundColor }
   project { id name }
-  labels(first: ${LABELS_PER_ISSUE}) { nodes { id name color parent { id } } }
+  labels(first: ${LABELS_PER_ISSUE}) { nodes { id name color parent { id } } pageInfo { hasNextPage } }
   attachments(first: ${ATTACHMENTS_PER_ISSUE}, filter: { sourceType: { in: ["github", "gitlab"] } }) {
     nodes { sourceType metadata }
   }
@@ -77,6 +78,9 @@ const DESCRIPTION = "query($id: String!) { issue(id: $id) { description } }";
 const HISTORY = "query($id: String!, $after: String) { issue(id: $id) { "
   + `stateHistory(first: ${HISTORY_PER_PAGE}, after: $after) { `
   + "nodes { startedAt endedAt state { id name type color position } } pageInfo { hasNextPage endCursor } } } }";
+// All the labels of one issue, for the few that wear more than the issues query reads
+const ISSUE_LABELS = `query($id: String!, $after: String) { issue(id: $id) { labels(first: ${LABELS_PER_PAGE}, `
+  + "after: $after) { nodes { id name color parent { id } } pageInfo { hasNextPage endCursor } } } }";
 const LABELS = `query($team: ID!, $after: String) { issueLabels(first: ${LABELS_PER_PAGE}, after: $after, `
   + "filter: { or: [{ team: { id: { eq: $team } } }, { team: { null: true } }] }) { "
   + "nodes { id name color isGroup parent { id } team { id } } pageInfo { hasNextPage endCursor } } }";
@@ -101,6 +105,10 @@ const PROJECTS = `query($ids: [ID!], $after: String) { projects(first: ${PROJECT
   + "filter: { id: { in: $ids } }) { nodes { id "
   + `members(first: ${MEMBERS_PER_GROUP}) { nodes { id name displayName initials avatarBackgroundColor } } } `
   + "pageInfo { hasNextPage endCursor } } }";
+// Changes with the queries whose answers the store keeps between runs (parts/store.js): an answer of an older shape is
+// then never read back
+export const KEPT_SHAPE = fingerprint(TEAMS + PROJECTS + LABELS);
+
 const UPDATE = "mutation($ids: [UUID!]!, $input: IssueUpdateInput!) "
   + "{ issueBatchUpdate(ids: $ids, input: $input) { success } }";
 
@@ -142,6 +150,8 @@ export function checkedEndpoint(address) {
 export class NoKey extends Error {
   constructor() { super("No API key"); }
 }
+
+export class RateLimited extends Error {}
 
 /**
  * Follows a connection's cursor to its last page; `first` is the answer to the first request.
@@ -202,6 +212,7 @@ async function request(query, variables) {
     // Not JSON: the status below is all there is to say
   }
   const [refusal] = body?.errors ?? [];
+  if (refusal?.extensions?.code === RATE_LIMITED) throw new RateLimited(refusal.message);
   if (refusal) throw new Error(refusal.message);
   if (!body?.data) throw new Error(`${NAME} answered ${response.status} with no data`);
   return cleanAnswer(body.data);
@@ -232,6 +243,9 @@ export async function page(id) {
   return { description: first.issue.description ?? "",
     comments: nodes.sort((earlier, later) => compareText(earlier.createdAt, later.createdAt)) };
 }
+
+/** @param {string} id */
+export const issueLabels = async (id) => (await allNodes(ISSUE_LABELS, { id }, (data) => data.issue.labels)).nodes;
 
 /** @param {string} team */
 export const labels = async (team) => (await allNodes(LABELS, { team }, (data) => data.issueLabels)).nodes;
@@ -302,7 +316,13 @@ export async function mergeDetails(numbers, repos) {
  */
 export async function update(ids, input) {
   for (let from = 0; from < ids.length; from += UPDATE_IDS_MAX) {
-    const data = await request(UPDATE, { ids: ids.slice(from, from + UPDATE_IDS_MAX), input });
-    if (!data.issueBatchUpdate.success) throw new Error(`${NAME} refused the update`);
+    try {
+      const data = await request(UPDATE, { ids: ids.slice(from, from + UPDATE_IDS_MAX), input });
+      if (!data.issueBatchUpdate.success) throw new Error(`${NAME} refused the update`);
+    } catch (error) {
+      // The issues of the earlier requests did change: say so, or the failure reads as if none had
+      if (!from) throw error;
+      throw new Error(`${from} of ${ids.length} issues changed, then: ${message(error)}`, { cause: error });
+    }
   }
 }

@@ -119,6 +119,7 @@ export function tracker({ issues = sampleIssues(), teams = [BACK, WEB], myTeams 
     "comment-resolve": () => ({ commentResolve: { success: true } }),
     "comment-unresolve": () => ({ commentUnresolve: { success: true } }),
     history: () => ({ issue: { stateHistory: { nodes: server.history } } }),
+    "issue-labels": ({ id }) => ({ issue: { labels: { nodes: server.allLabels?.[id] ?? [] } } }),
     merges: () => ({ pullRequests: { nodes: server.details } }),
     planned: ({ id }) => ({ cycle: { issues: { nodes: server.issues.filter((issue) => issue.cycle?.id === id)
       .map(({ estimate, team }) => ({ estimate, team })) } } }),
@@ -140,7 +141,8 @@ export function tracker({ issues = sampleIssues(), teams = [BACK, WEB], myTeams 
     : query.includes("pullRequests") ? "merges" : query.includes("issueBatchUpdate") ? "update"
     : query.includes("cycle(id") ? "planned"
     : query.includes("viewer") ? "issues" : query.includes("teams(")
-      ? "teams" : query.includes("stateHistory") ? "history" : "description";
+      ? "teams" : query.includes("stateHistory") ? "history" : query.includes("{ labels(") ? "issue-labels"
+      : "description";
   // The key as each system's shell answers it: cmd echoes the variable's name back when it is not set
   server.exec = (command) =>
     command === "sh" ? { stdout: server.key } : command === "cmd"
