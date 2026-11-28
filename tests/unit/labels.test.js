@@ -4,7 +4,7 @@ import { blocks, childrenOf, frequent, groupOf, matching,
   wornRows } from "../../mods/linear-panel/lib/labels.js";
 
 const label = (id, name, more = {}) => ({ id, name, color: "#fff", isGroup: false, parent: null, team: null, ...more });
-const ALL = [label("a", "OKR Tech"), label("g", "Ticket type", { isGroup: true, team: { id: "t" } }),
+const ALL = [label("a", "OKR"), label("g", "Ticket type", { isGroup: true, team: { id: "t" } }),
   label("s", "Spec", { parent: { id: "g" }, team: { id: "t" } }), label("b", "Repo", { team: { id: "t" } })];
 const worn = (...ids) => ({ labels: { nodes: ids.map((id) => ({ id })) } });
 

@@ -10,7 +10,7 @@ export const COMMENTS = [
     url: "u2", resolvedAt: null, user: null },
 ];
 export const LABELS = [
-  { id: "l-okr", name: "OKR Tech", color: "#f2c94c", isGroup: false, parent: null, team: null },
+  { id: "l-okr", name: "OKR", color: "#f2c94c", isGroup: false, parent: null, team: null },
   { id: "l-type", name: "Ticket type", color: "#f2c94c", isGroup: true, parent: null, team: { id: "team-back" } },
   { id: "l-spec", name: "Spec", color: "#f2c94c", isGroup: false, parent: { id: "l-type" }, team: { id: "team-back" } },
   { id: "l-disc", name: "Discovery", color: "#f4c7c3", isGroup: false, parent: { id: "l-type" },
@@ -39,7 +39,7 @@ export function clickOn(panel, id) {
   click(root, find(root, id), panel.context);
 }
 
-export const OKR = { id: "l-okr", name: "OKR Tech", color: "#f2c94c", parent: null };
+export const OKR = { id: "l-okr", name: "OKR", color: "#f2c94c", parent: null };
 export const SPEC = { id: "l-spec", name: "Spec", color: "#f2c94c", parent: { id: "l-type" } };
 // The page of an issue that wears these labels, slid in
 export const wearing = (...labels) => openPage([issue("BACK-1", "Fix login", BACK, "In Progress",
