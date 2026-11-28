@@ -414,8 +414,9 @@ required, not authenticated".
   (`CommentChange`, `Completed`, `CopyWhat`, `KeyAction`, `Mark`, `Ordering`, `Platform`, `Property`, `Page`,
   `RequestKind`, `Side`, `SourceType`, `StateType`, `ViewKey`). `config.js`: icon and logo paths, `VIEWS`,
   `COMPLETED`, `ORDERINGS`, `PRIORITIES`, the copy entries, sizes and timings (`MIN_SPIN_MS = 600`,
-  `RELOAD_EVERY_MS = 60_000`, `TOAST_MS = 1500`, `MENU_ROW_HEIGHT_PX = 31`, `PICK_MAX_ROWS = 16`, `PROPERTY_COLUMNS =
-  3`). `ui.js`: key boxes, priority and status marks, cycle and merge request icons, initials, team marks, label marks.
+  `RELOAD_EVERY_MS = 60_000`, `TOAST_MS = 1500`, `MENU_RULE_HEIGHT_PX = 9`, `PICK_MAX_ROWS = 16`,
+  `PROPERTY_COLUMNS = 3`). `style.js`: the scale, such as `Height.MENU_ROW = 31` and `ICON_PX = 14`. `ui.js`: key
+  boxes, priority and status marks, cycle and merge request icons, initials, team marks, label marks.
 - `lib/`, the rules, with no call to Herdr, tested by node: `sanitize.js` (`cleanText`, `cleanAnswer`), `color.js`,
   `listing.js` (filters, grouping, order, totals), `teams.js` (workflow order, estimate scales, what teams share,
   `STATUS_ICONS`, `moves` for drops), `cycles.js` (where a cycle stands, offered cycles, weekdays left, `PIE_ICONS`),
@@ -653,8 +654,9 @@ pushes to `main` and pull requests, actions pinned to commit SHAs.
   per issue. Kept data shows Linear's changes one run later. Start works for spaces on this computer only; the new
   worktree's submodules are empty.
 - **Style the tests hold:** every line of `.js`, `.ts`, `.json` and `.md` within 120 characters, this recipe's too
-  (table rows excepted); one call per line in a chain of three or more; numbers named with their unit (`_MS`, `_PX`); a
-  closed set of strings only in `enums.js`; icons named in tables, never chosen in drawing code; semicolons and double
+  (table rows excepted); one call per line in a chain of three or more; text sizes, gaps and corners from the scale in
+  `style.js`, never a bare number; every constant this recipe names, with its value; a closed set of strings only in
+  `enums.js`; icons named in tables, never chosen in drawing code; semicolons and double
   quotes.
 - **The key needs write access** for Start and every change.
 - **Not exercised by a real pointer or keyboard:** the checkbox's hover and `X`, the issue menu's hover pages, the key
