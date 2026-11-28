@@ -1,4 +1,5 @@
-// Every line of the project stays within 120 characters, as .editorconfig says. This test holds the rule
+// The repository's style rules: lines within 120 characters (as .editorconfig says), sizes from the scale in style.js,
+// and only the negative margins known to be safe
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";

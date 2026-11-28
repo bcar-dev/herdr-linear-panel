@@ -30,7 +30,7 @@ describe("issue menu", () => {
     const root = menu.draw();
     send(root, find(root, `entry-${id}`), "on_mouse_move", { bounds }, menu.context);
   };
-  // The entries lit, by id: those whose page shows beside the menu
+  // The ids of the lit entries
   const lit = (menu) =>
     [...walk(menu.draw())].filter((node) => node.$.style.bg === "theme.selected")
       .map((node) => node.$.id);

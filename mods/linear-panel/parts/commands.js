@@ -186,9 +186,7 @@ export class Commands {
     return this.targets.every((issue) => !issue[field]) ? "Set" : "Change";
   }
 
-  // The rows of the page showing: { label, icon, key, caps, mark, run }. `key` is the shortcut obeyed, as lib/keys.js
-  // spells it, and `caps` how it shows when that is not the key in capitals. `mark` says whether all ("all") or part
-  // ("some") of the issues already have that value
+  // The rows of the page showing
   /**
    * @param {Theme} theme
    * @returns {Choice[]}

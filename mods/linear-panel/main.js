@@ -4,7 +4,8 @@
 //   none                       the panel
 //   { part: "button" }         the panel's button, for the top bar
 //   { part: <a popup>, ... }   one of the popups, opened by popups.js with the props its part needs
-// This file only picks the part. Each part is a class with render(theme, context), built from (props, context)
+// This file picks the part, and keeps a popup's bookkeeping as it opens and closes. Each part is a class with
+// render(theme, context), built from (props, context)
 import { View } from "gpui-kit";
 import { props, theme } from "herdr";
 import { closed, giveBack, opened, unlight } from "./channel.js";

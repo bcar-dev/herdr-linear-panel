@@ -92,8 +92,8 @@ export async function start(issue, states, agent, parts) {
   }
   const state = startState(issue, states);
   if (state) await api.update([issue.id], { stateId: state.id });
+  const task = firstMessage({ ...issue, description }, NAME, parts);
   // Named after the issue, else it takes its checkout's folder, the whole branch. It still nests under its repo, which
   // the folder's git tells, not the name
-  const task = firstMessage({ ...issue, description }, NAME, parts);
   run("space.new", { name: issue.identifier, folder: path, tab: issue.identifier, argv: agent.run, task });
 }

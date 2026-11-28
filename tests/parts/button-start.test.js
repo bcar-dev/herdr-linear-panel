@@ -137,7 +137,7 @@ describe("start", () => {
         { ids: ["back-2"], input: { stateId: "back-doing" } });
       assert.deepEqual(host.commands, [{
         name: "space.new",
-        // The agent the person starts most, and no base: the panel's settings give none
+        // The agent the person starts most, and no prompt before the issue: the panel's settings give none
         args: {
         // Named after the issue, not after its checkout's long folder
           name: "BACK-2", folder: "/home/me/wt/repo/me-back-2", tab: "BACK-2", argv: ["claude"],

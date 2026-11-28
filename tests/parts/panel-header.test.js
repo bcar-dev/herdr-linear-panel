@@ -524,7 +524,7 @@ describe("a picker that does not fit below its control", () => {
     const roomy = await open(100);
     assert.equal(roomy.props.visible, 6);
     assert.equal(roomy.at.y, 100 + 20 + 6);
-    // Close to the bottom (the panel ends at 740): the same popup over the control
+    // Close to the bottom (the panel ends at 740): the same popup above the control
     const low = await open(640);
     assert.equal(low.props.visible, 6);
     assert.equal(low.at.y + low.height, 640 - 6);
