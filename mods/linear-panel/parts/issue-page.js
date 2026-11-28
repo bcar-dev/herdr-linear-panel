@@ -30,6 +30,10 @@ const COMMENT_AVATAR_PX = 22;
 const COMMENT_MENU_BUTTON_PX = 26;
 const COMMENT_MENU_GLYPH_PX = 15;
 const COMPOSER_AVATAR_PX = 20;
+// The line is set, not left to Herdr, so that three of them make the box's least height exactly
+const COMPOSER_LINE_PX = 21;
+const COMPOSER_MIN_LINES = 3;
+const COMPOSER_PADDING_Y_PX = 6;
 const DIFF_TITLE_MAX_CHARS = 48;
 const DIFFS_SHOWN = 3;
 const EDGE_RAISED_MIX = 0.7;
@@ -383,7 +387,7 @@ export class IssuePage {
    * @param {NativeElement} element
    */
   box(theme, element) {
-    return element.rounded_full()
+    return element.rounded(Radius.CONTROL)
       .border_1()
       .border_color(this.edge(theme))
       .bg(this.surface(theme))
@@ -406,15 +410,17 @@ export class IssuePage {
     return h_flex()
       .flex_none()
       .px(12)
-      .py(6)
+      .py(COMPOSER_PADDING_Y_PX)
+      .min_h(COMPOSER_MIN_LINES * COMPOSER_LINE_PX + 2 * COMPOSER_PADDING_Y_PX)
       .gap(Space.M)
-      .items_center()
+      .items_end()
       .on_mouse_down("left", pressFocuses(state))
       .children(mine ? [faceOf(this.panel.store.viewer, COMPOSER_AVATAR_PX)] : [])
       .child(Textarea.new(state)
         .flex_1()
         .min_w(0)
         .text_size(Text.BODY)
+        .line_height(`${COMPOSER_LINE_PX}px`)
         .text_color(theme.foreground))
       .child(this.panel.iconButton(theme, { id: `${id}-send`, name: "send", label: "Send",
         glyph: PAGE_BUTTON_GLYPH_PX, size: ICON_BUTTON_PX, ring: false,

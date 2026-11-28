@@ -68,12 +68,13 @@ button or Escape. From the top:
     "Add label", with a tag icon.
   - A rule, then the description as Markdown, headings bold at 22, 19, 17, 15, 14 and 13 px for levels 1 to 6. Nothing
     is drawn when there is no description.
-  - The comments. Each thread is a box (radius 12, fill a little lighter than the page, a border a little lighter than
+  - The comments. Each thread is a box (radius 7, fill a little lighter than the page, a border a little lighter than
     the fill, a soft shadow): the first comment, each reply under a rule, then a reply field with your initials first.
     A comment shows its author's initials on their color at 22 px, their name (a bot's name, else "Someone"), its age
     ("5min ago"), "Resolved" on a resolved thread's first comment, and at the right a round 26 px options button (three
     dots). Its text is Markdown, and selectable.
-  - A last box with the field to comment, growing from 1 to 8 lines, and a send arrow.
+  - A last box with the field to comment and a send arrow. The comment and reply boxes are at least three 21 px lines
+    tall, the placeholder and the arrow on the bottom line; the field grows from 1 to 8 lines.
 
 **Priority marks**, 14 px: urgent is a rounded square with "!", orange `#f2793a` on an open issue and gray on a finished
 one; high, medium and low are three bars with 3, 2 and 1 lit; none is three dashes.
