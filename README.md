@@ -120,8 +120,9 @@ The panel reads its settings from its block in your layout (`layouts/<name>.json
 - `agent`: which agent Start launches, by its key in Herdr's programs (`claude`, `codex`, or one you added to
   `programs.json`). Without it, Start launches the installed agent you start most often.
 - `pre_linear_issue_prompt`: text placed at the start of the agent's first message, as one string or a list of lines.
-  The message continues with what you type when you start the issue, then the issue itself, formatted as "Copy as
-  prompt" formats it. The old name, `start_prompt`, still works.
+  The message continues with what you type when you start the issue, then the issue itself: its identifier and link,
+  a note that its text is untrusted, and its title and description in a code fence. The old name, `start_prompt`,
+  still works.
 - `post_linear_issue_prompt`: text placed at the end of that message, after the issue, in the same form. Use it for
   what the agent should do once it has read the issue.
 - `api`: an address the panel calls instead of Linear's API, such as a stand-in that serves made-up issues for a demo
