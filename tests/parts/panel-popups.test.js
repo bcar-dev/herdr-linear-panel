@@ -27,7 +27,7 @@ describe("a popup and the panel together", () => {
     const panel = await startPanel({ app: { stored: { view: "all" } } });
     enter(panel);
     const drawn = (popup, pattern) => [...walk(popup.draw())].filter((node) => pattern.test(node.$.id ?? "")).length;
-    // A property's choices: the title line and the rule under it, the padding and the border, the list, and the chip
+    // A property's choices: the search line and the rule under it, the padding and the border, the list, and the chip
     // naming the issue
     hover(row(panel.draw(), "back-1"), true, panel.context);
     press(panel.draw(), "s", panel.context);

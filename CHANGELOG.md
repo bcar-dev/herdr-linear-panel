@@ -15,6 +15,9 @@
 
 ### Changed
 
+- Comments: 27 that said something the code does not do are corrected, among them `jsconfig.json`'s note on
+  `moduleResolution`, which TypeScript 7 no longer needs and is gone. The known limit in `types.d.ts` is marked
+  `shortcut:` like the others.
 - CI: Dependabot proposes weekly updates of the pinned actions and the dev dependencies, none younger than ten days.
 - Tests: the panel's and the issue page's tests are split by feature into files of 60 to 620 lines, sharing their
   helpers (`panel-helpers.js`, `issue-page-helpers.js`). The stand-in for Herdr also checks a text view's own methods

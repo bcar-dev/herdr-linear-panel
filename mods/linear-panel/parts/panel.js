@@ -304,15 +304,13 @@ export class Panel {
       context);
   }
 
-  // Answers whether it asked: the labels are not there for a picker until the answer comes
+  // A picker opened before the answer comes finds no labels to offer
   /**
    * @param {string} team
    * @param {Context} context
    */
   loadLabels(team, context) {
-    const pending = this.store.loadLabels(team);
-    this.requests.settle(pending, "the labels", context);
-    return pending !== undefined;
+    this.requests.settle(this.store.loadLabels(team), "the labels", context);
   }
 
   /**
@@ -336,9 +334,9 @@ export class Panel {
     context.notify();
   }
 
-  // Makes an element of a row or a heading a control of its own: a press on it gives the panel the keyboard, is not
-  // the start of a drag, and ends one left hanging by a release outside the panel. `action(context, event)` runs on a
-  // click
+  // Makes an element a control of its own: a press on it gives the panel the keyboard, notes where it was pressed
+  // (`pressedBounds`, where the popups it opens go), is not the start of a drag, and ends one left hanging by a release
+  // outside the panel. `action(context, event)` runs on a click
   /**
    * @param {NativeElement} element
    * @param {(context: Context, event: ClickEvent) => void} action

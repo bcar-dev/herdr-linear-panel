@@ -39,7 +39,7 @@ export class Store {
   // Unsent comment text, kept between runs, by the key of the field it was typed in (parts/comments.js)
   /** @type {Map<string, string>} */
   drafts = new Map(recall("drafts", []));
-  /** @type {Asked} the teams, projects and labels of teams asked since this run began */
+  /** @type {Asked} the teams, projects and labels asked since the run began or the last reload the person asked for */
   asked = new Asked();
   // An issue's stays in each status, once its status mark was pointed at
   /** @type {Lookups<StatusSpan[]>} */

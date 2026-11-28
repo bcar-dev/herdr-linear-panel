@@ -6,8 +6,6 @@
     "",
     "`target` and `module`: the files are ES2022 modules, and Herdr loads them",
     "as they are.",
-    "`moduleResolution`: left out, an ES module project gets the legacy",
-    "resolution, which never looks in node_modules.",
     "`lib`: ES2022 without the browser's globals. This runtime is not a",
     "browser, and gpui-kit.d.ts declares the globals it does have (`console`,",
     "`fetch`, `localStorage`): the browser's declarations collide with them.",
@@ -25,7 +23,6 @@
   "compilerOptions": {
     "target": "ES2022",
     "module": "ES2022",
-    "moduleResolution": "bundler",
     "lib": ["ES2022"],
     "checkJs": true,
     "strict": true,

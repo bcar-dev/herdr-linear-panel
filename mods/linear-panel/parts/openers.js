@@ -221,7 +221,10 @@ export class Openers {
    */
   #labels(issue, where, context, anchor) {
     const { panel } = this, offered = panel.store.labels.get(issue.team.id);
-    if (!offered) return panel.loadLabels(issue.team.id, context);
+    if (!offered) {
+      panel.loadLabels(issue.team.id, context);
+      return;
+    }
     openLabels(issue, offered, frequent([...panel.store.index()
       .values()], offered), where, { anchor });
   }

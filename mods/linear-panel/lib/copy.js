@@ -56,7 +56,7 @@ function issueText(what, issue, { description, comments = [] } = {}, tracker) {
 }
 
 // `details` holds, issue by issue, the { description, comments } of the entries that need them. Several issues give one
-// line each (a title with its identifier) or one document each, with a rule between them
+// line each (Copy title adds the identifier) or one document each, with a rule between them
 /**
  * @param {CopyWhat} what
  * @param {Issue[]} issues

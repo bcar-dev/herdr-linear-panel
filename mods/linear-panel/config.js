@@ -1,4 +1,4 @@
-// Names, sizes and option lists that more than one file of the mod needs
+// The mod's names, sizes, timings and option lists, kept in one place
 import { Completed, CopyWhat, Ordering, ViewKey } from "./enums.js";
 import { copyCaps } from "./lib/keys.js";
 

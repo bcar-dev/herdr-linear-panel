@@ -66,7 +66,8 @@ const pressFocuses = (state) => (/** @type {MouseButtonEvent} */ _event, /** @ty
 export const addLabelsId = (issue) => (issue.labels.nodes.length ? "page-add-label" : "page-add");
 
 export class IssuePage {
-  // False while the page waits at the panel's right edge, true once it slid in
+  // Where the page is headed: false to the panel's right edge, true over the list. The slide takes it there, and
+  // `settled` tells it arrived
   shown = false;
   // True once the slide in has ended: the list behind is then not drawn, so nothing of it answers the pointer
   settled = false;

@@ -31,8 +31,9 @@ type Restyle = (element: NativeElement) => NativeElement;
 /** A node of the layout `layout()` of "herdr" answers, with the fields dock.js reads */
 type LayoutNode = { id?: string; children?: LayoutNode[]; hidden?: boolean; active?: string };
 
-// Herdr's types leave `x` and `y` out of an element's bounds: the checker rejects, and so drops, the clause
-// `ElementBounds extends import("gpui-kit").Point`. This block adds them back: remove it once gpui-kit.d.ts has them
+// shortcut: Herdr's types leave `x` and `y` out of an element's bounds (the checker rejects, and so drops, the clause
+// `ElementBounds extends import("gpui-kit").Point`), so this block adds them back; remove it once gpui-kit.d.ts has
+// them
 declare module "gpui-shell" {
   export interface ElementBounds { x: number; y: number }
 }
@@ -204,7 +205,7 @@ type Viewer = {
   all: IssueConnection;
 };
 
-/** A team as the API answers it: its states and its members each come in a page */
+/** A team as the API answers it: its states, members and cycles each come in a page */
 type TeamAnswer = Omit<Team, "states" | "members" | "cycles"> & {
   states: { nodes: WorkflowState[] };
   members: { nodes: Member[] };
@@ -213,12 +214,15 @@ type TeamAnswer = Omit<Team, "states" | "members" | "cycles"> & {
 
 type PageInfo = { hasNextPage: boolean; endCursor: string };
 
-/** A page of an API list; `pageInfo` is left out by the answers that are never followed */
+/** A page of an API list. Every query asks for `pageInfo`; the tests' stand-in leaves it out of one-page answers */
 type Connection<Node> = { nodes: Node[]; pageInfo?: PageInfo };
 
 type CommentMutation = "commentCreate" | "commentDelete" | "commentResolve" | "commentUnresolve" | "commentUpdate";
 
-/** The fields of a query's answer: each query makes its own, which is why the mutations' are optional */
+/**
+ * The fields of a query's answer: each query fills only its own, all typed as present. The comment mutations are
+ * optional too, because `changeComment` reads them by name (api.js)
+ */
 type ApiData = {
   viewer: Viewer;
   teams: Connection<TeamAnswer>;
@@ -295,8 +299,11 @@ type Choice = {
   label: string;
   note?: string;
   icon: NativeElement;
+  /** The shortcut obeyed, as lib/keys.js spells it */
   key?: string | null;
+  /** How the shortcut shows, when that is not the key in capitals */
   caps?: string[];
+  /** Whether all ("all") or part ("some") of the issues already have this value */
   mark?: Mark | null;
   /** The block of the list it belongs to: a rule is drawn between blocks */
   group?: number;
@@ -361,8 +368,9 @@ type DisplayProps = { part: "display"; display: Display };
 /** My teams: to pick the one a new issue goes in, or with `issue` the one that issue moves to */
 type TeamPickerProps = { part: "teams"; teams: MyTeam[]; issue?: Issue };
 /**
- * The label picker of an issue: every label its team can wear, the ids of the ones it wears, and the ones listed
- * first (those most used on my issues). With `group`, the page of that group's labels, opened beside the picker
+ * The label picker of an issue: every label its team can wear, and the ids listed first (those most used on my
+ * issues). With `group`, the page of that group's labels, opened beside the picker. `list` is the height of its list,
+ * in pixels of a style
  */
 type LabelsProps = {
   part: "labels"; issue: Issue; labels: AnyLabel[]; frequent: string[]; group?: string; parent?: string;
