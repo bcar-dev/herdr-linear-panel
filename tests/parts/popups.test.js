@@ -33,7 +33,7 @@ describe("issue menu", () => {
     const root = menu.draw();
     send(root, find(root, `entry-${id}`), "on_mouse_move", { bounds: MENU_ENTRY }, menu.context);
   };
-  const litIds = (menu) =>
+  const highlightedIds = (menu) =>
     [...walk(menu.draw())].filter((node) => node.$.style.bg === "theme.selected")
       .map((node) => node.$.id);
 
@@ -130,17 +130,17 @@ describe("issue menu", () => {
     menu.context.elapse();
     assert.deepEqual(host.closed, ["overlay-1", "overlay-2"]);
     // The light is on the entry under the pointer, which opens no page
-    assert.deepEqual(litIds(menu), ["entry-open"]);
+    assert.deepEqual(highlightedIds(menu), ["entry-open"]);
   });
 
   it("puts out the light of an entry that opens no page when the pointer leaves the menu", () => {
     const menu = open();
     rest(menu, "open");
     hover(menu.draw(), false, menu.context);
-    assert.deepEqual(litIds(menu), []);
+    assert.deepEqual(highlightedIds(menu), []);
     rest(menu, "status");
     hover(menu.draw(), false, menu.context);
-    assert.deepEqual(litIds(menu), ["entry-status"]);
+    assert.deepEqual(highlightedIds(menu), ["entry-status"]);
   });
 
   it("moves its one light to the entry under the pointer at once, before that entry's page opens", () => {
@@ -148,7 +148,7 @@ describe("issue menu", () => {
     rest(menu, "status");
     menu.context.elapse();
     rest(menu, "priority");
-    assert.deepEqual(litIds(menu), ["entry-priority"]);
+    assert.deepEqual(highlightedIds(menu), ["entry-priority"]);
     assert.equal(find(menu.draw(), "entry-priority").$.hover, null);
   });
 
@@ -391,7 +391,7 @@ describe("command window", () => {
     if (icons(row).includes("check")) return "all";
     return texts(row).includes("–") ? "some" : null;
   });
-  const litRows = (commands) => rows(commands).map((row) => row.$.style.bg === "theme.selected");
+  const highlightedRows = (commands) => rows(commands).map((row) => row.$.style.bg === "theme.selected");
   // Escape as the window gets it: through its own binding
   const escape = (commands) => {
     const root = commands.draw();
@@ -484,7 +484,7 @@ describe("command window", () => {
   it("moves along the rows with the arrows and runs the one it is on with Enter", () => {
     const commands = open({ page: "priority" });
     pressKey(commands, "up");
-    assert.deepEqual(litRows(commands), [false, false, false, false, true]);
+    assert.deepEqual(highlightedRows(commands), [false, false, false, false, true]);
     pressKey(commands, "down");
     pressKey(commands, "down");
     pressKey(commands, "enter");
@@ -493,15 +493,15 @@ describe("command window", () => {
 
   it("starts on no row as a popup, on the first row as the window, and the arrows take it from there", () => {
     const popup = open({ page: "priority", asPopup: true, hideIssueChip: true });
-    assert.deepEqual(litRows(popup), [false, false, false, false, false]);
+    assert.deepEqual(highlightedRows(popup), [false, false, false, false, false]);
     pressKey(popup, "enter");
     assert.deepEqual(asked(), {});
     pressKey(popup, "down");
-    assert.deepEqual(litRows(popup), [true, false, false, false, false]);
+    assert.deepEqual(highlightedRows(popup), [true, false, false, false, false]);
     const other = open({ page: "priority", asPopup: true, hideIssueChip: true });
     pressKey(other, "up");
-    assert.deepEqual(litRows(other), [false, false, false, false, true]);
-    assert.deepEqual(litRows(open()), [true, false, false, false, false, false]);
+    assert.deepEqual(highlightedRows(other), [false, false, false, false, true]);
+    assert.deepEqual(highlightedRows(open()), [true, false, false, false, false, false]);
   });
 
   it("filters the people by what is typed, and assigns the first on Enter", () => {
@@ -623,7 +623,7 @@ describe("command window", () => {
     const commands = open({ targets: [fixLogin], page: "status", asPopup: true, hideIssueChip: true });
     const heldRow = marks(commands).indexOf("all");
     assert.ok(heldRow > 0);
-    assert.equal(litRows(commands).indexOf(true), heldRow);
+    assert.equal(highlightedRows(commands).indexOf(true), heldRow);
     assert.equal(commands.view.part.scroll.revealed, heldRow);
   });
 
@@ -631,8 +631,8 @@ describe("command window", () => {
     const commands = open({ targets: [fixLogin], page: "status", asPopup: true, hideIssueChip: true });
     const root = commands.draw();
     send(root, find(root, "command-0"), "on_mouse_move", {}, commands.context);
-    assert.deepEqual(litRows(commands)
-      .map((isLit, nth) => (isLit ? nth : null))
+    assert.deepEqual(highlightedRows(commands)
+      .map((isHighlighted, nth) => (isHighlighted ? nth : null))
       .filter((nth) => nth !== null), [0]);
     const row = find(commands.draw(), "command-0");
     assert.deepEqual([row.$.hover, row.$.style.rounded], [null, 6]);
@@ -644,10 +644,10 @@ describe("command window", () => {
       hideIssueChip: true });
     const { scroll } = commands.view.part;
     // No cycle, 12, 13, 14, then the rule, then 11: the fifth row is the list's sixth child
-    assert.equal(litRows(commands).indexOf(true), 4);
+    assert.equal(highlightedRows(commands).indexOf(true), 4);
     assert.equal(scroll.revealed, 5);
     field(commands.draw()).type("Cycle", commands.context);
-    assert.deepEqual([litRows(commands).indexOf(true), scroll.revealed], [0, 0]);
+    assert.deepEqual([highlightedRows(commands).indexOf(true), scroll.revealed], [0, 0]);
   });
 
   it("opens a page again with an empty filter", () => {

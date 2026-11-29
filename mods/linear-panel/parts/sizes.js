@@ -1,7 +1,7 @@
 // The heights of the issue menu, its Copy page and the label picker, which popups.js needs before it opens them. They
 // live apart from those parts because the parts import popups.js, which therefore cannot import them
 import { MENU_RULE_HEIGHT_PX, copiesFor } from "../config.js";
-import { shownLabels, wornRows } from "../lib/labels.js";
+import { shownLabels, appliedRows } from "../lib/labels.js";
 import { changeable } from "../lib/teams.js";
 import { FRAME_CHROME_PX } from "./menu.js";
 import { Height } from "../style.js";
@@ -42,8 +42,8 @@ export const chromeFor = ({ group, standalone }) =>
  */
 export function listHeightFor({ issue, labels, frequent, group }, availableHeight) {
   const rows = shownLabels(labels, group).length + (group || !frequent.length ? 0 : frequent.length + 1);
-  const wornCount = group ? 0 : wornRows(labels, issue.labels.nodes.map((label) => label.id)).length;
-  const wornHeight = wornCount ? wornCount * Height.MENU_ROW + MENU_RULE_HEIGHT_PX : 0;
-  const fullHeight = rows * Height.MENU_ROW + (group ? 0 : ROOT_EXTRA_PX) + wornHeight;
+  const appliedCount = group ? 0 : appliedRows(labels, issue.labels.nodes.map((label) => label.id)).length;
+  const appliedHeight = appliedCount ? appliedCount * Height.MENU_ROW + MENU_RULE_HEIGHT_PX : 0;
+  const fullHeight = rows * Height.MENU_ROW + (group ? 0 : ROOT_EXTRA_PX) + appliedHeight;
   return Math.min(fullHeight, Math.max(MIN_LIST_ROWS * Height.MENU_ROW, Math.floor(availableHeight)));
 }

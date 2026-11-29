@@ -41,7 +41,7 @@ export class Comments {
   load(context) {
     context.spawn(async (context) => {
       try {
-        const page = await api.page(this.issue.id);
+        const page = await api.descriptionAndComments(this.issue.id);
         this.panel.store.pages.set(this.issue.id, page);
         this.#applyPage(page);
       } catch (error) {

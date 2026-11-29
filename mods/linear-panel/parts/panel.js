@@ -10,7 +10,7 @@ import { checking, knownAgents } from "herdr";
 import { COMPLETED, ORDERINGS, RELOAD_EVERY_MS, VIEWS, icon } from "../config.js";
 import { Completed, Ordering, RequestKind, Totals, ViewKey } from "../enums.js";
 import { isMac, openPage } from "../tracker.js";
-import { focusSoon, litColor, roundButton } from "../ui.js";
+import { focusSoon, activeColor, roundButton } from "../ui.js";
 import { readSetting, writeSetting } from "../lib/cache.js";
 import { Drag } from "../lib/drag.js";
 import { filters, groups } from "../lib/listing.js";
@@ -22,15 +22,15 @@ import { Loader } from "./loader.js";
 import { IssuePage, SLIDE_MS } from "./issue-page.js";
 import { Openers } from "./openers.js";
 import { drawPanel } from "./panel-view.js";
-import { detailKey, listKey } from "./panel-keys.js";
+import { issuePageKey, listKey } from "./panel-keys.js";
 import { Requests } from "./requests.js";
 import { Setup } from "./setup.js";
 import { Store } from "./store.js";
 import { Height, ICON_PX } from "../style.js";
 
-const DETAIL_APPEAR_DELAY_MS = 30;
-const DETAIL_RELEASE_DELAY_MS = SLIDE_MS + 60;
-const DETAIL_SETTLE_DELAY_MS = SLIDE_MS + 40;
+const PAGE_APPEAR_DELAY_MS = 30;
+const PAGE_RELEASE_DELAY_MS = SLIDE_MS + 60;
+const PAGE_SETTLE_DELAY_MS = SLIDE_MS + 40;
 
 /** How a setting stores a boolean */
 const Flag = Object.freeze({ OFF: "0", ON: "1" });
@@ -60,7 +60,7 @@ export class Panel {
   /** @type {Bounds | undefined} the panel's bounds in the window, as of the last pointer move */
   frame;
   /** @type {IssuePage | null} */
-  detail = null;
+  issuePage = null;
   /** @type {string | null} */
   hoveredControl = null;
   /** @type {string | null} */
@@ -186,7 +186,7 @@ export class Panel {
     this.retaking = true;
     // The panel never heard the keys let go while the popup had the keyboard
     this.hints.forgetKeys();
-    const take = () => { if (!channel.popups().length && !this.detail?.comments.edited) this.handle.focus(); };
+    const take = () => { if (!channel.popups().length && !this.issuePage?.comments.edited) this.handle.focus(); };
     focusSoon(context, take, (context) => {
       this.retaking = false;
       context.notify();
@@ -229,7 +229,7 @@ export class Panel {
    */
   key(event, context) {
     if (this.loader.needsKey) return;
-    if (this.detail) detailKey(this, this.detail, event, context);
+    if (this.issuePage) issuePageKey(this, this.issuePage, event, context);
     else listKey(this, event, context);
   }
 
@@ -255,8 +255,8 @@ export class Panel {
     context.notify();
   }
 
-  // shortcut: Herdr scrolls to a child of the list only, which is a group, so in a group taller than the list the lit
-  // row can stay out of sight; reveal the row itself if Herdr ever scrolls to a nested child
+  // shortcut: Herdr scrolls to a child of the list only, which is a group, so in a group taller than the list the
+  // highlighted row can stay out of sight; reveal the row itself if Herdr ever scrolls to a nested child
   /**
    * @param {1 | -1} by
    * @param {Context} context
@@ -359,7 +359,7 @@ export class Panel {
           context.stop_propagation();
           this.hints.press(context);
           this.handle.focus();
-          if (this.detail) this.detail.commentHasKeyboard = false;
+          if (this.issuePage) this.issuePage.commentHasKeyboard = false;
           this.drag.cancel();
           this.pressedAt = event.position;
           this.pressedBounds = event.bounds;
@@ -390,7 +390,7 @@ export class Panel {
     if (!this.drag.clicked(issue.id)) return this.drop(group, context);
     this.drag.cancel();
     if (commandDown(event.modifiers, isMac())) openPage(issue.url);
-    else this.openDetail(issue, context);
+    else this.openIssuePage(issue, context);
   }
 
   /**
@@ -399,18 +399,18 @@ export class Panel {
    * @param {Issue} issue
    * @param {Context} context
    */
-  openDetail(issue, context) {
+  openIssuePage(issue, context) {
     this.hints.clear();
     const page = new IssuePage(this, issue, context);
-    this.detail = page;
+    this.issuePage = page;
     this.loadLabels(issue.team.id, context);
     context.notify();
-    context.timer.after(DETAIL_APPEAR_DELAY_MS, (context) => {
-      if (this.detail !== page) return;
+    context.timer.after(PAGE_APPEAR_DELAY_MS, (context) => {
+      if (this.issuePage !== page) return;
       page.shown = true;
       context.notify();
-      context.timer.after(DETAIL_SETTLE_DELAY_MS, (context) => {
-        if (this.detail !== page || !page.shown) return;
+      context.timer.after(PAGE_SETTLE_DELAY_MS, (context) => {
+        if (this.issuePage !== page || !page.shown) return;
         page.settled = true;
         this.highlightedId = this.hoveredControl = null;
         context.notify();
@@ -421,21 +421,21 @@ export class Panel {
   // shortcut: a comment's text tells no blur, so `commentHasKeyboard` ends on a press elsewhere only, not when a key of
   // Herdr moves the keyboard away; track its focus if Herdr ever reports it
   pageHasKeyboard() {
-    return Boolean(this.detail && (this.detail.focusedFieldCount > 0 || this.detail.commentHasKeyboard));
+    return Boolean(this.issuePage && (this.issuePage.focusedFieldCount > 0 || this.issuePage.commentHasKeyboard));
   }
 
   /** @param {Context} context */
-  closeDetail(context) {
-    const page = this.detail;
+  closeIssuePage(context) {
+    const page = this.issuePage;
     if (!page?.shown) return;
     page.shown = false;
     page.settled = false;
     this.hints.clear();
     context.notify();
-    context.timer.after(DETAIL_RELEASE_DELAY_MS, (context) => {
-      if (this.detail !== page || page.shown) return;
+    context.timer.after(PAGE_RELEASE_DELAY_MS, (context) => {
+      if (this.issuePage !== page || page.shown) return;
       page.release();
-      this.detail = null;
+      this.issuePage = null;
       context.notify();
     });
   }
@@ -472,7 +472,7 @@ export class Panel {
     return this.control(this.hints.on(circle, label, { caps, side, id, hover }), action)
       .child(svg(icon(name))
         .size(glyphPx)
-        .text_color(litColor(theme, this.hoveredControl === id || channel.litAnchor() === id)));
+        .text_color(activeColor(theme, this.hoveredControl === id || channel.popupAnchorId() === id)));
   }
 
   /**

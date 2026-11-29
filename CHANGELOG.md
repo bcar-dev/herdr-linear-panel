@@ -10,8 +10,9 @@
 
 ### Changed
 
-- Readability: names say what they hold, and comments say only what the code can't show. Enums replace bare strings and
-  numbers, and fixed colors live in `Palette`.
+- Readability: names say what they hold, and each concept keeps one name: a row with a popup open is "highlighted", the
+  issue page is `issuePage`, labels are "applied". Comments say only what the code can't show. Enums replace bare
+  strings and numbers, and fixed colors live in `Palette`.
 - Types: no `any` is left. Each part of the panel sees only the panel members it uses, a table entry read by its own key
   goes through `required`, and files export only what other files import.
 - Linter: new rules catch error-prone code: `===` except against `null`, one variable per declaration, `const` wherever

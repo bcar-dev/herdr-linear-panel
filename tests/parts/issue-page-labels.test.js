@@ -4,7 +4,7 @@ import { host } from "../host/herdr.js";
 import { mountOverlay } from "../host/mount.js";
 import { FRAME, at } from "../fixtures.js";
 import assert from "node:assert/strict";
-import { slideIn, openFixLoginPage, clickOn, OKR, SPEC, openPageWearing, pressLabel } from "./issue-page-helpers.js";
+import { slideIn, openFixLoginPage, clickOn, OKR, SPEC, openPageWithLabels, pressLabel } from "./issue-page-helpers.js";
 import { enter } from "./panel-helpers.js";
 
 
@@ -24,10 +24,10 @@ describe("the label picker", () => {
   it("opens on L, unless a field has the keyboard", async () => {
     const panel = await openFixLoginPage();
     slideIn(panel);
-    panel.view.part.detail.focusedFieldCount = 1;
+    panel.view.part.issuePage.focusedFieldCount = 1;
     press(panel.draw(), "l", panel.context);
     assert.equal(host.overlays.filter((overlay) => overlay.props.part === "labels").length, 0);
-    panel.view.part.detail.focusedFieldCount = 0;
+    panel.view.part.issuePage.focusedFieldCount = 0;
     press(panel.draw(), "l", panel.context);
     assert.equal(host.overlays.at(-1).props.part, "labels");
   });
@@ -50,14 +50,14 @@ describe("the label picker low in the panel", () => {
 
 describe("the labels of the issue", () => {
   it("shows a label of a group with a small arrow, any other without, and lights it under the pointer", async () => {
-    const root = (await openPageWearing(SPEC, OKR)).draw();
+    const root = (await openPageWithLabels(SPEC, OKR)).draw();
     const childCount = (id) => find(root, `page-label-${id}`).$.children.length;
     assert.deepEqual([childCount("l-spec"), childCount("l-okr")], [3, 2]);
     assert.deepEqual(find(root, "page-label-l-okr").$.hover, { bg: "theme.hover" });
   });
 
   it("opens the group's labels beside a label of a group, with a search named after the group", async () => {
-    const panel = await openPageWearing(SPEC, OKR);
+    const panel = await openPageWithLabels(SPEC, OKR);
     pressLabel(panel, "l-spec");
     const popup = host.overlays.at(-1);
     assert.deepEqual([popup.props.part, popup.props.group, popup.props.standalone], ["labels", "l-type", true]);
@@ -69,7 +69,7 @@ describe("the labels of the issue", () => {
   });
 
   it("lights the plus's circle under the pointer and while the picker it opened is open", async () => {
-    const panel = await openPageWearing(SPEC, OKR);
+    const panel = await openPageWithLabels(SPEC, OKR);
     const plus = () => find(panel.draw(), "page-add-label");
     assert.deepEqual(plus().$.hover, { bg: "theme.hover" });
     assert.equal(plus().$.style.bg, undefined);
@@ -78,19 +78,19 @@ describe("the labels of the issue", () => {
     assert.equal(plus().$.style.bg, "theme.hover");
   });
 
-  it("opens the picker for any other label, which lists what is worn first, ticked", async () => {
-    const panel = await openPageWearing(SPEC, OKR);
+  it("opens the picker for any other label, which lists the issue's labels first, ticked", async () => {
+    const panel = await openPageWithLabels(SPEC, OKR);
     pressLabel(panel, "l-okr");
     const drawn = mountOverlay()
       .draw();
-    assert.deepEqual(texts(find(drawn, "worn-l-type")), ["Ticket type", "Spec"]);
-    assert.notEqual(find(drawn, "worn-l-okr"), null);
+    assert.deepEqual(texts(find(drawn, "applied-l-type")), ["Ticket type", "Spec"]);
+    assert.notEqual(find(drawn, "applied-l-okr"), null);
     assert.equal([...walk(drawn)].find((node) => node.$.kind === "Input").$.args[0].placeholder,
       "Change or add labels…");
   });
 
-  it("takes a worn label off from its box in that first block", async () => {
-    const panel = await openPageWearing(SPEC, OKR);
+  it("takes a label off from its box in that first block", async () => {
+    const panel = await openPageWithLabels(SPEC, OKR);
     clickOn(panel, "page-add-label");
     const picker = mountOverlay();
     const drawn = picker.draw();
@@ -104,8 +104,8 @@ describe("the labels of the issue", () => {
 });
 
 describe("the labels of a group", () => {
-  it("are exclusive: one worn is replaced by the one picked, which closes the page", async () => {
-    const panel = await openPageWearing(SPEC);
+  it("are exclusive: the issue's one is replaced by the one picked, which closes the page", async () => {
+    const panel = await openPageWithLabels(SPEC);
     pressLabel(panel, "l-spec");
     const group = mountOverlay();
     const drawn = group.draw();
@@ -117,8 +117,8 @@ describe("the labels of a group", () => {
     assert.ok(host.closed.includes(group.overlay.id));
   });
 
-  it("take the worn one off when it is picked again", async () => {
-    const panel = await openPageWearing(SPEC);
+  it("take the issue's one off when it is picked again", async () => {
+    const panel = await openPageWithLabels(SPEC);
     pressLabel(panel, "l-spec");
     const group = mountOverlay();
     const drawn = group.draw();

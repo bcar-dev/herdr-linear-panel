@@ -86,22 +86,22 @@ describe("filters", () => {
   const inCycle = { cycle: { isActive: { eq: true } } };
 
   it("lets every issue through when all completed issues show", () => {
-    assert.deepEqual(filters("all", now), { cycle: inCycle, mine: null });
+    assert.deepEqual(filters("all", now), { cycle: inCycle, all: null });
   });
 
   it("keeps only unfinished issues when none show", () => {
-    assert.deepEqual(filters("none", now), { cycle: { and: [inCycle, unfinished] }, mine: unfinished });
+    assert.deepEqual(filters("none", now), { cycle: { and: [inCycle, unfinished] }, all: unfinished });
   });
 
   it("keeps the finished issues of the active cycle", () => {
-    assert.deepEqual(filters("cycle", now).mine, { or: [unfinished, inCycle] });
+    assert.deepEqual(filters("cycle", now).all, { or: [unfinished, inCycle] });
   });
 
   it("keeps the issues finished since a day, a week or a month ago", () => {
     const since = (date) => ({ or: [unfinished, { completedAt: { gte: date } }, { canceledAt: { gte: date } }] });
-    assert.deepEqual(filters("day", now).mine, since("2026-11-21T12:00:00.000Z"));
-    assert.deepEqual(filters("week", now).mine, since("2026-11-15T12:00:00.000Z"));
-    assert.deepEqual(filters("month", now).mine, since("2026-10-23T12:00:00.000Z"));
+    assert.deepEqual(filters("day", now).all, since("2026-11-21T12:00:00.000Z"));
+    assert.deepEqual(filters("week", now).all, since("2026-11-15T12:00:00.000Z"));
+    assert.deepEqual(filters("month", now).all, since("2026-10-23T12:00:00.000Z"));
     assert.deepEqual(filters("day", now).cycle, { and: [inCycle, since("2026-11-21T12:00:00.000Z")] });
   });
 });

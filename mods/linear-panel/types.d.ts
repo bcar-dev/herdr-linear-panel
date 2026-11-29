@@ -133,7 +133,7 @@ type Issue = {
   attachments: { nodes: { sourceType: Merge["sourceType"]; metadata: Omit<Merge, "sourceType"> }[] };
 };
 
-/** A label: `parent` is the group it belongs to. A group (`isGroup`) is not worn itself, it holds labels */
+/** A label: `parent` is the group it belongs to. An issue never takes a group (`isGroup`) itself, only its labels */
 type IssueLabel = { id: string; name: string; color: Color; parent: { id: string } | null };
 /** A label of a team or the workspace, as the label picker lists it */
 type AnyLabel = IssueLabel & { isGroup: boolean; team: { id: string } | null };
@@ -192,7 +192,7 @@ type IssueUpdate = {
 };
 
 /** The two views as API issue filters (lib/listing.js). A filter is the API's own object, or null for none */
-type IssueFilters = { cycle: object; mine: object | null };
+type IssueFilters = { cycle: object; all: object | null };
 
 type IssueConnection = { nodes: Issue[]; pageInfo: { hasNextPage: boolean } };
 
@@ -367,7 +367,7 @@ type DisplayProps = { part: "display"; display: Display };
 /** The signed-in user's teams: to pick the one a new issue goes in, or with `issue` the one that issue moves to */
 type TeamPickerProps = { part: "teams"; teams: MyTeam[]; issue?: Issue };
 /**
- * The label picker of an issue: every label its team can wear, and the ids listed first (those most used on the
+ * The label picker of an issue: every label its team offers, and the ids listed first (those most used on the
  * signed-in user's issues). With `group`, the page of that group's labels, opened beside the picker. `list` is the
  * height of its list, in style pixels
  */

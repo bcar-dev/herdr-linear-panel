@@ -5,7 +5,7 @@ import { ask } from "../../mods/linear-panel/channel.js";
 import { mountOverlay } from "../host/mount.js";
 import { at, clickRow, startPanel } from "../fixtures.js";
 import assert from "node:assert/strict";
-import { COMMENTS, fixLogin, slideIn, openFixLoginPage, clickOn, SPEC, openPageWearing, pressLabel }
+import { COMMENTS, fixLogin, slideIn, openFixLoginPage, clickOn, SPEC, openPageWithLabels, pressLabel }
   from "./issue-page-helpers.js";
 
 
@@ -95,20 +95,20 @@ describe("editing a comment", () => {
     ask({ ids: ["back-1"], kind: "comment", change: "start-edit", comment: "c1" });
     panel.draw();
     panel.context.elapse();
-    const { detail } = panel.view.part;
-    assert.equal(detail.comments.edited.id, "c1");
-    assert.equal(detail.comments.edited.field.value(), "Seen it too");
+    const { issuePage } = panel.view.part;
+    assert.equal(issuePage.comments.edited.id, "c1");
+    assert.equal(issuePage.comments.edited.field.value(), "Seen it too");
     // The cursor goes after the text, once the field has the keyboard
     panel.context.elapse();
-    assert.deepEqual(detail.comments.edited.field.selected, { start: 11, end: 11 });
-    detail.comments.edited.field.type("Seen it too, fixed", panel.context);
+    assert.deepEqual(issuePage.comments.edited.field.selected, { start: 11, end: 11 });
+    issuePage.comments.edited.field.type("Seen it too, fixed", panel.context);
     clickOn(panel, "edit-save");
     await panel.context.idle();
     const changed = panel.server.asked.find((request) => request.kind === "comment-change");
     assert.deepEqual(changed.variables, { id: "c1", body: "Seen it too, fixed" });
     assert.equal(panel.server.kinds()
       .at(-1), "page");
-    assert.equal(detail.comments.edited, null);
+    assert.equal(issuePage.comments.edited, null);
   });
 
   it("keeps an unsaved edit when the page closes, and starts the next edit of that comment from it", async () => {
@@ -117,7 +117,7 @@ describe("editing a comment", () => {
     ask({ ids: ["back-1"], kind: "comment", change: "start-edit", comment: "c1" });
     panel.draw();
     panel.context.elapse();
-    panel.view.part.detail.comments.edited.field.type("Seen it too, half fixed", panel.context);
+    panel.view.part.issuePage.comments.edited.field.type("Seen it too, half fixed", panel.context);
     clickOn(panel, "page-back");
     panel.context.elapse();
     await clickRow(panel, "back-1");
@@ -125,7 +125,7 @@ describe("editing a comment", () => {
     ask({ ids: ["back-1"], kind: "comment", change: "start-edit", comment: "c1" });
     panel.draw();
     panel.context.elapse();
-    assert.equal(panel.view.part.detail.comments.edited.field.value(), "Seen it too, half fixed");
+    assert.equal(panel.view.part.issuePage.comments.edited.field.value(), "Seen it too, half fixed");
   });
 
   it("saves an edit once, however often Save is pressed while it is on its way", async () => {
@@ -134,7 +134,7 @@ describe("editing a comment", () => {
     ask({ ids: ["back-1"], kind: "comment", change: "start-edit", comment: "c1" });
     panel.draw();
     panel.context.elapse();
-    const { comments } = panel.view.part.detail;
+    const { comments } = panel.view.part.issuePage;
     comments.edited.field.type("Seen it too, fixed", panel.context);
     comments.saveEdit(panel.context);
     comments.saveEdit(panel.context);
@@ -149,11 +149,11 @@ describe("editing a comment", () => {
     ask({ ids: ["back-1"], kind: "comment", change: "start-edit", comment: "c1" });
     panel.draw();
     panel.context.elapse();
-    const { detail } = panel.view.part;
-    detail.comments.edited.field.type("Never mind", panel.context);
+    const { issuePage } = panel.view.part;
+    issuePage.comments.edited.field.type("Never mind", panel.context);
     clickOn(panel, "edit-cancel");
     await panel.context.idle();
-    assert.equal(detail.comments.edited, null);
+    assert.equal(issuePage.comments.edited, null);
     assert.equal(panel.server.kinds()
       .includes("comment-change"), false);
     // Its text shows again, instead of the field
@@ -203,40 +203,40 @@ describe("what the page keeps from being lost", () => {
   it("keeps a comment in its field until it is posted, and puts it back when the tracker refuses it", async () => {
     const panel = await openFixLoginPage();
     const root = slideIn(panel);
-    typeInto(panel, panel.view.part.detail.comments.composer, "A long comment");
+    typeInto(panel, panel.view.part.issuePage.comments.composer, "A long comment");
     panel.server.error = "Rate limited";
     click(root, find(root, "comment-send"), panel.context);
-    assert.equal(panel.view.part.detail.comments.composer.value(), "A long comment");
+    assert.equal(panel.view.part.issuePage.comments.composer.value(), "A long comment");
     await panel.context.idle();
-    assert.equal(panel.view.part.detail.comments.composer.value(), "A long comment");
+    assert.equal(panel.view.part.issuePage.comments.composer.value(), "A long comment");
     assert.match(panel.view.part.requests.failureMessage, /Rate limited/);
     panel.server.error = null;
     clickOn(panel, "comment-send");
     await panel.context.idle();
-    assert.equal(panel.view.part.detail.comments.composer.value(), "");
+    assert.equal(panel.view.part.issuePage.comments.composer.value(), "");
   });
 
   it("hands the keyboard back when an edit ends, so that Escape and the shortcuts work again", async () => {
     const panel = await openFixLoginPage();
     slideIn(panel);
-    const { detail } = panel.view.part;
-    detail.comments.startEdit("c1", panel.context);
-    detail.comments.edited.field.context = panel.context;
-    detail.comments.edited.field.focus();
-    assert.equal(detail.focusedFieldCount, 1);
-    detail.comments.stopEdit(panel.context);
-    assert.equal(detail.focusedFieldCount, 0);
+    const { issuePage } = panel.view.part;
+    issuePage.comments.startEdit("c1", panel.context);
+    issuePage.comments.edited.field.context = panel.context;
+    issuePage.comments.edited.field.focus();
+    assert.equal(issuePage.focusedFieldCount, 1);
+    issuePage.comments.stopEdit(panel.context);
+    assert.equal(issuePage.focusedFieldCount, 0);
   });
 
   it("saves the comment being edited before another one is edited", async () => {
     const panel = await openFixLoginPage();
     slideIn(panel);
-    const { detail } = panel.view.part;
-    detail.comments.startEdit("c1", panel.context);
-    typeInto(panel, detail.comments.edited.field, "Seen it too, fixed");
-    detail.comments.startEdit("c2", panel.context);
+    const { issuePage } = panel.view.part;
+    issuePage.comments.startEdit("c1", panel.context);
+    typeInto(panel, issuePage.comments.edited.field, "Seen it too, fixed");
+    issuePage.comments.startEdit("c2", panel.context);
     await panel.context.idle();
-    assert.equal(detail.comments.edited.id, "c2");
+    assert.equal(issuePage.comments.edited.id, "c2");
     assert.deepEqual(panel.server.asked.find((request) => request.kind === "comment-change").variables,
       { id: "c1", body: "Seen it too, fixed" });
   });
@@ -244,11 +244,11 @@ describe("what the page keeps from being lost", () => {
   it("sends a new title once, whether Enter or the loss of the keyboard ended it", async () => {
     const panel = await openFixLoginPage();
     slideIn(panel);
-    const { detail } = panel.view.part;
-    detail.title.context = panel.context;
-    typeInto(panel, detail.title, "Fix sign-in");
-    detail.title.submit(panel.context);
-    detail.title.blur();
+    const { issuePage } = panel.view.part;
+    issuePage.title.context = panel.context;
+    typeInto(panel, issuePage.title, "Fix sign-in");
+    issuePage.title.submit(panel.context);
+    issuePage.title.blur();
     await panel.context.idle();
     assert.equal(updates(panel).length, 1);
   });
@@ -256,14 +256,14 @@ describe("what the page keeps from being lost", () => {
   it("sends a title again after the tracker refused it", async () => {
     const panel = await openFixLoginPage();
     slideIn(panel);
-    const { detail } = panel.view.part;
-    detail.title.context = panel.context;
-    typeInto(panel, detail.title, "Fix sign-in");
+    const { issuePage } = panel.view.part;
+    issuePage.title.context = panel.context;
+    typeInto(panel, issuePage.title, "Fix sign-in");
     panel.server.error = "Rate limited";
-    detail.saveTitle(panel.context);
+    issuePage.saveTitle(panel.context);
     await panel.context.idle();
     panel.server.error = null;
-    detail.saveTitle(panel.context);
+    issuePage.saveTitle(panel.context);
     await panel.context.idle();
     assert.equal(updates(panel).length, 2);
   });
@@ -285,14 +285,14 @@ describe("what the page keeps from being lost", () => {
     assert.deepEqual([host.overlays.at(-1).props.part, host.overlays.at(-1).props.page], ["commands", "priority"]);
   });
 
-  it("starts a group's page from what the issue wears now, not from what an earlier visit left", async () => {
-    const panel = await openPageWearing(SPEC);
+  it("starts a group's page from the labels the issue has now, not from what an earlier visit left", async () => {
+    const panel = await openPageWithLabels(SPEC);
     ask({ ids: ["back-1"], kind: "update", input: {} });
-    const { writeWornLabels } = await import("../../mods/linear-panel/channel.js");
-    writeWornLabels("back-1", ["l-disc"]);
+    const { writeAppliedLabelIds } = await import("../../mods/linear-panel/channel.js");
+    writeAppliedLabelIds("back-1", ["l-disc"]);
     pressLabel(panel, "l-spec");
     const group = mountOverlay();
-    assert.deepEqual(group.view.part.worn(), ["l-spec"]);
+    assert.deepEqual(group.view.part.appliedIds(), ["l-spec"]);
   });
 });
 

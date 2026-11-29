@@ -42,14 +42,14 @@ const ISSUE = `fragment I on Issue {
   }
 }`;
 
-const ISSUES = `query($cycle: IssueFilter, $mine: IssueFilter) {
+const ISSUES = `query($cycle: IssueFilter, $all: IssueFilter) {
   viewer {
     id initials avatarBackgroundColor
     teams(first: ${TEAMS_PER_VIEWER}) { nodes { id key name color icon } }
     cycle: assignedIssues(first: ${ISSUES_PER_VIEW}, orderBy: updatedAt, filter: $cycle) {
       nodes { ...I } pageInfo { hasNextPage }
     }
-    all: assignedIssues(first: ${ISSUES_PER_VIEW}, orderBy: updatedAt, filter: $mine) {
+    all: assignedIssues(first: ${ISSUES_PER_VIEW}, orderBy: updatedAt, filter: $all) {
       nodes { ...I } pageInfo { hasNextPage }
     }
   }
@@ -254,7 +254,7 @@ export async function projectMembers(ids) {
 export const description = async (id) => (await request(DESCRIPTION, { id })).issue.description;
 
 /** @param {string} id */
-export async function page(id) {
+export async function descriptionAndComments(id) {
   const { first, nodes } = await allNodes(PAGE, { id }, (data) => data.issue.comments);
   return {
     description: first.issue.description ?? "",

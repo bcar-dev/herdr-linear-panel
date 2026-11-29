@@ -18,9 +18,9 @@ import { Height, ICON_PX, Radius, Space, Text } from "../style.js";
 
 /**
  * The parts of the panel its drawing reads; the type check rejects any other
- * @typedef {import("./issue-list.js").ListPanel & Pick<Panel, "closeDetail" | "detail" | "frame" | "iconButton" | "key"
- *   | "loader" | "pageHasKeyboard" | "pointer" | "refresh" | "requests" | "retaking" | "scroll" | "setup" | "show"
- *   | "ticked" | "view">} DrawnPanel
+ * @typedef {import("./issue-list.js").ListPanel & Pick<Panel, "closeIssuePage" | "frame" | "iconButton" | "issuePage"
+ *   | "key" | "loader" | "pageHasKeyboard" | "pointer" | "refresh" | "requests" | "retaking" | "scroll" | "setup"
+ *   | "show" | "ticked" | "view">} DrawnPanel
  */
 
 const CLEAR_BUTTON_GLYPH_PX = 13;
@@ -180,7 +180,7 @@ function island(panel, theme) {
  */
 function pageOf(panel, theme, page) {
   const width = panel.frame ? panel.frame.width / zoom() : DEFAULT_PANEL_WIDTH_PX;
-  return page.render(theme, width, (context) => panel.closeDetail(context));
+  return page.render(theme, width, (context) => panel.closeIssuePage(context));
 }
 
 /**
@@ -302,7 +302,7 @@ function list(panel, theme, sections) {
     theme,
     identifierWidth: widest(issues.map((issue) => issue.identifier)),
     estimateWidth: widest(issues.map((issue) => estimateLabel(store.teams.get(issue.team.id), issue.estimate) ?? "")),
-    popupIssueId: channel.litIssueId(),
+    popupIssueId: channel.popupIssueId(),
   };
   const emptyText = panel.loader.loading ? "Loading issues…"
     : panel.view === ViewKey.CYCLE ? "No issues in the current cycle" : "No assigned issues";
@@ -357,7 +357,7 @@ const spinner = (theme) => div()
  */
 export function drawPanel(panel, theme, sections) {
   // A page that has slid in covers the list, which is then not drawn: it would still answer the pointer
-  const covered = Boolean(panel.detail?.settled);
+  const covered = Boolean(panel.issuePage?.settled);
   /**
    * @param {MouseButtonEvent} _event
    * @param {Context} context
@@ -390,8 +390,8 @@ export function drawPanel(panel, theme, sections) {
     .on_mouse_up("left", endDrag)
     .on_mouse_down_out(endDrag)
     .on_mouse_down_out((_event, context) => {
-      if (!panel.detail?.commentHasKeyboard) return;
-      panel.detail.commentHasKeyboard = false;
+      if (!panel.issuePage?.commentHasKeyboard) return;
+      panel.issuePage.commentHasKeyboard = false;
       context.notify();
     })
     .on_mouse_down("left", () => { panel.handle.focus(); panel.drag.settle(); })
@@ -418,7 +418,7 @@ export function drawPanel(panel, theme, sections) {
         .on_click((_event, context) => { panel.requests.failureMessage = null; context.notify(); })] : [])
       .child(list(panel, theme, sections))
       .child(island(panel, theme)))
-    .children(panel.detail ? [pageOf(panel, theme, panel.detail)] : [])
+    .children(panel.issuePage ? [pageOf(panel, theme, panel.issuePage)] : [])
     .when(panel.loader.spinning, (element) => element.child(spinner(theme)))
     .children(panel.hints.shownTooltip() && panel.frame ? [panel.hints.draw(theme, panel.frame)] : [])
     .when(panel.drag.isCarrying(), (element) => element.child(carriedIssue(panel, theme)));

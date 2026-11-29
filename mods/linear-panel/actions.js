@@ -20,7 +20,7 @@ const WORKTREE_ADD_TIMEOUT_MS = 600_000;
  */
 export async function copy(issues, what, context) {
   /** @type {(id: string) => Promise<IssueDetails>} */
-  const readDetails = what === CopyWhat.EVERYTHING ? api.page
+  const readDetails = what === CopyWhat.EVERYTHING ? api.descriptionAndComments
     : what === CopyWhat.MARKDOWN || what === CopyWhat.PROMPT
       ? async (id) => ({ description: await api.description(id) })
       : async () => ({});

@@ -211,22 +211,22 @@ describe("rows", () => {
   it("moves one light through the rows with the arrow keys and the pointer, and opens the lit issue on Enter",
     async () => {
       const panel = await startPanel();
-      const litRows = () => identifiers(panel.draw())
+      const highlightedRows = () => identifiers(panel.draw())
         .filter((id) => row(panel.draw(), id.toLowerCase()).$.style.bg === "theme.hover");
       press(panel.draw(), "down", panel.context);
-      assert.deepEqual(litRows(), ["BACK-1"]);
+      assert.deepEqual(highlightedRows(), ["BACK-1"]);
       press(panel.draw(), "down", panel.context);
       press(panel.draw(), "down", panel.context);
-      assert.deepEqual(litRows(), ["BACK-3"]);
+      assert.deepEqual(highlightedRows(), ["BACK-3"]);
       // The list scrolls the row's group into view
       assert.equal(panel.view.part.scroll.revealed, 2);
       press(panel.draw(), "up", panel.context);
-      assert.deepEqual(litRows(), ["BACK-2"]);
+      assert.deepEqual(highlightedRows(), ["BACK-2"]);
       const root = panel.draw();
       send(root, row(root, "back-1"), "on_mouse_move", at(950, 200), panel.context);
-      assert.deepEqual(litRows(), ["BACK-1"]);
+      assert.deepEqual(highlightedRows(), ["BACK-1"]);
       press(panel.draw(), "enter", panel.context);
-      assert.equal(panel.view.part.detail?.issue.id, "back-1");
+      assert.equal(panel.view.part.issuePage?.issue.id, "back-1");
     });
 
   it("opens the statuses from the row's status mark and the estimates from its estimate, without naming the issue",

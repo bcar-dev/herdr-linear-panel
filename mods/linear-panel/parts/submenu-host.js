@@ -47,7 +47,7 @@ export class SubmenuHost {
   }
 
   /**
-   * An entry that opens a page stays lit: the pointer leaving the menu is on its way to that page
+   * An entry that opens a page stays highlighted: the pointer leaving the menu is on its way to that page
    * @param {Context} context
    */
   leave(context) {
@@ -56,7 +56,7 @@ export class SubmenuHost {
     context.notify();
   }
 
-  litEntryId() {
+  highlightedEntryId() {
     return this.#restedEntryId === undefined ? this.page?.entryId ?? null : this.#restedEntryId;
   }
 

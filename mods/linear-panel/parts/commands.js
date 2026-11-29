@@ -98,7 +98,7 @@ export class Commands {
   /** @type {boolean | undefined} */ hideIssueChip;
   /** @type {Page} */ page = Page.ACTIONS;
   /** @type {Choice[]} */ rows = [];
-  /** @type {number} -1 when no row is lit */ litRow = -1;
+  /** @type {number} -1 when no row is highlighted */ highlightedRow = -1;
   scroll = ScrollHandle.new();
 
   /**
@@ -146,8 +146,12 @@ export class Commands {
   /** @param {string} placeholder */
   field(placeholder) {
     const input = InputState.new({ placeholder });
-    input.on("change", (_event, context) => { this.litRow = 0; this.scroll.scroll_to_item(0); context.notify(); });
-    input.on("submit", () => this.rows[this.litRow]?.run());
+    input.on("change", (_event, context) => {
+      this.highlightedRow = 0;
+      this.scroll.scroll_to_item(0);
+      context.notify();
+    });
+    input.on("submit", () => this.rows[this.highlightedRow]?.run());
     return input;
   }
 
@@ -171,7 +175,7 @@ export class Commands {
     if (field?.value()) field.set_value("");
     const rows = page === Page.ACTIONS ? [] : this.rowsOf(page);
     const currentRow = rows.findIndex((row) => row.mark === Mark.ALL);
-    this.litRow = currentRow >= 0 ? currentRow : this.asPopup ? -1 : 0;
+    this.highlightedRow = currentRow >= 0 ? currentRow : this.asPopup ? -1 : 0;
     this.reveal(rows);
     this.focus();
   }
@@ -187,9 +191,9 @@ export class Commands {
    * @param {{ group?: number, title?: string }[]} rows
    */
   reveal(rows) {
-    if (this.litRow < 0) return;
-    const breaksBefore = rows.slice(0, this.litRow + 1).filter((_row, nth) => hasBreakBefore(rows, nth)).length;
-    this.scroll.scroll_to_item(this.litRow + breaksBefore);
+    if (this.highlightedRow < 0) return;
+    const breaksBefore = rows.slice(0, this.highlightedRow + 1).filter((_row, nth) => hasBreakBefore(rows, nth)).length;
+    this.scroll.scroll_to_item(this.highlightedRow + breaksBefore);
   }
 
   /** @param {Ask} request */
@@ -283,12 +287,15 @@ export class Commands {
     const rows = this.rows;
     const modifiers = event.modifiers;
     const row = rows.find((candidate) => candidate.key === typedKey(event));
-    if (event.key === "down") { this.litRow = (this.litRow + 1) % Math.max(1, rows.length); this.reveal(rows); }
-    else if (event.key === "up") {
-      this.litRow = (Math.max(this.litRow, 0) + rows.length - 1) % Math.max(1, rows.length);
+    if (event.key === "down") {
+      this.highlightedRow = (this.highlightedRow + 1) % Math.max(1, rows.length);
       this.reveal(rows);
     }
-    else if (event.key === "enter") rows[this.litRow]?.run();
+    else if (event.key === "up") {
+      this.highlightedRow = (Math.max(this.highlightedRow, 0) + rows.length - 1) % Math.max(1, rows.length);
+      this.reveal(rows);
+    }
+    else if (event.key === "enter") rows[this.highlightedRow]?.run();
     // Typing in a page with a field filters it: its letters are not shortcuts. The digits of pages that number rows
     // still are
     else if ((this.typed() === null || (NUMBERED.includes(this.page) && SINGLE_DIGIT.test(event.key)))
@@ -308,9 +315,13 @@ export class Commands {
       .rounded(Radius.ROW)
       .role("list_box_option")
       .aria_selected(row.mark === Mark.ALL)
-      .when(nth === this.litRow, (element) => element.bg(theme.selected)
+      .when(nth === this.highlightedRow, (element) => element.bg(theme.selected)
         .aria_active_descendant())
-      .on_mouse_move((_event, context) => { if (this.litRow !== nth) { this.litRow = nth; context.notify(); } })
+      .on_mouse_move((_event, context) => {
+        if (this.highlightedRow === nth) return;
+        this.highlightedRow = nth;
+        context.notify();
+      })
       .on_click((_event, context) => { row.run(); context.notify(); })
       .child(div()
         .w(ICON_COLUMN_WIDTH_PX)
@@ -387,7 +398,7 @@ export class Commands {
   /** @param {Theme} theme */
   render(theme) {
     const rows = this.rows = this.choices(theme);
-    if (this.litRow >= rows.length) this.litRow = 0;
+    if (this.highlightedRow >= rows.length) this.highlightedRow = 0;
     const field = this.fields[this.page];
     const besideMenu = Boolean(this.props.parent);
     const heading = field ? searchField(theme, field) : div()

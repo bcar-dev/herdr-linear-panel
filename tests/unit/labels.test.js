@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { blocks, childrenOf, frequent, groupOf, matching,
-  wornRows } from "../../mods/linear-panel/lib/labels.js";
+  appliedRows } from "../../mods/linear-panel/lib/labels.js";
 
 const label = (id, name, more = {}) => ({ id, name, color: "#fff", isGroup: false, parent: null, team: null, ...more });
 const ALL = [label("a", "OKR"), label("g", "Ticket type", { isGroup: true, team: { id: "t" } }),
@@ -9,12 +9,12 @@ const ALL = [label("a", "OKR"), label("g", "Ticket type", { isGroup: true, team:
 const labeled = (...ids) => ({ labels: { nodes: ids.map((id) => ({ id })) } });
 
 describe("labels", () => {
-  it("lists as frequent the labels worn on more than one issue, most worn first", () => {
+  it("lists as frequent the labels on more than one issue, most used first", () => {
     assert.deepEqual(frequent([labeled("a", "b"), labeled("a", "b"), labeled("b"), labeled("s")], ALL), ["b", "a"]);
     assert.deepEqual(frequent([labeled("a")], ALL), []);
   });
 
-  it("finds the wearable labels whose name has the query, groups left out", () => {
+  it("finds the labels an issue can take whose name has the query, groups left out", () => {
     assert.deepEqual(matching(ALL, " ty ")
       .map(({ id }) => id), []);
     assert.deepEqual(matching(ALL, "SP")
@@ -33,18 +33,18 @@ describe("labels", () => {
     });
 });
 
-describe("wornRows", () => {
+describe("appliedRows", () => {
   const all = [label("g", "Cycle drift cause", { isGroup: true, team: { id: "t" } }),
     label("late", "Late discovery", { parent: { id: "g" } }), label("sec", "Security"), label("bg", "Background task",
       { parent: { id: "g" } })];
 
   it("lists a label of a group as its group, holding the label, and any other label as itself", () => {
-    const rows = wornRows(all, ["late", "sec"]);
+    const rows = appliedRows(all, ["late", "sec"]);
     assert.deepEqual(rows.map(({ label, child }) => [label.id, child?.id ?? null]), [["g", "late"], ["sec", null]]);
   });
 
   it("lists a group once, and leaves out a label it does not know", () => {
-    assert.deepEqual(wornRows(all, ["late", "bg", "missing"]).map(({ label }) => label.id), ["g"]);
+    assert.deepEqual(appliedRows(all, ["late", "bg", "missing"]).map(({ label }) => label.id), ["g"]);
   });
 });
 

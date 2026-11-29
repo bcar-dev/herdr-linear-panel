@@ -2,11 +2,11 @@
 // (comments.js). The panel owns the page: it makes every change and opens a property's choices and the label picker
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, Input, InputState, ScrollHandle, Textarea } from "gpui-base";
-import { litAnchor } from "../channel.js";
+import { popupAnchorId } from "../channel.js";
 import { PROPERTY_COLUMNS, icon, pageCopies, priorityEntry } from "../config.js";
 import { Property, RequestKind, Side } from "../enums.js";
 import { NAME, openLink } from "../tracker.js";
-import { ButtonTone, button, chordCaps, cycleMark, face, litColor, mergeMark, pillRow, priorityMark, statusMark,
+import { ButtonTone, button, chordCaps, cycleMark, face, activeColor, mergeMark, pillRow, priorityMark, statusMark,
   teamMark, zoom } from "../ui.js";
 import { mix } from "../lib/color.js";
 import { cycleName, tense } from "../lib/cycles.js";
@@ -183,7 +183,7 @@ export class IssuePage {
       ...(merges(issue).length ? [mergeCard(this.panel, issue, theme)] : []),
     ];
     return [this.heading(theme, "Details"), ...cards.map((card, nth) => div()
-      .id(`page-detail-${nth}`)
+      .id(`page-details-${nth}`)
       .mb(Space.M)
       .px(Space.L)
       .flex_none()
@@ -283,7 +283,7 @@ export class IssuePage {
       .max_w_full()
       .mx(-LINE_PADDING_X_PX)
       .text_size(Text.LARGE)
-      .when(litAnchor() === id, (row) => row.bg(theme.hover));
+      .when(popupAnchorId() === id, (row) => row.bg(theme.hover));
   }
 
   /**
@@ -429,7 +429,7 @@ export class IssuePage {
     })
       .on_window_mouse_move(this.noteBounds(addId))
       .hover((style) => style.bg(theme.hover))
-      .when(litAnchor() === addId, (button) => button.bg(theme.hover));
+      .when(popupAnchorId() === addId, (button) => button.bg(theme.hover));
     const addLine = this.pageLine(theme, ADD_LABEL_LINE_ID)
       .on_window_mouse_move(this.noteBounds(ADD_LABEL_LINE_ID))
       .text_color(theme.muted);
@@ -466,7 +466,7 @@ export class IssuePage {
       .text_size(Text.BODY)
       .cursor_pointer()
       .hover((style) => style.bg(theme.hover))
-      .when(litAnchor() === id, (element) => element.bg(theme.hover));
+      .when(popupAnchorId() === id, (element) => element.bg(theme.hover));
     return this.panel.control(chip, (context) => this.panel.openers.chooseLabel(issue, label, context, id))
       .child(div()
         .size(9)
@@ -702,7 +702,7 @@ export class IssuePage {
       .bg(this.surfaceColor(theme)), close)
       .child(svg(icon("chevrons-right"))
         .size(16)
-        .text_color(litColor(theme, this.panel.hoveredControl === "page-back")));
+        .text_color(activeColor(theme, this.panel.hoveredControl === "page-back")));
     return v_flex()
       .flex_none()
       .border_b(1)

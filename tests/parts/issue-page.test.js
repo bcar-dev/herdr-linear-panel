@@ -54,7 +54,7 @@ describe("an issue's page", () => {
     const panel = await openFixLoginPage();
     const root = slideIn(panel);
     const composer = find(root, "comment-send");
-    panel.view.part.detail.comments.composer.type("Looks good", panel.context);
+    panel.view.part.issuePage.comments.composer.type("Looks good", panel.context);
     click(root, composer, panel.context);
     await panel.context.idle();
     const asked = panel.server.asked.find((request) => request.kind === "comment");
@@ -64,7 +64,7 @@ describe("an issue's page", () => {
   it("replies to a comment", async () => {
     const panel = await openFixLoginPage();
     const root = slideIn(panel);
-    panel.view.part.detail.comments.replies.get("c1")
+    panel.view.part.issuePage.comments.replies.get("c1")
       .type("Thanks", panel.context);
     click(root, find(root, "reply-c1-send"), panel.context);
     await panel.context.idle();
@@ -76,12 +76,12 @@ describe("an issue's page", () => {
     const panel = await openFixLoginPage();
     const root = slideIn(panel);
     const comments = () => panel.server.asked.filter((request) => request.kind === "comment");
-    panel.view.part.detail.comments.composer.type("Looks good", panel.context);
+    panel.view.part.issuePage.comments.composer.type("Looks good", panel.context);
     click(root, find(root, "comment-send"), panel.context);
     click(root, find(root, "comment-send"), panel.context);
     await panel.context.idle();
     assert.equal(comments().length, 1);
-    panel.view.part.detail.comments.composer.type("One more thing", panel.context);
+    panel.view.part.issuePage.comments.composer.type("One more thing", panel.context);
     const again = panel.draw();
     click(again, find(again, "comment-send"), panel.context);
     await panel.context.idle();
@@ -91,14 +91,14 @@ describe("an issue's page", () => {
   it("keeps what was typed and not sent for the next time the page opens, and forgets what was sent", async () => {
     const panel = await openFixLoginPage();
     slideIn(panel);
-    const { detail } = panel.view.part;
-    detail.comments.composer.type("Half a thought", panel.context);
-    detail.comments.replies.get("c1")
+    const { issuePage } = panel.view.part;
+    issuePage.comments.composer.type("Half a thought", panel.context);
+    issuePage.comments.replies.get("c1")
       .type("Agreed", panel.context);
     clickOn(panel, "page-back");
     panel.context.elapse();
     await clickRow(panel, "back-1");
-    const reopened = panel.view.part.detail;
+    const reopened = panel.view.part.issuePage;
     assert.equal(reopened.comments.composer.value(), "Half a thought");
     assert.equal(reopened.comments.replies.get("c1")
       .value(), "Agreed");
@@ -108,13 +108,13 @@ describe("an issue's page", () => {
     clickOn(panel, "page-back");
     panel.context.elapse();
     await clickRow(panel, "back-1");
-    assert.equal(panel.view.part.detail.comments.composer.value(), "");
+    assert.equal(panel.view.part.issuePage.comments.composer.value(), "");
   });
 
   it("stores the drafts, so that they outlast a restart", async () => {
     const panel = await openFixLoginPage();
     slideIn(panel);
-    panel.view.part.detail.comments.composer.type("Half a thought", panel.context);
+    panel.view.part.issuePage.comments.composer.type("Half a thought", panel.context);
     clickOn(panel, "page-back");
     panel.context.elapse();
     assert.deepEqual(new Store().drafts, new Map([["back-1:", "Half a thought"]]));
@@ -123,21 +123,21 @@ describe("an issue's page", () => {
   it("stores a draft as it is typed, before the page closes", async () => {
     const panel = await openFixLoginPage();
     slideIn(panel);
-    panel.view.part.detail.comments.composer.type("Half a thought", panel.context);
+    panel.view.part.issuePage.comments.composer.type("Half a thought", panel.context);
     assert.deepEqual(new Store().drafts, new Map([["back-1:", "Half a thought"]]));
   });
 
   it("gives a reply field to each thread, not to each reply", async () => {
     const panel = await openFixLoginPage();
-    assert.deepEqual([...panel.view.part.detail.comments.replies.keys()], ["c1"]);
+    assert.deepEqual([...panel.view.part.issuePage.comments.replies.keys()], ["c1"]);
   });
 
   it("saves a new title", async () => {
     const panel = await openFixLoginPage();
     slideIn(panel);
-    const { detail } = panel.view.part;
-    detail.title.type("Fix sign-in", panel.context);
-    detail.saveTitle(panel.context);
+    const { issuePage } = panel.view.part;
+    issuePage.title.type("Fix sign-in", panel.context);
+    issuePage.saveTitle(panel.context);
     await panel.context.idle();
     assert.deepEqual(panel.server.asked.find((request) => request.kind === "update").variables,
       { ids: ["back-1"], input: { title: "Fix sign-in" } });
@@ -155,10 +155,10 @@ describe("an issue's page", () => {
   it("slides back out on Escape, but leaves Escape to a field that has the keyboard", async () => {
     const panel = await openFixLoginPage();
     slideIn(panel);
-    panel.view.part.detail.focusedFieldCount = 1;
+    panel.view.part.issuePage.focusedFieldCount = 1;
     press(panel.draw(), "escape", panel.context);
     assert.equal(find(panel.draw(), "issue-page").$.style.left, 0);
-    panel.view.part.detail.focusedFieldCount = 0;
+    panel.view.part.issuePage.focusedFieldCount = 0;
     press(panel.draw(), "escape", panel.context);
     assert.equal(find(panel.draw(), "issue-page").$.style.left, SLID_OUT_LEFT);
   });
@@ -226,7 +226,7 @@ describe("a popup opened by its key on the page", () => {
     const root = settle(panel);
     const bounds = { x: 1040, y: 300, width: 100, height: 28 };
     note(root, "page-priority", bounds, panel.context);
-    panel.view.part.detail.scroll.scrolled = 50;
+    panel.view.part.issuePage.scroll.scrolled = 50;
     press(panel.draw(), "p", panel.context);
     const popup = host.overlays.at(-1);
     assert.equal(popup.props.page, "priority");
@@ -254,7 +254,7 @@ describe("a press on the page", () => {
     send(root, input, "on_mouse_down:left", at(950, 120), panel.context);
     assert.equal(focuses(root), before + 1);
     // The press, on the field or in the padding around it, gives the field the keyboard
-    assert.equal(panel.view.part.detail.title.focused, 1);
+    assert.equal(panel.view.part.issuePage.title.focused, 1);
   });
 
   it("gives the keyboard back from a comment's text to the panel on a press on a page control", async () => {
@@ -262,16 +262,16 @@ describe("a press on the page", () => {
     const root = slideIn(panel);
     const commentText = [...walk(root)].find((node) => node.$.kind === "TextView" && node.$.args[0] === "body-c1");
     send(root, commentText, "on_mouse_down:left", at(950, 400), panel.context);
-    assert.equal(panel.view.part.detail.commentHasKeyboard, true);
+    assert.equal(panel.view.part.issuePage.commentHasKeyboard, true);
     clickOn(panel, "page-status");
-    assert.equal(panel.view.part.detail.commentHasKeyboard, false);
+    assert.equal(panel.view.part.issuePage.commentHasKeyboard, false);
   });
 
   it("keeps the panel's focused look while a field or a comment's text has the keyboard", async () => {
     const panel = await openFixLoginPage();
     slideIn(panel);
     const borderColor = () => find(panel.draw(), "issues-panel").$.style.border_color;
-    const { composer } = panel.view.part.detail.comments;
+    const { composer } = panel.view.part.issuePage.comments;
     assert.equal(borderColor(), "theme.border");
     composer.context = panel.context;
     composer.focus();
@@ -290,7 +290,7 @@ describe("a press on the page", () => {
 describe("a property's choices from the page", () => {
   it("open on the right of the line pressed", async () => {
     const panel = await openFixLoginPage();
-    panel.view.part.detail.columns = 1;
+    panel.view.part.issuePage.columns = 1;
     const root = slideIn(panel);
     const line = find(root, "page-status");
     const bounds = { x: 920, y: 300, width: 120, height: 24 };
@@ -305,7 +305,7 @@ describe("a property's choices from the page", () => {
 describe("a long page of choices from the page", () => {
   it("starts level with the line pressed and shrinks to the room below, instead of being pulled up", async () => {
     const panel = await openFixLoginPage();
-    panel.view.part.detail.columns = 1;
+    panel.view.part.issuePage.columns = 1;
     const root = slideIn(panel);
     enter(panel);
     const line = find(root, "page-cycle");
@@ -341,7 +341,7 @@ describe("the pickers of the properties", () => {
     const xs = [];
     for (const [id, width] of [["page-status", 100], ["page-priority", 70]]) {
       const panel = await openFixLoginPage();
-      panel.view.part.detail.columns = 1;
+      panel.view.part.issuePage.columns = 1;
       const root = slideIn(panel);
       const line = find(root, id);
       const bounds = { x: 920, y: 300, width, height: 24 };
@@ -366,7 +366,7 @@ describe("the properties in a grid", () => {
     [3, [propertyLines.slice(0, 2), propertyLines.slice(2, 4), propertyLines.slice(4)]]]) {
     it(`sets the six properties in ${columns} column${columns > 1 ? "s" : ""}`, async () => {
       const panel = await openFixLoginPage();
-      panel.view.part.detail.columns = columns;
+      panel.view.part.issuePage.columns = columns;
       assert.deepEqual(columnsOf(slideIn(panel)), expected);
     });
   }
@@ -474,11 +474,11 @@ describe("the top of the page", () => {
   it("copies on the same shortcuts as the buttons, unless a field has the keyboard", async () => {
     const panel = await openFixLoginPage();
     slideIn(panel);
-    panel.view.part.detail.focusedFieldCount = 1;
+    panel.view.part.issuePage.focusedFieldCount = 1;
     press(panel.draw(), ".", panel.context, { platform: true });
     await panel.context.idle();
     assert.equal(panel.context.clipboard, null);
-    panel.view.part.detail.focusedFieldCount = 0;
+    panel.view.part.issuePage.focusedFieldCount = 0;
     press(panel.draw(), ".", panel.context, { platform: true });
     await panel.context.idle();
     assert.equal(panel.context.clipboard, "BACK-1");
@@ -601,7 +601,7 @@ const descriptionViews = (panel) => [...walk(find(slideIn(panel), "issue-page"))
     .startsWith("description"));
 const openWithDescription = async (description = DESCRIPTION) => {
   const panel = await openFixLoginPage();
-  panel.view.part.detail.comments.description = description;
+  panel.view.part.issuePage.comments.description = description;
   return panel;
 };
 

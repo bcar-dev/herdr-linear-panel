@@ -57,18 +57,18 @@ describe("the row a popup is open on", () => {
   const startFieldProps = { part: "start", issue: { id: "back-1", identifier: "BACK-1" }, agentName: "Codex",
     overlay: "overlay-1" };
   beforeEach(() => reset());
-  const litRow = () => host.shared["linear-panel.open"];
+  const highlightedRow = () => host.shared["linear-panel.open"];
 
   it("is unlit when its popup closes", () => {
     host.shared["linear-panel.open"] = { issue: "back-1", owner: "overlay-1" };
     mount(startFieldProps).view.close();
-    assert.equal(litRow(), null);
+    assert.equal(highlightedRow(), null);
   });
 
   it("stays lit when a later popup took it over", () => {
     host.shared["linear-panel.open"] = { issue: "back-1", owner: "overlay-2" };
     mount(startFieldProps).view.close();
-    assert.deepEqual(litRow(), { issue: "back-1", owner: "overlay-2" });
+    assert.deepEqual(highlightedRow(), { issue: "back-1", owner: "overlay-2" });
   });
 
   it("its popup lists itself among the open popups, and unlists itself when it goes", () => {
@@ -95,7 +95,7 @@ describe("the row a popup is open on", () => {
 
   it("is unlit when the panel starts over", async () => {
     await startPanel({ app: { shared: { "linear-panel.open": { issue: "back-1", owner: "overlay-9" } } } });
-    assert.equal(litRow(), null);
+    assert.equal(highlightedRow(), null);
   });
 });
 
