@@ -1,8 +1,12 @@
 // A stand-in for Herdr's "gpui-base" module: the flex helpers and the text field
 import { element } from "./elements.js";
 
-export const v_flex = () => element("v_flex");
-export const h_flex = () => element("h_flex");
+export function v_flex() {
+  return element("v_flex");
+}
+export function h_flex() {
+  return element("h_flex");
+}
 
 /** The state of a text field. A test types with `type(text, context)` and presses Enter with `submit(context)` */
 export const InputState = {

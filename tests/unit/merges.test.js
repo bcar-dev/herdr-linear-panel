@@ -4,11 +4,13 @@ import { chipLabel, clipped, initials, merges, reference, reviewedBy, standing, 
   from "../../mods/linear-panel/lib/merges.js";
 
 const NOW = Date.parse("2026-11-24T10:00:00.000Z");
-const merge = (status, more = {}) => ({
-  sourceType: "gitlab", url: "https://gitlab.com/worklife-io/nuxt-frontend/-/merge_requests/3463", number: 3463,
-  title: "Reload the page", status, repoLogin: "worklife-io", repoName: "nuxt-frontend",
-  createdAt: "2026-11-24T07:00:00.000Z", mergedAt: null, closedAt: null, userLogin: "benjamin.carlier", ...more,
-});
+function merge(status, more = {}) {
+  return {
+    sourceType: "gitlab", url: "https://gitlab.com/worklife-io/nuxt-frontend/-/merge_requests/3463", number: 3463,
+    title: "Reload the page", status, repoLogin: "worklife-io", repoName: "nuxt-frontend",
+    createdAt: "2026-11-24T07:00:00.000Z", mergedAt: null, closedAt: null, userLogin: "benjamin.carlier", ...more,
+  };
+}
 const PHOENIX = merge("open", { sourceType: "github", url: "https://github.com/WorklifeCare/phoenix/pull/47",
   number: 47, repoLogin: "WorklifeCare", repoName: "phoenix" });
 

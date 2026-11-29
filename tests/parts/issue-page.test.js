@@ -405,14 +405,18 @@ describe("the addresses the page opens", () => {
   it("opens a page of the tracker in its app first, from a link in the text", async () => {
     const panel = await openFixLoginPage();
     const link = "https://linear.app/acme/issue/BACK-2";
-    for (const handler of body(panel).$.handlers.on_link_click) handler(link, panel.context);
+    for (const handler of body(panel).$.handlers.on_link_click) {
+      handler(link, panel.context);
+    }
     await panel.context.idle();
     assert.deepEqual(host.ran.at(-1).args, ["linear://linear.app/acme/issue/BACK-2"]);
   });
 
   it("opens any other address, a merge request included, in the browser", async () => {
     const panel = await openFixLoginPage();
-    for (const handler of body(panel).$.handlers.on_link_click) handler("https://example.com/x", panel.context);
+    for (const handler of body(panel).$.handlers.on_link_click) {
+      handler("https://example.com/x", panel.context);
+    }
     clickOn(panel, "page-merge-https://gitlab.com/acme/app/-/merge_requests/12");
     await panel.context.idle();
     const openedAddresses = host.ran.filter((ran) => ran.command === "open")
@@ -540,11 +544,15 @@ describe("the top of the panel while a page is open", () => {
 
   it("has none of the list's buttons or count, which go with the list", async () => {
     const panel = await openFixLoginPage();
-    for (const id of ["new-issue", "display-options", "reload"]) assert.notEqual(find(panel.draw(), id), null);
+    for (const id of ["new-issue", "display-options", "reload"]) {
+      assert.notEqual(find(panel.draw(), id), null);
+    }
     slideIn(panel);
     panel.context.elapse();
     const root = panel.draw();
-    for (const id of ["new-issue", "display-options", "reload"]) assert.equal(find(root, id), null);
+    for (const id of ["new-issue", "display-options", "reload"]) {
+      assert.equal(find(root, id), null);
+    }
     assert.doesNotMatch(text(root), /issues?$/m);
   });
 });
@@ -596,14 +604,16 @@ describe("a list the tracker answers a page at a time", () => {
 /** Four blocks: each heading splits the text */
 const DESCRIPTION = "# Title\n\nfirst line\nsecond line\n\n## Next\n\nlast";
 
-const descriptionViews = (panel) => [...walk(find(slideIn(panel), "issue-page"))]
-  .filter((node) => node.$.kind === "TextView" && String(node.$.args[0])
-    .startsWith("description"));
-const openWithDescription = async (description = DESCRIPTION) => {
+function descriptionViews(panel) {
+  return [...walk(find(slideIn(panel), "issue-page"))]
+    .filter((node) => node.$.kind === "TextView" && String(node.$.args[0])
+      .startsWith("description"));
+}
+async function openWithDescription(description = DESCRIPTION) {
   const panel = await openFixLoginPage();
   panel.view.part.issuePage.comments.description = description;
   return panel;
-};
+}
 
 describe("the description", () => {
   it("is drawn as Markdown, each heading at its own size, and read-only", async () => {

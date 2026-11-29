@@ -17,7 +17,9 @@ export function assigneeRows(targets, teams, projectMembers, myId) {
     ?? targets.find((issue) => issue.assignee?.id === myId)?.assignee;
   /** @type {Map<string, Member>} */
   const firstGroup = new Map(signedInUser ? [[signedInUser.id, signedInUser]] : []);
-  for (const { assignee } of targets) if (assignee) firstGroup.set(assignee.id, assignee);
+  for (const { assignee } of targets) {
+    if (assignee) firstGroup.set(assignee.id, assignee);
+  }
   const listed = new Set(firstGroup.keys());
   /** @param {Member[]} members */
   const unlisted = (members) => members.filter((member) => !listed.has(member.id) && listed.add(member.id))

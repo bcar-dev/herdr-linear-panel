@@ -42,24 +42,50 @@ export function reset(changes = {}) {
 }
 reset();
 
-export const theme = () => new Proxy({}, { get: (_colors, name) => `theme.${String(name)}` });
-export const window = () => ({ platform: host.platform });
-export const props = () => host.props;
-export const layout = () => host.layout;
-export const settings = () => host.settings;
-export const checking = () => host.checking;
-export const knownAgents = async () => {
+export function theme() {
+  return new Proxy({}, { get: (_colors, name) => `theme.${String(name)}` });
+}
+export function window() {
+  return { platform: host.platform };
+}
+export function props() {
+  return host.props;
+}
+export function layout() {
+  return host.layout;
+}
+export function settings() {
+  return host.settings;
+}
+export function checking() {
+  return host.checking;
+}
+export async function knownAgents() {
   if (host.agentsError) throw new Error(host.agentsError);
   return host.agents;
-};
-export const shared = (key) => host.shared[key];
-export const setShared = (key, value) => { host.shared[key] = value; return null; };
-export const spaces = () => host.spaces;
-export const panes = () => host.panes;
-export const focused = () => host.focused;
-export const home = () => "/home/me";
-export const appHome = () => "/home/me/.config/herdr-app";
-export const readTextFile = async (path) => host.files[path] ?? null;
+}
+export function shared(key) {
+  return host.shared[key];
+}
+export function setShared(key, value) { host.shared[key] = value; return null; }
+export function spaces() {
+  return host.spaces;
+}
+export function panes() {
+  return host.panes;
+}
+export function focused() {
+  return host.focused;
+}
+export function home() {
+  return "/home/me";
+}
+export function appHome() {
+  return "/home/me/.config/herdr-app";
+}
+export async function readTextFile(path) {
+  return host.files[path] ?? null;
+}
 
 export async function exec(command, args = [], options = {}) {
   host.ran.push({ command, args, options });

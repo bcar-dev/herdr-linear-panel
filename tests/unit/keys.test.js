@@ -3,8 +3,9 @@ import { describe, it } from "node:test";
 import { PAGE_KEYS, PROPERTIES, capHeld, commandDown, copyCaps, copyShortcut, noChordModifier, pageShortcut, panelKey,
   propertyKey, typedKey } from "../../mods/linear-panel/lib/keys.js";
 
-const press = (key, held = {}) =>
-  ({ key, modifiers: { platform: false, control: false, shift: false, alt: false, ...held } });
+function press(key, held = {}) {
+  return { key, modifiers: { platform: false, control: false, shift: false, alt: false, ...held } };
+}
 
 describe("typedKey", () => {
   it("spells a shifted key in capitals", () => {

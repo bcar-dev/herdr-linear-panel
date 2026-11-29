@@ -104,18 +104,20 @@ function valued(property, value) {
  * @param {string} id
  * @param {Parameters<typeof brightenOnHover>[5]} options
  */
-const chip = (panel, theme, id, options) => brightenOnHover(panel,
-  h_flex()
-    .h(20)
-    .px(6)
-    .gap(Space.XS)
-    .flex_none()
-    .items_center()
-    .rounded(Radius.BOX)
-    .border_1()
-    .border_color(theme.border)
-    .text_size(Text.CAPTION),
-  id, theme.muted, theme.foreground, options);
+function chip(panel, theme, id, options) {
+  return brightenOnHover(panel,
+    h_flex()
+      .h(20)
+      .px(6)
+      .gap(Space.XS)
+      .flex_none()
+      .items_center()
+      .rounded(Radius.BOX)
+      .border_1()
+      .border_color(theme.border)
+      .text_size(Text.CAPTION),
+    id, theme.muted, theme.foreground, options);
+}
 
 /**
  * Returns the element and its size, which places the tooltip, or null until the tracker answers
@@ -453,7 +455,11 @@ function chips(panel, issue, theme, popupOpen, team, estimateWidth) {
     .flex_none()
     .gap(Space.XS)
     .items_center()
-    .children(mergesChip ? [panel.control(mergesChip, () => { for (const merge of linked) openLink(merge.url); })
+    .children(mergesChip ? [panel.control(mergesChip, () => {
+      for (const merge of linked) {
+        openLink(merge.url);
+      } 
+    })
       .on_mouse_down("right", (_event, context) => context.stop_propagation())
       .child(mergeMark(tinted(linked), ROW_MARK_PX))
       .child(chipLabel(linked))] : [])

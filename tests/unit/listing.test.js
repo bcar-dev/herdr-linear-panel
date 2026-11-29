@@ -2,15 +2,23 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { byTitle, completedNote, filters, groups, isFinished, points } from "../../mods/linear-panel/lib/listing.js";
 
-const state = (name, type, position) => ({ id: name, name, type, position });
+function state(name, type, position) {
+  return { id: name, name, type, position };
+}
 const backlog = state("Backlog", "backlog", 0);
 const todo = state("Todo", "unstarted", 1);
 const doing = state("In Progress", "started", 2);
 const review = state("In Review", "started", 3);
 const done = state("Done", "completed", 4);
-const issue = (identifier, priority, status, title = identifier) => ({ identifier, priority, state: status, title });
-const statusNames = (list) => list.map((group) => group.state.name);
-const identifiers = (list) => list.map((group) => group.issues.map((issue) => issue.identifier));
+function issue(identifier, priority, status, title = identifier) {
+  return { identifier, priority, state: status, title };
+}
+function statusNames(list) {
+  return list.map((group) => group.state.name);
+}
+function identifiers(list) {
+  return list.map((group) => group.issues.map((issue) => issue.identifier));
+}
 
 describe("byTitle", () => {
   it("ignores case and puts spaces, punctuation, digits, then letters", () => {

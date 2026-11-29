@@ -3,7 +3,9 @@ import { describe, it } from "node:test";
 import { changeable, commonEstimates, commonMembers, commonStates, estimateLabel, estimateText, markFor, moves,
   startedIcon, statusIcon, workflow } from "../../mods/linear-panel/lib/teams.js";
 
-const state = (name, type, position) => ({ id: name, name, type, position });
+function state(name, type, position) {
+  return { id: name, name, type, position };
+}
 
 describe("workflow", () => {
   it("orders states as the workflow runs, by type then by position", () => {

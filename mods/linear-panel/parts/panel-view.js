@@ -36,8 +36,10 @@ const SPINNER_TURN_MS = 900;
  * How wide the longest of the texts is, in pixels before zoom
  * @param {string[]} texts
  */
-const widest = (texts) => textWidth(
-  texts.reduce((longest, text) => (text.length > longest.length ? text : longest), ""), COLUMN_CHARACTER_WIDTH_PX);
+function widest(texts) {
+  return textWidth(
+    texts.reduce((longest, text) => (text.length > longest.length ? text : longest), ""), COLUMN_CHARACTER_WIDTH_PX);
+}
 
 /**
  * @param {DrawnPanel} panel
@@ -187,7 +189,9 @@ function pageOf(panel, theme, page) {
  * @param {number} count
  * @param {boolean} hasMore whether the view holds more issues than the panel loaded
  */
-const issueCount = (count, hasMore) => (hasMore ? `${count}+ issues` : `${count} ${count === 1 ? "issue" : "issues"}`);
+function issueCount(count, hasMore) {
+  return hasMore ? `${count}+ issues` : `${count} ${count === 1 ? "issue" : "issues"}`;
+}
 
 /**
  * The total of the view, in the mode the groups' totals are in: the number of issues, or their estimates. Like
@@ -219,12 +223,14 @@ function totalButton(panel, theme, issues) {
  * @param {string} text
  * @param {Color} color
  */
-const note = (text, color) => div()
-  .flex_none()
-  .px(16)
-  .text_size(Text.SMALL)
-  .text_color(color)
-  .child(text);
+function note(text, color) {
+  return div()
+    .flex_none()
+    .px(16)
+    .text_size(Text.SMALL)
+    .text_color(color)
+    .child(text);
+}
 
 /**
  * @param {DrawnPanel} panel
@@ -263,32 +269,34 @@ function pill(panel, theme, { id: view, label, icon: name }, nth) {
  * @param {DrawnPanel} panel
  * @param {Theme} theme
  */
-const toolbar = (panel, theme) => h_flex()
-  .flex_none()
-  .px(8)
-  .pt(8)
-  .pb(6)
-  .gap(Space.XS)
-  .items_center()
-  .children(VIEWS.map((entry, nth) => pill(panel, theme, entry, nth)))
-  .child(div()
-    .flex_1())
-  .child(panel.iconButton(theme, {
-    id: "new-issue",
-    label: "Create new issue",
-    caps: ["C"],
-    name: "create",
-    glyphPx: NEW_ISSUE_GLYPH_PX,
-    action: () => panel.openers.compose(),
-  }))
-  .child(panel.iconButton(theme, {
-    id: "display-options",
-    label: "Show display options",
-    caps: [Keycap.SHIFT, "V"],
-    name: "display",
-    action: () => panel.openers.displayOptions(),
-  }))
-  .child(reloadButton(panel, theme));
+function toolbar(panel, theme) {
+  return h_flex()
+    .flex_none()
+    .px(8)
+    .pt(8)
+    .pb(6)
+    .gap(Space.XS)
+    .items_center()
+    .children(VIEWS.map((entry, nth) => pill(panel, theme, entry, nth)))
+    .child(div()
+      .flex_1())
+    .child(panel.iconButton(theme, {
+      id: "new-issue",
+      label: "Create new issue",
+      caps: ["C"],
+      name: "create",
+      glyphPx: NEW_ISSUE_GLYPH_PX,
+      action: () => panel.openers.compose(),
+    }))
+    .child(panel.iconButton(theme, {
+      id: "display-options",
+      label: "Show display options",
+      caps: [Keycap.SHIFT, "V"],
+      name: "display",
+      action: () => panel.openers.displayOptions(),
+    }))
+    .child(reloadButton(panel, theme));
+}
 
 /**
  * @param {DrawnPanel} panel
@@ -329,26 +337,28 @@ function list(panel, theme, sections) {
 }
 
 /** @param {Theme} theme */
-const spinner = (theme) => div()
-  .absolute()
-  .inset_0()
-  .flex()
-  .items_center()
-  .justify_center()
-  .child(div()
-    .size(40)
+function spinner(theme) {
+  return div()
+    .absolute()
+    .inset_0()
     .flex()
     .items_center()
     .justify_center()
-    .rounded_full()
-    .bg(theme.popover)
-    .border_1()
-    .border_color(theme.border)
-    .shadow_md()
-    .child(svg(herdrIcon("spinner"))
-      .size(18)
-      .text_color(theme.muted)
-      .spin(SPINNER_TURN_MS)));
+    .child(div()
+      .size(40)
+      .flex()
+      .items_center()
+      .justify_center()
+      .rounded_full()
+      .bg(theme.popover)
+      .border_1()
+      .border_color(theme.border)
+      .shadow_md()
+      .child(svg(herdrIcon("spinner"))
+        .size(18)
+        .text_color(theme.muted)
+        .spin(SPINNER_TURN_MS)));
+}
 
 /**
  * @param {DrawnPanel} panel

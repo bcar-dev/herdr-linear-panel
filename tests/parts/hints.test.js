@@ -5,10 +5,16 @@ import { fakeContext } from "../host/mount.js";
 import { Hints } from "../../mods/linear-panel/parts/hints.js";
 
 describe("Hints.press, which a control's own handler calls", () => {
-  const over = (node, on, context) => { for (const handler of node.$.handlers.on_hover) handler(on, context); };
+  const over = (node, on, context) => {
+    for (const handler of node.$.handlers.on_hover) {
+      handler(on, context);
+    } 
+  };
   const move = (node, context) => {
     const bounds = { x: 0, y: 0, width: 10, height: 10 };
-    for (const handler of node.$.handlers.on_mouse_move) handler({ bounds }, context);
+    for (const handler of node.$.handlers.on_mouse_move) {
+      handler({ bounds }, context);
+    }
   };
 
   it("keeps the tooltip of the control the pointer is on away, whichever handler of it runs first", () => {

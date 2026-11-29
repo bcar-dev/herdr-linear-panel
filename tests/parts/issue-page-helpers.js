@@ -17,11 +17,13 @@ export const LABELS = [
     team: { id: "team-back" } },
 ];
 /** BACK-1, the issue whose page the tests open, with one open merge request */
-export const fixLogin = () => issue("BACK-1", "Fix login", BACK, "In Progress", {
-  priority: 1, estimate: 3, cycle: CURRENT_CYCLE,
-  attachments: { nodes: [mergeRequest("gitlab", "acme/app", 12, "open")] } });
+export function fixLogin() {
+  return issue("BACK-1", "Fix login", BACK, "In Progress", {
+    priority: 1, estimate: 3, cycle: CURRENT_CYCLE,
+    attachments: { nodes: [mergeRequest("gitlab", "acme/app", 12, "open")] } });
+}
 
-export const slideIn = (panel) => { panel.context.elapse(); return panel.draw(); };
+export function slideIn(panel) { panel.context.elapse(); return panel.draw(); }
 
 /**
  * A panel with these issues, a plain click on BACK-1's row opening its page, with everything the page reads. The
@@ -35,7 +37,9 @@ export async function openPage(issues, { slide = false, wait = true } = {}) {
   if (slide) slideIn(panel);
   return panel;
 }
-export const openFixLoginPage = () => openPage([fixLogin()]);
+export function openFixLoginPage() {
+  return openPage([fixLogin()]);
+}
 
 export function clickOn(panel, id) {
   const root = panel.draw();
@@ -45,8 +49,10 @@ export function clickOn(panel, id) {
 export const OKR = { id: "l-okr", name: "OKR", color: "#f2c94c", parent: null };
 export const SPEC = { id: "l-spec", name: "Spec", color: "#f2c94c", parent: { id: "l-type" } };
 /** The page of an issue with these labels, slid in */
-export const openPageWithLabels = (...labels) => openPage([issue("BACK-1", "Fix login", BACK, "In Progress",
-  { cycle: CURRENT_CYCLE, labels: { nodes: labels } })], { slide: true });
+export function openPageWithLabels(...labels) {
+  return openPage([issue("BACK-1", "Fix login", BACK, "In Progress",
+    { cycle: CURRENT_CYCLE, labels: { nodes: labels } })], { slide: true });
+}
 /** Presses a label of the issue's page, as a click with the control's place */
 export function pressLabel(panel, id) {
   const root = panel.draw();

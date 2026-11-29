@@ -5,7 +5,9 @@ import { timeInStatuses, timeLabel } from "../../mods/linear-panel/lib/history.j
 const TRIAGE = { id: "triage", name: "Triage" };
 const DOING = { id: "doing", name: "In Progress" };
 const REVIEW = { id: "review", name: "Code Review" };
-const at = (time) => `2026-11-19T${time}.000Z`;
+function at(time) {
+  return `2026-11-19T${time}.000Z`;
+}
 const NOW = Date.parse("2026-11-22T16:00:00.000Z");
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;

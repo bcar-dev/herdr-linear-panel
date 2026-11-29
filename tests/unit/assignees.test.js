@@ -2,10 +2,14 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { assigneeRows } from "../../mods/linear-panel/lib/assignees.js";
 
-const person = (id) => ({ id, name: id, displayName: id, initials: id[0], avatarBackgroundColor: null });
+function person(id) {
+  return { id, name: id, displayName: id, initials: id[0], avatarBackgroundColor: null };
+}
 const [ada, bob, cy, di] = ["ada", "bob", "cy", "di"].map(person);
 const TEAM = { members: [ada, bob, cy, di] };
-const idsAndGroups = (rows) => rows.map(({ member, group }) => [member?.id ?? null, group]);
+function idsAndGroups(rows) {
+  return rows.map(({ member, group }) => [member?.id ?? null, group]);
+}
 
 describe("assigneeRows", () => {
   it("lists No assignee, the signed-in user, the assignee, then project members, then team members, each once", () => {

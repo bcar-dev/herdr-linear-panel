@@ -42,7 +42,9 @@ const Flag = Object.freeze({ OFF: "0", ON: "1" });
  * @param {string} name
  * @param {NamedOption<T>[]} options
  */
-const stored = (name, options) => options.find(({ id }) => id === readSetting(name))?.id;
+function stored(name, options) {
+  return options.find(({ id }) => id === readSetting(name))?.id;
+}
 
 /** @param {string} name */
 function storedNames(name) {
@@ -124,8 +126,11 @@ export class Panel {
    */
   poll(context) {
     if (!dock.isShown() || Date.now() < this.loader.pausedUntil) return;
-    if (this.loader.loadedAt === 0) this.loader.reload(context);
-    else this.loader.reloadQuietly(context);
+    if (this.loader.loadedAt === 0) {
+      this.loader.reload(context);
+    } else {
+      this.loader.reloadQuietly(context);
+    }
   }
 
   ticked() {
@@ -213,7 +218,8 @@ export class Panel {
   show(view, context) {
     this.view = view;
     this.selection = new Selection();
-    this.highlightedId = this.hoveredControl = null;
+    this.highlightedId = null;
+    this.hoveredControl = null;
     this.hints.clear();
     writeSetting("view", view);
     context.notify();
@@ -229,8 +235,11 @@ export class Panel {
    */
   key(event, context) {
     if (this.loader.needsKey) return;
-    if (this.issuePage) issuePageKey(this, this.issuePage, event, context);
-    else listKey(this, event, context);
+    if (this.issuePage) {
+      issuePageKey(this, this.issuePage, event, context);
+    } else {
+      listKey(this, event, context);
+    }
   }
 
   /**
@@ -389,8 +398,11 @@ export class Panel {
   release(issue, group, context, event) {
     if (!this.drag.clicked(issue.id)) return this.drop(group, context);
     this.drag.cancel();
-    if (commandDown(event.modifiers, isMac())) openPage(issue.url);
-    else this.openIssuePage(issue, context);
+    if (commandDown(event.modifiers, isMac())) {
+      openPage(issue.url);
+    } else {
+      this.openIssuePage(issue, context);
+    }
   }
 
   /**
@@ -412,7 +424,8 @@ export class Panel {
       context.timer.after(PAGE_SETTLE_DELAY_MS, (context) => {
         if (this.issuePage !== page || !page.shown) return;
         page.settled = true;
-        this.highlightedId = this.hoveredControl = null;
+        this.highlightedId = null;
+        this.hoveredControl = null;
         context.notify();
       });
     });

@@ -45,11 +45,19 @@ export function fakeContext() {
     elapse(ms = Infinity) {
       const due = context.timers.filter((timer) => !timer.repeats && timer.ms <= ms);
       context.timers = context.timers.filter((timer) => !due.includes(timer));
-      if (!context.closed) for (const timer of due) timer.run(context);
+      if (!context.closed) {
+        for (const timer of due) {
+          timer.run(context);
+        }
+      }
     },
     // Runs the repeating timers once
     tick() {
-      if (!context.closed) for (const timer of context.timers.filter((timer) => timer.repeats)) timer.run(context);
+      if (!context.closed) {
+        for (const timer of context.timers.filter((timer) => timer.repeats)) {
+          timer.run(context);
+        }
+      }
     },
   };
   return context;

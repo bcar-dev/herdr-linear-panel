@@ -145,16 +145,17 @@ the mod:
 ## Development
 
 The mod is plain JavaScript typed through JSDoc: `types.d.ts` declares the shapes, JSDoc comments name them, and the
-TypeScript compiler checks every file. The tests need Node 26 or later and no packages. TypeScript and ESLint, for the
-type check and the linter, are dev dependencies; pnpm installs them and waits ten days before taking any new release
-(`pnpm-workspace.yaml`).
+TypeScript compiler checks every file. The tests need Node 26 or later and no packages. TypeScript, ESLint and ESLint's
+stylistic plugin, for the type check and the linter, are dev dependencies; pnpm installs them and waits ten days before
+taking any new release (`pnpm-workspace.yaml`).
 
 ```sh
 pnpm install        # once: TypeScript and ESLint, for the two checks below
 pnpm test           # unit tests, and every part driven in a stand-in for Herdr
 pnpm run typecheck  # the strict TypeScript check; needs gpui-kit.d.ts, which Herdr writes into the mod's folder
 pnpm run lint       # ESLint: its recommended rules, two-space indent, one call per line in a chain of three or
-                    # more, and names spelled out (no single letters, no `cx` for a context)
+                    # more, braces around every loop body, top-level functions declared with `function`, `@private`
+                    # instead of `#`, and names spelled out (no single letters, no `cx` for a context)
 pnpm run check      # Herdr's own check of the mod
 pnpm run link       # link mods/linear-panel into your Herdr folder, once
 pnpm run reload     # make Herdr load your changes

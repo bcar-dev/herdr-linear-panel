@@ -8,12 +8,14 @@ const ROOT = new URL("../..", import.meta.url).pathname;
 const MOD = join(ROOT, "mods", "linear-panel");
 
 /** @param {string} directory */
-const sources = (directory) => readdirSync(directory, { withFileTypes: true })
-  .flatMap((entry) => {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) return sources(path);
-    return entry.name.endsWith(".js") ? [readFileSync(path, "utf8")] : [];
-  });
+function sources(directory) {
+  return readdirSync(directory, { withFileTypes: true })
+    .flatMap((entry) => {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) return sources(path);
+      return entry.name.endsWith(".js") ? [readFileSync(path, "utf8")] : [];
+    });
+}
 
 it("names only constants the mod has, with the values it gives them", () => {
   const code = sources(MOD)

@@ -12,9 +12,10 @@ const WORKFLOW = [
 ];
 
 /** @param {WorkflowState[]} states */
-export const workflow = (states) =>
-  [...states].sort((first, second) =>
+export function workflow(states) {
+  return [...states].sort((first, second) =>
     WORKFLOW.indexOf(first.type) - WORKFLOW.indexOf(second.type) || first.position - second.position);
+}
 
 /**
  * The fraction of its pie a started state fills, by its place among the team's started states: half for the only
@@ -115,44 +116,54 @@ export function estimateText(team, value) {
  * Matched by name, in the first team's order
  * @param {Team[]} teams
  */
-export const commonStates = (teams) =>
-  workflow(teams[0]?.states ?? [])
+export function commonStates(teams) {
+  return workflow(teams[0]?.states ?? [])
     .filter((state) => teams.every((team) => team.states.some((other) => other.name === state.name)));
+}
 
 /** @param {Pick<Member, "displayName" | "name">} member */
-export const memberName = (member) => member.displayName || member.name;
+export function memberName(member) {
+  return member.displayName || member.name;
+}
 
 /**
  * Matched by id, sorted by the name the panel shows
  * @param {Team[]} teams
  */
-export const commonMembers = (teams) =>
-  (teams[0]?.members ?? [])
+export function commonMembers(teams) {
+  return (teams[0]?.members ?? [])
     .filter((member) => teams.every((team) => team.members.some((other) => other.id === member.id)))
     .sort((first, second) => byTitle(memberName(first), memberName(second)));
+}
 
 /** @param {Team[]} teams */
-export const commonEstimates = ([first, ...rest]) => (first ? estimates(first)
-  .filter((value) => rest.every((team) => estimates(team)
-    .includes(value))) : []);
+export function commonEstimates([first, ...rest]) {
+  return first ? estimates(first)
+    .filter((value) => rest.every((team) => estimates(team)
+      .includes(value))) : [];
+}
 
 /**
  * A cycle belongs to one team: only issues of a single team share any
  * @param {Team[]} teams
  */
-export const commonCycles = ([first, ...rest]) => (first && !rest.length ? first.cycles ?? [] : []);
+export function commonCycles([first, ...rest]) {
+  return first && !rest.length ? first.cycles ?? [] : [];
+}
 
 /**
  * Without a team (none is loaded yet), only the priority, which every issue has
  * @param {Team[]} teams
  */
-export const changeable = (teams) => [
-  commonStates(teams).length > 0 && Property.STATUS,
-  Property.PRIORITY,
-  commonMembers(teams).length > 0 && Property.ASSIGN,
-  commonEstimates(teams).length > 0 && Property.ESTIMATE,
-  commonCycles(teams).length > 0 && Property.CYCLE,
-].filter(Boolean);
+export function changeable(teams) {
+  return [
+    commonStates(teams).length > 0 && Property.STATUS,
+    Property.PRIORITY,
+    commonMembers(teams).length > 0 && Property.ASSIGN,
+    commonEstimates(teams).length > 0 && Property.ESTIMATE,
+    commonCycles(teams).length > 0 && Property.CYCLE,
+  ].filter(Boolean);
+}
 
 /**
  * Whether all, some or none (null) of `values` equal `value`

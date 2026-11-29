@@ -26,10 +26,14 @@ const TENSE_ICONS = {
 };
 
 /** @param {CycleTense} tense */
-export const cycleIcon = (tense) => TENSE_ICONS[tense];
+export function cycleIcon(tense) {
+  return TENSE_ICONS[tense];
+}
 
 /** @param {Cycle} cycle */
-export const cycleName = (cycle) => cycle.name || `Cycle ${cycle.number}`;
+export function cycleName(cycle) {
+  return cycle.name || `Cycle ${cycle.number}`;
+}
 
 /**
  * @param {Cycle} cycle
@@ -79,8 +83,9 @@ export function dateRange(cycle) {
  * @param {Cycle[]} cycles
  * @param {number} now
  */
-export const cycleNote = (cycle, cycles, now) =>
-  [dateRange(cycle), TENSE_LABELS[tense(cycle, cycles, now)]].filter(Boolean).join(" · ");
+export function cycleNote(cycle, cycles, now) {
+  return [dateRange(cycle), TENSE_LABELS[tense(cycle, cycles, now)]].filter(Boolean).join(" · ");
+}
 
 /**
  * Counts today: on the cycle's last Friday, 1 is left
@@ -99,5 +104,7 @@ export function weekdaysLeft(cycle, now) {
 }
 
 /** @param {number} done 0 to 1 */
-export const progressIcon = (done) => (done <= 0 ? StatusIcon.UNSTARTED : done >= 1 ? StatusIcon.COMPLETED
-  : startedIcon(done));
+export function progressIcon(done) {
+  return done <= 0 ? StatusIcon.UNSTARTED : done >= 1 ? StatusIcon.COMPLETED
+    : startedIcon(done);
+}

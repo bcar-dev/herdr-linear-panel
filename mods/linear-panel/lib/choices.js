@@ -44,17 +44,21 @@ const DIGIT_KEYS_MAX = 9;
  * @param {Omit<ChoiceRow, "group" | "searchText"> & { group?: number, searchText?: string }} row
  * @return {ChoiceRow}
  */
-const choice = (row) => ({
-  group: 0,
-  ...row,
-  searchText: row.searchText ?? [row.label, row.note].filter(Boolean).join(" "),
-});
+function choice(row) {
+  return {
+    group: 0,
+    ...row,
+    searchText: row.searchText ?? [row.label, row.note].filter(Boolean).join(" "),
+  };
+}
 
 /**
  * @param {IssueUpdate} input
  * @return {Ask}
  */
-const update = (input) => ({ kind: RequestKind.UPDATE, input });
+function update(input) {
+  return { kind: RequestKind.UPDATE, input };
+}
 
 /** @param {ChoiceContext} context */
 function statusRows({ targets, teams }) {
@@ -152,4 +156,6 @@ const ROWS = {
  * @param {Omit<ChoiceContext, "now"> & { now?: number }} context
  * @return {ChoiceRow[]}
  */
-export const choiceRows = (property, { now = Date.now(), ...context }) => ROWS[property]({ ...context, now });
+export function choiceRows(property, { now = Date.now(), ...context }) {
+  return ROWS[property]({ ...context, now });
+}

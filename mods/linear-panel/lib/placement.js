@@ -14,13 +14,17 @@ const TEXT_CHARACTER_WIDTH_PX = 6;
  * @param {string} text
  * @param {number} [characterPx]
  */
-export const textWidth = (text, characterPx = TEXT_CHARACTER_WIDTH_PX) => characterPx * text.length;
+export function textWidth(text, characterPx = TEXT_CHARACTER_WIDTH_PX) {
+  return characterPx * text.length;
+}
 
 /**
  * @param {Bounds | undefined} frame
  * @param {number} width
  */
-const rightLimit = (frame, width) => (frame ? frame.x + frame.width - width - EDGE_MARGIN_PX : Infinity);
+function rightLimit(frame, width) {
+  return frame ? frame.x + frame.width - width - EDGE_MARGIN_PX : Infinity;
+}
 
 /**
  * Herdr cuts a popup off at the window's edge, so `place` pulls a popup back inside the panel when it would pass the
@@ -100,17 +104,19 @@ export function sideOf(control, frame, height, zoom) {
  * @param {number} minPx
  * @param {number} maxPx
  */
-export const fitWidth = (labels, besideLabelPx, minPx, maxPx) =>
-  Math.max(minPx, Math.min(maxPx,
+export function fitWidth(labels, besideLabelPx, minPx, maxPx) {
+  return Math.max(minPx, Math.min(maxPx,
     besideLabelPx + Math.max(0, ...labels.map((label) => textWidth(label, FIT_CHARACTER_WIDTH_PX)))));
+}
 
 /**
  * @param {Bounds} bounds
  * @param {number} zoom
  * @return {Bounds}
  */
-export const unzoomed = ({ x, y, width, height }, zoom) =>
-  ({ x: x / zoom, y: y / zoom, width: width / zoom, height: height / zoom });
+export function unzoomed({ x, y, width, height }, zoom) {
+  return { x: x / zoom, y: y / zoom, width: width / zoom, height: height / zoom };
+}
 
 /**
  * Down the panel: `top` is an offset from the panel's top, `bottom` from its bottom (when asked by `side`, or when the

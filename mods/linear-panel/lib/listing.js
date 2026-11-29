@@ -26,14 +26,17 @@ const IN_ACTIVE_CYCLE = { cycle: { isActive: { eq: true } } };
 const UNFINISHED = { state: { type: { nin: FINISHED } } };
 
 /** @param {Issue} issue */
-export const isFinished = (issue) => FINISHED.includes(issue.state.type);
+export function isFinished(issue) {
+  return FINISHED.includes(issue.state.type);
+}
 
 /**
  * The mod runtime's localeCompare compares code units (no ICU, options ignored), so the tracker's order is spelled out
  * @param {string} character
  */
-const rank = (character) =>
-  (/\s/u.test(character) ? 0 : /\p{L}/u.test(character) ? 3 : /\p{N}/u.test(character) ? 2 : 1);
+function rank(character) {
+  return /\s/u.test(character) ? 0 : /\p{L}/u.test(character) ? 3 : /\p{N}/u.test(character) ? 2 : 1;
+}
 
 /**
  * Sorts titles ignoring case: spaces, then punctuation, then digits, then letters
@@ -63,12 +66,16 @@ function byIdentifier(first, second) {
 }
 
 /** @param {Issue} issue */
-const urgency = (issue) => issue.priority || NO_PRIORITY_URGENCY;
+function urgency(issue) {
+  return issue.priority || NO_PRIORITY_URGENCY;
+}
 /**
  * @param {Issue} first
  * @param {Issue} second
  */
-const byUrgency = (first, second) => urgency(first) - urgency(second) || byIdentifier(first, second);
+function byUrgency(first, second) {
+  return urgency(first) - urgency(second) || byIdentifier(first, second);
+}
 /** @type {Record<string, (first: Issue, second: Issue) => number>} */
 const WITHIN_GROUP = {
   [Ordering.PRIORITY]: byUrgency,
@@ -76,14 +83,17 @@ const WITHIN_GROUP = {
 };
 
 /** @param {Issue} issue */
-const finishedAt = (issue) => issue.completedAt ?? issue.canceledAt ?? "";
+function finishedAt(issue) {
+  return issue.completedAt ?? issue.canceledAt ?? "";
+}
 /**
  * ISO dates compare as text
  * @param {Issue} first
  * @param {Issue} second
  */
-const byRecency = (first, second) =>
-  compareText(finishedAt(second), finishedAt(first)) || byIdentifier(first, second);
+function byRecency(first, second) {
+  return compareText(finishedAt(second), finishedAt(first)) || byIdentifier(first, second);
+}
 
 /**
  * The "Completed issues" option as an API filter on finished issues: "all", "day", "week", "month" (finished since
@@ -123,8 +133,10 @@ export function completedNote(completed, recency) {
  * @param {Pick<Issue, "estimate" | "team">[]} issues
  * @param {Map<string, Team>} teams
  */
-export const points = (issues, teams) =>
-  issues.reduce((sum, issue) => sum + (issue.estimate ?? teams.get(issue.team.id)?.defaultIssueEstimate ?? 0), 0);
+export function points(issues, teams) {
+  return issues.reduce((sum, issue) =>
+    sum + (issue.estimate ?? teams.get(issue.team.id)?.defaultIssueEstimate ?? 0), 0);
+}
 
 /**
  * `by` orders the issues inside a group ("priority": most urgent first, "title": A to Z) or the groups themselves

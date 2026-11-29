@@ -35,35 +35,39 @@ const BUTTON_HOVER_OPACITY = 0.88;
  * and tells where the pointer and an element are in window pixels: a place read from an event is divided by this
  * before it is given back as a length, and a length is multiplied by it before it is compared with such a place
  */
-export const zoom = () => Number(settings().zoom) || 1;
+export function zoom() {
+  return Number(settings().zoom) || 1;
+}
 
 /**
  * @param {Theme} theme
  * @param {string[]} keys
  * @param {(key: string) => boolean} [isHeld] whether a key is down now: it is drawn brighter
  */
-export const keycaps = (theme, keys, isHeld = () => false) => h_flex()
-  .flex_none()
-  .gap(Space.XS)
-  .items_center()
-  .children(keys.map((key) => {
-    const isKeyHeld = isHeld(key);
-    return div()
-      .min_w(KEYCAP_MIN_WIDTH_PX)
-      .h(KEYCAP_HEIGHT_PX)
-      .px(KEYCAP_SIDE_PADDING_PX)
-      .flex_none()
-      .flex()
-      .items_center()
-      .justify_center()
-      .rounded(Radius.CHIP)
-      .border_1()
-      .border_color(theme.border)
-      .bg(isKeyHeld ? mix(theme.raised, Palette.WHITE, KEYCAP_LIT_WHITE_MIX) : theme.raised)
-      .text_size(Text.CAPTION)
-      .text_color(isKeyHeld ? theme.foreground : theme.muted)
-      .child(key);
-  }));
+export function keycaps(theme, keys, isHeld = () => false) {
+  return h_flex()
+    .flex_none()
+    .gap(Space.XS)
+    .items_center()
+    .children(keys.map((key) => {
+      const isKeyHeld = isHeld(key);
+      return div()
+        .min_w(KEYCAP_MIN_WIDTH_PX)
+        .h(KEYCAP_HEIGHT_PX)
+        .px(KEYCAP_SIDE_PADDING_PX)
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(Radius.CHIP)
+        .border_1()
+        .border_color(theme.border)
+        .bg(isKeyHeld ? mix(theme.raised, Palette.WHITE, KEYCAP_LIT_WHITE_MIX) : theme.raised)
+        .text_size(Text.CAPTION)
+        .text_color(isKeyHeld ? theme.foreground : theme.muted)
+        .child(key);
+    }));
+}
 
 /** @param {string[]} keys */
 export function chordCaps(keys) {
@@ -77,29 +81,34 @@ export function chordCaps(keys) {
  * @param {boolean} finished
  * @return {Color}
  */
-export const priorityColor = (theme, priority, finished) => (priority !== Priority.URGENT || finished ? theme.muted
-  : isDark(theme.background) ? Palette.URGENT_ORANGE : Palette.URGENT_ORANGE_ON_LIGHT);
+export function priorityColor(theme, priority, finished) {
+  return priority !== Priority.URGENT || finished ? theme.muted
+    : isDark(theme.background) ? Palette.URGENT_ORANGE : Palette.URGENT_ORANGE_ON_LIGHT;
+}
 
 /**
  * @param {Theme} theme
  * @param {number} priority
  * @param {boolean} finished
  */
-export const priorityMark = (theme, priority, finished) =>
-  svg(icon(priorityEntry(priority).icon))
+export function priorityMark(theme, priority, finished) {
+  return svg(icon(priorityEntry(priority).icon))
     .size(ICON_PX)
     .flex_none()
     .text_color(priorityColor(theme, priority, finished));
+}
 
 /**
  * `states`, the states of its team, set how full a started state's pie is
  * @param {WorkflowState} state
  * @param {WorkflowState[]} [states]
  */
-export const statusMark = (state, states) => svg(icon(statusIcon(state, states)))
-  .size(ICON_PX)
-  .flex_none()
-  .text_color(drawnColor(state.color));
+export function statusMark(state, states) {
+  return svg(icon(statusIcon(state, states)))
+    .size(ICON_PX)
+    .flex_none()
+    .text_color(drawnColor(state.color));
+}
 
 /**
  * @param {CycleTense} tense
@@ -174,17 +183,19 @@ export function mergeMark(tint, size) {
  * @param {Color} color
  * @param {number} [size]
  */
-export const face = (initials, color, size = FACE_SIZE_PX) => div()
-  .size(size)
-  .flex_none()
-  .flex()
-  .items_center()
-  .justify_center()
-  .rounded_full()
-  .bg(color)
-  .text_size(size * INITIALS_TEXT_RATIO)
-  .text_color(Palette.WHITE)
-  .child(initials);
+export function face(initials, color, size = FACE_SIZE_PX) {
+  return div()
+    .size(size)
+    .flex_none()
+    .flex()
+    .items_center()
+    .justify_center()
+    .rounded_full()
+    .bg(color)
+    .text_size(size * INITIALS_TEXT_RATIO)
+    .text_color(Palette.WHITE)
+    .child(initials);
+}
 
 /**
  * @param {Theme} theme
@@ -192,17 +203,19 @@ export const face = (initials, color, size = FACE_SIZE_PX) => div()
  * @param {number} height
  * @param {{ px?: number, gap?: number, hoverable?: boolean }} [options]
  */
-export const pillRow = (theme, id, height,
-  { px = PILL_SIDE_PADDING_PX, gap = Space.M, hoverable = true } = {}) => h_flex()
-  .id(id)
-  .h(height)
-  .flex_none()
-  .px(px)
-  .gap(gap)
-  .items_center()
-  .rounded_full()
-  .cursor_pointer()
-  .when(hoverable, (row) => row.hover((style) => style.bg(theme.hover)));
+export function pillRow(theme, id, height,
+  { px = PILL_SIDE_PADDING_PX, gap = Space.M, hoverable = true } = {}) {
+  return h_flex()
+    .id(id)
+    .h(height)
+    .flex_none()
+    .px(px)
+    .gap(gap)
+    .items_center()
+    .rounded_full()
+    .cursor_pointer()
+    .when(hoverable, (row) => row.hover((style) => style.bg(theme.hover)));
+}
 
 /**
  * `QUIET` has no fill and lights under the pointer, `PLAIN` has a raised fill and a border, `DANGER` is filled with the
@@ -244,39 +257,47 @@ export function button(theme, { id, label, tone = ButtonTone.PLAIN, action }) {
  * @param {string} id
  * @param {number} size
  */
-export const roundButton = (id, size) => div()
-  .id(id)
-  .size(size)
-  .flex_none()
-  .flex()
-  .items_center()
-  .justify_center()
-  .rounded_full()
-  .cursor_pointer();
+export function roundButton(id, size) {
+  return div()
+    .id(id)
+    .size(size)
+    .flex_none()
+    .flex()
+    .items_center()
+    .justify_center()
+    .rounded_full()
+    .cursor_pointer();
+}
 
 /** @param {{ color: Color, isGroup?: boolean }} label */
-export const labelMark = (label) => (label.isGroup
-  ? svg(icon("label-group"))
-    .size(ICON_PX)
-    .flex_none()
-    .text_color(label.color)
-  : div()
-    .size(LABEL_DOT_PX)
-    .flex_none()
-    .rounded(Radius.CHIP)
-    .bg(label.color));
+export function labelMark(label) {
+  return label.isGroup
+    ? svg(icon("label-group"))
+      .size(ICON_PX)
+      .flex_none()
+      .text_color(label.color)
+    : div()
+      .size(LABEL_DOT_PX)
+      .flex_none()
+      .rounded(Radius.CHIP)
+      .bg(label.color);
+}
 
 /** @param {Theme} theme */
-export const chevron = (theme) => svg(herdrIcon("chevron-right"))
-  .size(CHEVRON_PX)
-  .flex_none()
-  .text_color(theme.dim);
+export function chevron(theme) {
+  return svg(herdrIcon("chevron-right"))
+    .size(CHEVRON_PX)
+    .flex_none()
+    .text_color(theme.dim);
+}
 
 /**
  * @param {Theme} theme
  * @param {boolean} isOn
  */
-export const activeColor = (theme, isOn) => (isOn ? theme.foreground : theme.muted);
+export function activeColor(theme, isOn) {
+  return isOn ? theme.foreground : theme.muted;
+}
 
 /**
  * The team's emoji, else its initial. The tracker gives its other icons as names from its own set, and a custom emoji
@@ -302,9 +323,11 @@ export function teamMark(team, size) {
  * @param {Theme} theme
  * @param {string} name
  */
-export const glyph = (theme, name) => svg(icon(name))
-  .size(GLYPH_SIZE_PX)
-  .text_color(theme.muted);
+export function glyph(theme, name) {
+  return svg(icon(name))
+    .size(GLYPH_SIZE_PX)
+    .text_color(theme.muted);
+}
 
 /**
  * @param {Context} context
@@ -312,7 +335,9 @@ export const glyph = (theme, name) => svg(icon(name))
  * @param {(context: Context) => void} [done]
  */
 export function focusSoon(context, focus, done) {
-  for (const delay of FOCUS_RETRY_MS) context.timer.after(delay, focus);
+  for (const delay of FOCUS_RETRY_MS) {
+    context.timer.after(delay, focus);
+  }
   if (done) context.timer.after(required(FOCUS_RETRY_MS.at(-1), "the last focus delay"), done);
 }
 

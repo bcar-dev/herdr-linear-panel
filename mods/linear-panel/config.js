@@ -9,14 +9,20 @@ import { required } from "./lib/required.js";
 export const MOD = "linear-panel";
 
 /** @param {string} name */
-export const icon = (name) => `mods/${MOD}/icons/${name}.svg`;
+export function icon(name) {
+  return `mods/${MOD}/icons/${name}.svg`;
+}
 /** @param {string} name */
-export const herdrIcon = (name) => `mods/workspace-chrome/${name}.svg`;
+export function herdrIcon(name) {
+  return `mods/workspace-chrome/${name}.svg`;
+}
 /**
  * The tracker's logo, as the tracker publishes it (brand/README.md)
  * @param {boolean} onDark
  */
-export const logo = (onDark) => `mods/${MOD}/brand/logo-${onDark ? "light" : "dark"}.svg`;
+export function logo(onDark) {
+  return `mods/${MOD}/brand/logo-${onDark ? "light" : "dark"}.svg`;
+}
 
 export const MIN_SPIN_MS = 600;
 export const RELOAD_EVERY_MS = 60_000;
@@ -70,7 +76,9 @@ export const PRIORITIES = [
 ];
 
 /** @param {number | null | undefined} priority */
-export const priorityEntry = (priority) => PRIORITIES.find(({ id }) => id === priority) ?? NO_PRIORITY;
+export function priorityEntry(priority) {
+  return PRIORITIES.find(({ id }) => id === priority) ?? NO_PRIORITY;
+}
 
 /**
  * The labels and toasts for one issue and for several: `labelMany` is null when the entry is not offered for several.
@@ -160,15 +168,19 @@ const COPIES = [
 /** @type {CopyWhat[]} */
 export const PAGE_COPY_ORDER = [CopyWhat.URL, CopyWhat.ID, CopyWhat.BRANCH, CopyWhat.PROMPT];
 
-export const pageCopies = () => PAGE_COPY_ORDER.map((what) => {
-  const { icon: name, pageLabel } = required(COPIES.find((entry) => entry.what === what), `the copy entry "${what}"`);
-  return { what, icon: name, label: required(pageLabel, `the page label of "${what}"`), keys: copyCaps(what) };
-});
+export function pageCopies() {
+  return PAGE_COPY_ORDER.map((what) => {
+    const { icon: name, pageLabel } = required(COPIES.find((entry) => entry.what === what), `the copy entry "${what}"`);
+    return { what, icon: name, label: required(pageLabel, `the page label of "${what}"`), keys: copyCaps(what) };
+  });
+}
 
 /** @param {number} count */
-export const copiesFor = (count) => COPIES.flatMap(({ what, icon: name, label, labelMany, done, doneMany }) => {
-  const shownLabel = count === 1 ? label : labelMany;
-  if (!shownLabel) return [];
-  const toast = count === 1 ? done : required(doneMany, `the toast of "${what}" for several issues`);
-  return [{ what, icon: name, label: shownLabel, done: toast, keys: copyCaps(what) }];
-});
+export function copiesFor(count) {
+  return COPIES.flatMap(({ what, icon: name, label, labelMany, done, doneMany }) => {
+    const shownLabel = count === 1 ? label : labelMany;
+    if (!shownLabel) return [];
+    const toast = count === 1 ? done : required(doneMany, `the toast of "${what}" for several issues`);
+    return [{ what, icon: name, label: shownLabel, done: toast, keys: copyCaps(what) }];
+  });
+}

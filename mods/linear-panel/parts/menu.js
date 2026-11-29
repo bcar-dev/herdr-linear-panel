@@ -15,11 +15,13 @@ const SEARCH_ROW_HEIGHT_PX = 34;
  * @param {Theme} theme
  * @param {NativeElement} element
  */
-export const boxed = (theme, element) => element.rounded(Radius.BOX)
-  .border_1()
-  .border_color(theme.border)
-  .bg(theme.popover)
-  .shadow_lg();
+export function boxed(theme, element) {
+  return element.rounded(Radius.BOX)
+    .border_1()
+    .border_color(theme.border)
+    .bg(theme.popover)
+    .shadow_lg();
+}
 
 /**
  * @param {Theme} theme
@@ -27,8 +29,8 @@ export const boxed = (theme, element) => element.rounded(Radius.BOX)
  * @param {FocusHandle} handle
  * @param {Role} [role] a menu of actions, a list box of choices, or a dialog
  */
-export const frame = (theme, id, handle, role = "menu") =>
-  boxed(theme, v_flex()
+export function frame(theme, id, handle, role = "menu") {
+  return boxed(theme, v_flex()
     .id(id)
     .role(role)
     .track_focus(handle)
@@ -36,6 +38,7 @@ export const frame = (theme, id, handle, role = "menu") =>
     .min_h(0)
     .p(FRAME_INSET_PX)
     .text_size(Text.BODY));
+}
 
 /**
  * @param {Theme} theme
@@ -44,8 +47,8 @@ export const frame = (theme, id, handle, role = "menu") =>
  * @param {OnClick} action
  * @param {boolean} [isTicked]
  */
-export const item = (theme, id, label, action, isTicked) =>
-  pillRow(theme, `item-${id}`, Height.MENU_ROW)
+export function item(theme, id, label, action, isTicked) {
+  return pillRow(theme, `item-${id}`, Height.MENU_ROW)
     .rounded(Radius.ROW)
     .role("list_box_option")
     .aria_selected(Boolean(isTicked))
@@ -61,6 +64,7 @@ export const item = (theme, id, label, action, isTicked) =>
       .size(13)
       .flex_none()
       .text_color(theme.muted)));
+}
 
 /**
  * A menu that passes `highlighted` decides which row is highlighted: the row then has no hover light of its own
@@ -70,8 +74,8 @@ export const item = (theme, id, label, action, isTicked) =>
  * @param {string} label
  * @param {{ caps?: string[] | null, arrow?: boolean, highlighted?: boolean }} options
  */
-export const entry = (theme, id, icon, label, { caps, arrow, highlighted } = {}) =>
-  pillRow(theme, `entry-${id}`, Height.MENU_ROW, { hoverable: highlighted === undefined })
+export function entry(theme, id, icon, label, { caps, arrow, highlighted } = {}) {
+  return pillRow(theme, `entry-${id}`, Height.MENU_ROW, { hoverable: highlighted === undefined })
     .rounded(Radius.ROW)
     .role("menu_item")
     .text_color(theme.foreground)
@@ -90,40 +94,46 @@ export const entry = (theme, id, icon, label, { caps, arrow, highlighted } = {})
       .child(label))
     .children(caps ? [keycaps(theme, caps)] : [])
     .when(Boolean(arrow), (element) => element.child(chevron(theme)));
+}
 
 /**
  * @param {Theme} theme
  * @param {string} text
  */
-export const caption = (theme, text) => div()
-  .px(8)
-  .pt(4)
-  .pb(6)
-  .flex_none()
-  .truncate()
-  .text_size(Text.CAPTION)
-  .text_color(theme.dim)
-  .child(text);
+export function caption(theme, text) {
+  return div()
+    .px(8)
+    .pt(4)
+    .pb(6)
+    .flex_none()
+    .truncate()
+    .text_size(Text.CAPTION)
+    .text_color(theme.dim)
+    .child(text);
+}
 
 /** @param {Theme} theme */
-export const rule = (theme) => div()
-  .mx(7)
-  .my(4)
-  .h(1)
-  .flex_none()
-  .bg(theme.border);
+export function rule(theme) {
+  return div()
+    .mx(7)
+    .my(4)
+    .h(1)
+    .flex_none()
+    .bg(theme.border);
+}
 
 /**
  * @param {Theme} theme
  * @param {import("gpui-base").InputState} input
  * @param {number} [textSize]
  */
-export const searchField = (theme, input, textSize = Text.BODY) =>
-  Input.new(input)
+export function searchField(theme, input, textSize = Text.BODY) {
+  return Input.new(input)
     .flex_1()
     .h_full()
     .text_size(textSize)
     .text_color(theme.foreground);
+}
 
 /**
  * A popup's search line: the field, then the keys that open the popup
@@ -131,10 +141,12 @@ export const searchField = (theme, input, textSize = Text.BODY) =>
  * @param {import("gpui-base").InputState} input
  * @param {string[]} [caps]
  */
-export const searchRow = (theme, input, caps) => h_flex()
-  .h(SEARCH_ROW_HEIGHT_PX)
-  .flex_none()
-  .px(8)
-  .items_center()
-  .child(searchField(theme, input))
-  .children(caps ? [keycaps(theme, caps)] : []);
+export function searchRow(theme, input, caps) {
+  return h_flex()
+    .h(SEARCH_ROW_HEIGHT_PX)
+    .flex_none()
+    .px(8)
+    .items_center()
+    .child(searchField(theme, input))
+    .children(caps ? [keycaps(theme, caps)] : []);
+}

@@ -249,7 +249,9 @@ describe("header", () => {
   it("shows in a future cycle's tooltip the points planned in it, asked of the tracker, and its days", async () => {
     const issues = sampleIssues();
     // BACK-2 has no estimate: it counts for the team's default, 1
-    for (const id of ["back-2", "back-10"]) issues.find((issue) => issue.id === id).cycle = NEXT_CYCLE;
+    for (const id of ["back-2", "back-10"]) {
+      issues.find((issue) => issue.id === id).cycle = NEXT_CYCLE;
+    }
     const panel = await startPanel({ issues, app: { stored: { view: "all" } } });
     enter(panel);
     const root = panel.draw();

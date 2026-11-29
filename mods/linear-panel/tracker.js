@@ -29,20 +29,26 @@ export const SLOT = "linear";
 const UNKNOWN_PLATFORM_AS = Platform.LINUX;
 
 /** @param {Color | null | undefined} color */
-export const drawnColor = (color) => (color ? DRAWN_AS[color.toLowerCase()] ?? color : Palette.NEUTRAL_GREY);
+export function drawnColor(color) {
+  return color ? DRAWN_AS[color.toLowerCase()] ?? color : Palette.NEUTRAL_GREY;
+}
 
-const platform = () => {
+function platform() {
   const reported = window()?.platform ?? DEFAULT_PLATFORM;
   return PLATFORMS.includes(reported) ? reported : UNKNOWN_PLATFORM_AS;
-};
-export const isMac = () => platform() === Platform.MAC;
+}
+export function isMac() {
+  return platform() === Platform.MAC;
+}
 
 /**
  * A program that is not installed counts as a failure
  * @param {string} command
  * @param {string[]} args
  */
-const succeeded = (command, args) => exec(command, args).then((result) => result.code === 0, () => false);
+function succeeded(command, args) {
+  return exec(command, args).then((result) => result.code === 0, () => false);
+}
 
 /**
  * Answers whether a program took the address. Windows always answers yes
@@ -93,7 +99,9 @@ export async function openPage(url) {
  * tracker's (an issue, a cycle) goes straight to `openPage`
  * @param {string} url
  */
-export const openLink = (url) => (url.startsWith(SITE) ? openPage(url) : browseOrNotify(url));
+export function openLink(url) {
+  return url.startsWith(SITE) ? openPage(url) : browseOrNotify(url);
+}
 
 export async function openApp() {
   if (platform() !== Platform.MAC) return openPage(SITE);
@@ -101,14 +109,17 @@ export async function openApp() {
 }
 
 /** @param {MyTeam} team */
-export const composeIssue = (team) => openPage(`${SITE}team/${encodeURIComponent(team.key)}/new?assignee=me`);
+export function composeIssue(team) {
+  return openPage(`${SITE}team/${encodeURIComponent(team.key)}/new?assignee=me`);
+}
 
 /**
  * @param {Issue} issue
  * @param {Cycle} cycle
  */
-export const openCycle = (issue, cycle) =>
-  openPage(`${SITE}team/${encodeURIComponent(issue.team.key)}/cycle/${cycle.number}`);
+export function openCycle(issue, cycle) {
+  return openPage(`${SITE}team/${encodeURIComponent(issue.team.key)}/cycle/${cycle.number}`);
+}
 
 /**
  * The command that reads the key from the system's secret store. Windows has none, so there the mod reads the variable

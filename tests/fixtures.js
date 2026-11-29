@@ -3,16 +3,22 @@ import { find, send } from "./host/elements.js";
 import { host, reset } from "./host/herdr.js";
 import { mount } from "./host/mount.js";
 
-const state = (id, name, type, position) => ({ id, name, type, position, color: `#${type}` });
+function state(id, name, type, position) {
+  return { id, name, type, position, color: `#${type}` };
+}
 const ADA = { id: "ada", name: "Ada Lovelace", displayName: "ada", initials: "AL", avatarBackgroundColor: null };
 const ME = { id: "me", name: "Me Myself", displayName: "me", initials: "MM", avatarBackgroundColor: "#123456" };
 
 /** Two-week cycles around the time the tests run: 12 is the current one, 11 the previous, 13 and 14 to come */
 const WEEK = 7 * 86_400_000;
 const NOW = Date.now();
-const weeksFromNow = (weeks) => new Date(NOW + weeks * WEEK).toISOString();
-const cycle = (number, startWeek) => ({ id: `cycle-${number}`, number, name: null,
-  startsAt: weeksFromNow(startWeek), endsAt: weeksFromNow(startWeek + 2) });
+function weeksFromNow(weeks) {
+  return new Date(NOW + weeks * WEEK).toISOString();
+}
+function cycle(number, startWeek) {
+  return { id: `cycle-${number}`, number, name: null,
+    startsAt: weeksFromNow(startWeek), endsAt: weeksFromNow(startWeek + 2) };
+}
 const CYCLES = [cycle(11, -3), cycle(12, -1), cycle(13, 1), cycle(14, 3)];
 /** In the shape an issue carries it */
 export const CURRENT_CYCLE = {
@@ -65,18 +71,22 @@ export function mergeRequest(sourceType, repo, number, status, more = {}) {
 }
 
 /** One pull request as the tracker's pull requests query returns it: 6 files, +41 -4, approved by koromyslo */
-export const pullRequestDetails = (url, more = {}) => ({ url, diffStats: { fileCount: 6, additions: 41, deletions: 4 },
-  reviewerStates: [{ lastSubmittedDecision: "approved", reviewer: { displayName: "koromyslo" } }], ...more });
+export function pullRequestDetails(url, more = {}) {
+  return { url, diffStats: { fileCount: 6, additions: 41, deletions: 4 },
+    reviewerStates: [{ lastSubmittedDecision: "approved", reviewer: { displayName: "koromyslo" } }], ...more };
+}
 
 /** Three issues in the current cycle (one urgent and open, one urgent and done) and two outside it */
-export const sampleIssues = () => [
-  issue("BACK-1", "Fix login", BACK, "In Progress", { priority: 1, estimate: 3, cycle: CURRENT_CYCLE }),
-  issue("BACK-2", "Add audit log", BACK, "Todo", { priority: 2, cycle: CURRENT_CYCLE }),
-  issue("BACK-3", "Old bug", BACK, "Done",
-    { priority: 1, estimate: 5, cycle: CURRENT_CYCLE, completedAt: "2026-11-20T09:00:00.000Z" }),
-  issue("WEB-7", "Landing page", WEB, "Todo"),
-  issue("BACK-10", "Tidy the backlog", BACK, "Backlog", { priority: 4, estimate: 2 }),
-];
+export function sampleIssues() {
+  return [
+    issue("BACK-1", "Fix login", BACK, "In Progress", { priority: 1, estimate: 3, cycle: CURRENT_CYCLE }),
+    issue("BACK-2", "Add audit log", BACK, "Todo", { priority: 2, cycle: CURRENT_CYCLE }),
+    issue("BACK-3", "Old bug", BACK, "Done",
+      { priority: 1, estimate: 5, cycle: CURRENT_CYCLE, completedAt: "2026-11-20T09:00:00.000Z" }),
+    issue("WEB-7", "Landing page", WEB, "Todo"),
+    issue("BACK-10", "Tidy the backlog", BACK, "Backlog", { priority: 4, estimate: 2 }),
+  ];
+}
 
 /** A request's kind, by a piece of its query. The first match wins; a query that matches none reads a description */
 const REQUEST_KINDS = [
@@ -161,8 +171,9 @@ export function tracker({ issues = sampleIssues(), teams = [BACK, WEB], myTeams 
 
 /** The panel's bounds in the window, and a pointer event at a place in it */
 export const FRAME = { x: 900, y: 40, width: 400, height: 700 };
-export const at = (x, y, modifiers = {}) =>
-  ({ position: { x, y }, local_position: { x: x - FRAME.x, y: y - FRAME.y }, bounds: FRAME, modifiers });
+export function at(x, y, modifiers = {}) {
+  return { position: { x, y }, local_position: { x: x - FRAME.x, y: y - FRAME.y }, bounds: FRAME, modifiers };
+}
 
 /**
  * A click on an issue's row: pressed and released in place, with the keys `held` down at its release. Waits until what
@@ -177,7 +188,9 @@ export async function clickRow(panel, id = "back-1", { wait = true, held = {} } 
 }
 
 /** Gives a turn to the promises that no task tracks: an `open` that falls back to the browser, for one */
-export const settled = () => new Promise((resolve) => setImmediate(resolve));
+export function settled() {
+  return new Promise((resolve) => setImmediate(resolve));
+}
 
 /**
  * A fresh fake app with a fake tracker behind it, and the panel started in it. With `load` (the default) the

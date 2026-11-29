@@ -10,12 +10,20 @@ import { Height } from "../../mods/linear-panel/style.js";
 export const REQUESTS_KEY = "linear-panel.requests";
 /** Longer than a spinner's shortest turn, shorter than a request's timeout */
 export const SPIN_MS = 1000;
-export const row = (root, id) => find(root, `issue-${id}`);
-export const iconOf = (node, name) => [...walk(node)]
-  .find((child) => child.$.kind === "svg" && child.$.args[0].endsWith(`/${name}.svg`));
-export const identifiers = (root) => texts(find(root, "issues")).filter((piece) => /^[A-Z]+-\d+$/.test(piece));
-export const updates = (server) => server.asked.filter((request) => request.kind === "update")
-  .map((request) => request.variables);
+export function row(root, id) {
+  return find(root, `issue-${id}`);
+}
+export function iconOf(node, name) {
+  return [...walk(node)]
+    .find((child) => child.$.kind === "svg" && child.$.args[0].endsWith(`/${name}.svg`));
+}
+export function identifiers(root) {
+  return texts(find(root, "issues")).filter((piece) => /^[A-Z]+-\d+$/.test(piece));
+}
+export function updates(server) {
+  return server.asked.filter((request) => request.kind === "update")
+    .map((request) => request.variables);
+}
 /** Tells the panel where it is in the window, as the first move of the pointer over it does */
 export function enter(panel) {
   const root = panel.draw();
@@ -33,8 +41,10 @@ export async function startWithoutKey(options) {
   return panel;
 }
 /** The issues a drag carries: each shows a second time, beside the pointer */
-export const carried = (root) => texts(root)
-  .filter((piece, nth, all) => /^[A-Z]+-\d+$/.test(piece) && all.indexOf(piece) < nth);
+export function carried(root) {
+  return texts(root)
+    .filter((piece, nth, all) => /^[A-Z]+-\d+$/.test(piece) && all.indexOf(piece) < nth);
+}
 /** What is carried once the pointer has moved on: nothing, unless an issue is still pressed */
 export function carriedOnMove(panel) {
   const root = panel.draw();

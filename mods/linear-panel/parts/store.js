@@ -16,7 +16,9 @@ const PROJECT_KEY_PREFIX = "project:";
  * other queries
  * @param {string} name
  */
-const cacheKey = (name) => `${name}.${api.CACHE_SHAPE}`;
+function cacheKey(name) {
+  return `${name}.${api.CACHE_SHAPE}`;
+}
 
 export class Store {
   /** @type {Record<ViewKey, Issue[]>} */
@@ -67,8 +69,8 @@ export class Store {
    * @type {Lookups<MergeDetails[]>}
    */
   mergeDetailsByIssueId = new Lookups();
-  /** @type {Map<string, Issue> | null} */
-  #byId = null;
+  /** @private @type {Map<string, Issue> | null} */
+  byId = null;
 
   constructor() {
     channel.writeProjectMembers(this.projects);
@@ -76,10 +78,10 @@ export class Store {
 
   /** The loaded issues by id, built once per load */
   issuesById() {
-    this.#byId ??= new Map(Object.values(this.issues)
+    this.byId ??= new Map(Object.values(this.issues)
       .flat()
       .map((issue) => [issue.id, issue]));
-    return this.#byId;
+    return this.byId;
   }
 
   /** @param {Viewer} viewer */
@@ -91,7 +93,7 @@ export class Store {
       this.issues[view] = viewer[view].nodes;
       this.hasMoreByView[view] = viewer[view].pageInfo.hasNextPage;
     }
-    this.#byId = null;
+    this.byId = null;
     // An issue's status history is out of date once its status changes
     for (const [id, spans] of [...this.historyByIssueId.answers()]) {
       if (spans?.at(-1)?.state?.id !== this.issuesById().get(id)?.state.id) this.historyByIssueId.forget(id);
@@ -117,7 +119,9 @@ export class Store {
     const ids = [...new Set([...this.issuesById()
       .values()].map((issue) => issue.team.id))];
     return this.asked.once(ids, async (fresh) => {
-      for (const team of await api.teams(fresh)) this.teams.set(team.id, team);
+      for (const team of await api.teams(fresh)) {
+        this.teams.set(team.id, team);
+      }
       writeCache(cacheKey("teams"), [...this.teams]);
     });
   }

@@ -16,14 +16,18 @@ const SKIPPED = ["gpui-kit.d.ts"];
  * The project's files as git sees them, new ones included. Git leaves out what .gitignore lists, such as an editor's or
  * a tool's own folder
  */
-const files = () => execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"],
-  { cwd: ROOT, encoding: "utf8" })
-  .split("\n")
-  .filter((path) => CHECKED.test(basename(path)) && !SKIPPED.includes(basename(path)));
+function files() {
+  return execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"],
+    { cwd: ROOT, encoding: "utf8" })
+    .split("\n")
+    .filter((path) => CHECKED.test(basename(path)) && !SKIPPED.includes(basename(path)));
+}
 
 /** A row of a Markdown table cannot be broken, nor the package manager's name with its checksum */
-const unbreakable = (path, line) => (path.endsWith(".md") && line.startsWith("|"))
+function unbreakable(path, line) {
+  return (path.endsWith(".md") && line.startsWith("|"))
   || (path.endsWith("package.json") && line.includes('"packageManager"'));
+}
 
 it("keeps every line within 120 characters", () => {
   const longLines = [];
@@ -39,10 +43,12 @@ it("keeps every line within 120 characters", () => {
   assert.deepEqual(longLines, []);
 });
 
-const modSources = () => files()
-  .filter((path) => path.startsWith("mods/") && path.endsWith(".js"))
-  .map((path) => ({ path, lines: readFileSync(join(ROOT, path), "utf8")
-    .split("\n") }));
+function modSources() {
+  return files()
+    .filter((path) => path.startsWith("mods/") && path.endsWith(".js"))
+    .map((path) => ({ path, lines: readFileSync(join(ROOT, path), "utf8")
+      .split("\n") }));
+}
 
 it("sizes text, corners and gaps from the shared scale in style.js", () => {
   // A number anywhere in the call (a ternary's branch, a sum), any corner (`rounded_t`), but a zero

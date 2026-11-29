@@ -9,11 +9,15 @@ const FNV_PRIME = 0x01000193;
  * @param {string} first
  * @param {string} second
  */
-export const compareText = (first, second) => (first < second ? -1 : first > second ? 1 : 0);
+export function compareText(first, second) {
+  return first < second ? -1 : first > second ? 1 : 0;
+}
 
 /** @param {Pick<Issue, "identifier">[]} issues */
-export const issuesName = ([first, ...rest]) => (first && !rest.length ? first.identifier
-  : `${rest.length + (first ? 1 : 0)} issues`);
+export function issuesName([first, ...rest]) {
+  return first && !rest.length ? first.identifier
+    : `${rest.length + (first ? 1 : 0)} issues`;
+}
 
 /**
  * A short id for the text; two different texts rarely share one (a 32-bit FNV-1a hash, in base 36)
@@ -21,10 +25,13 @@ export const issuesName = ([first, ...rest]) => (first && !rest.length ? first.i
  */
 export function fingerprint(text) {
   let hash = FNV_OFFSET;
-  for (let nth = 0; nth < text.length; nth++) hash = Math.imul(hash ^ text.charCodeAt(nth), FNV_PRIME) >>> 0;
+  for (let nth = 0; nth < text.length; nth++) {
+    hash = Math.imul(hash ^ text.charCodeAt(nth), FNV_PRIME) >>> 0;
+  }
   return hash.toString(BASE_36);
 }
 
 /** @param {unknown} error */
-export const errorMessage = (error) =>
-  String(typeof error === "object" && error !== null && "message" in error ? error.message : error);
+export function errorMessage(error) {
+  return String(typeof error === "object" && error !== null && "message" in error ? error.message : error);
+}
