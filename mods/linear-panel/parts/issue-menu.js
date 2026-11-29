@@ -90,7 +90,7 @@ export class IssueMenu {
      * @param {(bounds?: Bounds) => string} openPage
      */
     const pageEntry = (id, icon, label, caps, openPage) =>
-      entry(theme, id, icon, label, { caps, arrow: true, lit: this.pages.litEntryId() === id })
+      entry(theme, id, icon, label, { caps, arrow: true, highlighted: this.pages.highlightedEntryId() === id })
         .on_mouse_move((event, context) => this.pages.rest(id, event.bounds, openPage, context))
         .on_click((_event, context) => this.pages.turnTo(id, openPage, context));
     /**
@@ -101,7 +101,7 @@ export class IssueMenu {
      * @param {string[]} [caps]
      */
     const actionEntry = (id, icon, label, action, caps) =>
-      entry(theme, id, icon, label, { caps, lit: this.pages.litEntryId() === id })
+      entry(theme, id, icon, label, { caps, highlighted: this.pages.highlightedEntryId() === id })
         .on_mouse_move((event, context) => this.pages.rest(id, event.bounds, null, context))
         .on_click(action);
     return frame(theme, "issue-menu", this.handle)

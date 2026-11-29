@@ -105,7 +105,7 @@ function completedFilter(completed, now) {
  */
 export function filters(completed, now) {
   const finished = completedFilter(completed, now);
-  return { cycle: finished ? { and: [IN_ACTIVE_CYCLE, finished] } : IN_ACTIVE_CYCLE, mine: finished };
+  return { cycle: finished ? { and: [IN_ACTIVE_CYCLE, finished] } : IN_ACTIVE_CYCLE, all: finished };
 }
 
 /**

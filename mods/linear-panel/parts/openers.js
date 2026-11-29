@@ -23,8 +23,8 @@ const Placement = Object.freeze({ BELOW: "below", RIGHT: "right", EITHER_SIDE: "
 
 export class Openers {
   /**
-   * @param {Pick<Panel, "agent" | "detail" | "display" | "frame" | "handle" | "inListOrder" | "loadLabels" | "pointer"
-   *   | "pressedAt" | "pressedBounds" | "selection" | "store" | "ticked">} panel
+   * @param {Pick<Panel, "agent" | "display" | "frame" | "handle" | "inListOrder" | "issuePage" | "loadLabels"
+   *   | "pointer" | "pressedAt" | "pressedBounds" | "selection" | "store" | "ticked">} panel
    */
   constructor(panel) {
     this.panel = panel;
@@ -112,7 +112,7 @@ export class Openers {
    */
   pickByKey(issue, page) {
     const anchor = `page-${page}`;
-    const bounds = this.panel.detail?.visibleBounds(anchor);
+    const bounds = this.panel.issuePage?.visibleBounds(anchor);
     if (!bounds) return this.openChoicesFor(issue, page, this.atPointer(), { hideIssueChip: false, anchor });
     this.openChoicesFor(issue, page, this.propertyWhere(bounds), { hideIssueChip: true, anchor });
   }
@@ -137,7 +137,7 @@ export class Openers {
 
   /** @param {Issue} issue */
   pickTeamByKey(issue) {
-    const bounds = this.panel.detail?.visibleBounds("page-team");
+    const bounds = this.panel.issuePage?.visibleBounds("page-team");
     this.#pickTeamAt(issue, bounds ? this.propertyWhere(bounds) : this.atPointer());
   }
 
@@ -156,7 +156,7 @@ export class Openers {
    * @param {Bounds} [bounds]
    */
   propertyWhere(bounds = this.panel.pressedBounds) {
-    const columns = this.panel.detail?.columns ?? 1;
+    const columns = this.panel.issuePage?.columns ?? 1;
     if (bounds && columns === 1) return this.placed(Placement.RIGHT, this.widenedToLongestLine(bounds));
     return { ...this.placed(Placement.BELOW, bounds), gap: PROPERTY_GAP_PX };
   }
@@ -167,7 +167,7 @@ export class Openers {
    * @param {Bounds} bounds
    */
   widenedToLongestLine(bounds) {
-    return { ...bounds, width: Math.max(bounds.width, (this.panel.detail?.widestLinePx ?? 0) * zoom()) };
+    return { ...bounds, width: Math.max(bounds.width, (this.panel.issuePage?.widestLinePx ?? 0) * zoom()) };
   }
 
   /**
@@ -188,7 +188,7 @@ export class Openers {
   /** @param {PageComment} comment */
   commentMenu(comment) {
     const { panel } = this;
-    const page = panel.detail;
+    const page = panel.issuePage;
     if (page) openCommentMenu(page.issue, comment, comment.user?.id === panel.store.myId, this.placed(Placement.BELOW));
   }
 
@@ -207,7 +207,7 @@ export class Openers {
    * @param {Issue} issue
    * @param {IssueLabel} label
    * @param {Context} context
-   * @param {string} [anchor] the label's control, kept lit while its popup is open
+   * @param {string} [anchor] the label's control, kept highlighted while its popup is open
    */
   chooseLabel(issue, label, context, anchor) {
     const { panel } = this;
@@ -221,7 +221,7 @@ export class Openers {
   /**
    * @param {Issue} issue
    * @param {Context} context
-   * @param {string} [anchor] the page's control pressed, kept lit while the picker is open
+   * @param {string} [anchor] the page's control pressed, kept highlighted while the picker is open
    */
   chooseLabels(issue, context, anchor) {
     this.#chooseLabelsAt(issue, this.placed(Placement.EITHER_SIDE), context, anchor);
@@ -233,7 +233,7 @@ export class Openers {
    */
   chooseLabelsByKey(issue, context) {
     const anchor = addLabelsId(issue);
-    const bounds = this.panel.detail?.visibleBounds(anchor);
+    const bounds = this.panel.issuePage?.visibleBounds(anchor);
     const where = bounds ? this.placed(Placement.EITHER_SIDE, bounds) : this.atPointer();
     this.#chooseLabelsAt(issue, where, context, anchor);
   }

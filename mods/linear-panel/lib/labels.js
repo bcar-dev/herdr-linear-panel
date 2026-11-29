@@ -6,7 +6,7 @@ const FREQUENT_MIN_USES = 2;
 export const FREQUENT_TITLE = "Frequently used";
 
 /**
- * The ids of the `max` labels `issues` wear most, each worn at least twice
+ * The ids of the `max` labels used most on `issues`, each on at least two of them
  * @param {Issue[]} issues
  * @param {AnyLabel[]} offered
  * @param {number} [max]
@@ -28,7 +28,7 @@ export function frequent(issues, offered, max = FREQUENT_MAX) {
 export const groupOf = (label, all) => all.find((other) => other.id === label.parent?.id)?.name ?? "";
 
 /**
- * Leaves out the groups: an issue wears a group's labels, never the group
+ * Leaves out the groups: an issue takes a group's labels, never the group
  * @param {AnyLabel[]} all
  * @param {string} query
  */
@@ -38,14 +38,14 @@ export const matching = (all, query) => all.filter((label) => !label.isGroup
       .toLowerCase()));
 
 /**
- * One row per worn label, except that a label of a group shows as `{ label: group, child: label }`, once per group
+ * One row per applied label, except that a label of a group shows as `{ label: group, child: label }`, once per group
  * @param {AnyLabel[]} all
- * @param {string[]} wornIds
+ * @param {string[]} appliedIds
  */
-export function wornRows(all, wornIds) {
+export function appliedRows(all, appliedIds) {
   /** @type {{ label: AnyLabel, child?: AnyLabel }[]} */
   const rows = [];
-  for (const id of wornIds) {
+  for (const id of appliedIds) {
     const label = all.find((other) => other.id === id);
     if (!label) continue;
     const group = label.parent ? all.find((other) => other.id === label.parent?.id) : undefined;

@@ -79,19 +79,19 @@ export function closeWithParent({ overlay, parent }) {
 export const latestRequest = () => queue().at(-1);
 
 /**
- * While a popup is open on an issue, the panel keeps its row lit and the other rows ignore the pointer. The popup that
- * lit the row unlights it on closing, unless a later popup took the row over. Opened from a control of the issue's
- * page (its `anchor`), the popup keeps that control lit too
+ * While a popup is open on an issue, the panel keeps its row highlighted and the other rows ignore the pointer. The
+ * popup that highlighted the row clears it on closing, unless a later popup took the row over. Opened from a control of
+ * the issue's page (its `anchor`), the popup keeps that control highlighted too
  * @param {Issue} issue
  * @param {string} overlay
  * @param {string} [anchor]
  */
-export const light = (issue, overlay, anchor) =>
+export const markPopupIssue = (issue, overlay, anchor) =>
   setShared(OPEN_ON, { issue: issue.id, owner: overlay, ...(anchor && { anchor }) });
-export const litIssueId = () => /** @type {OpenOn} */ (shared(OPEN_ON))?.issue ?? null;
-export const litAnchor = () => /** @type {OpenOn} */ (shared(OPEN_ON))?.anchor ?? null;
+export const popupIssueId = () => /** @type {OpenOn} */ (shared(OPEN_ON))?.issue ?? null;
+export const popupAnchorId = () => /** @type {OpenOn} */ (shared(OPEN_ON))?.anchor ?? null;
 /** @param {string} overlay */
-export function unlight(overlay) {
+export function clearPopupIssue(overlay) {
   if (/** @type {OpenOn} */ (shared(OPEN_ON))?.owner === overlay) setShared(OPEN_ON, null);
 }
 
@@ -106,15 +106,15 @@ export function reset() {
  * not touched
  * @param {string} issueId
  */
-export const readWornLabels = (issueId) => {
-  const worn = /** @type {{ issue: string, ids: string[] } | undefined} */ (shared(LABELS));
-  return worn?.issue === issueId ? worn.ids : null;
+export const readAppliedLabelIds = (issueId) => {
+  const applied = /** @type {{ issue: string, ids: string[] } | undefined} */ (shared(LABELS));
+  return applied?.issue === issueId ? applied.ids : null;
 };
 /**
  * @param {string} issueId
  * @param {string[]} ids
  */
-export const writeWornLabels = (issueId, ids) => setShared(LABELS, { issue: issueId, ids });
+export const writeAppliedLabelIds = (issueId, ids) => setShared(LABELS, { issue: issueId, ids });
 
 /** @param {Record<string, Member[]>} members */
 export const writeProjectMembers = (members) => setShared(PROJECTS, members);

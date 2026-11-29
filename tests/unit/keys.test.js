@@ -56,7 +56,7 @@ describe("the shortcuts as shown", () => {
     for (const { page, key } of PROPERTIES) {
       const shift = key !== key.toLowerCase();
       const action = panelKey(press(key.toLowerCase(), { shift }),
-        { mac: true, viewCount: 2, hasTicked: false, hasLit: true, canCopy: false });
+        { mac: true, viewCount: 2, hasTicked: false, hasHighlighted: true, canCopy: false });
       assert.deepEqual(action, { do: "choose", page });
     }
     assert.deepEqual(propertyKey("estimate"), { key: "E", caps: ["⇧", "E"] });
@@ -74,7 +74,7 @@ describe("pageShortcut", () => {
 });
 
 describe("panelKey", () => {
-  const idle = { mac: true, viewCount: 2, hasTicked: false, hasLit: false, canCopy: false };
+  const idle = { mac: true, viewCount: 2, hasTicked: false, hasHighlighted: false, canCopy: false };
   const actionFor = (key, held, state) => panelKey(press(key, held), { ...idle, ...state });
 
   it("opens the command window on Cmd+K, Ctrl+K off macOS", () => {
@@ -99,7 +99,7 @@ describe("panelKey", () => {
   it("moves the lit row on the arrow keys, and opens its issue on Enter", () => {
     assert.deepEqual(actionFor("down"), { do: "move", by: 1 });
     assert.deepEqual(actionFor("up"), { do: "move", by: -1 });
-    assert.deepEqual(actionFor("enter", {}, { hasLit: true }), { do: "open" });
+    assert.deepEqual(actionFor("enter", {}, { hasHighlighted: true }), { do: "open" });
     assert.equal(actionFor("enter"), null);
     assert.equal(actionFor("down", { platform: true }), null);
   });
@@ -119,16 +119,16 @@ describe("panelKey", () => {
   });
 
   it("opens a property's page for the ticked issues, else its choices for the pointed one", () => {
-    assert.deepEqual(actionFor("s", {}, { hasTicked: true, hasLit: true }), { do: "commands", page: "status" });
-    assert.deepEqual(actionFor("p", {}, { hasLit: true }), { do: "choose", page: "priority" });
-    assert.deepEqual(actionFor("a", {}, { hasLit: true }), { do: "choose", page: "assign" });
-    assert.deepEqual(actionFor("e", { shift: true }, { hasLit: true }), { do: "choose", page: "estimate" });
-    assert.equal(actionFor("e", {}, { hasLit: true }), null);
+    assert.deepEqual(actionFor("s", {}, { hasTicked: true, hasHighlighted: true }), { do: "commands", page: "status" });
+    assert.deepEqual(actionFor("p", {}, { hasHighlighted: true }), { do: "choose", page: "priority" });
+    assert.deepEqual(actionFor("a", {}, { hasHighlighted: true }), { do: "choose", page: "assign" });
+    assert.deepEqual(actionFor("e", { shift: true }, { hasHighlighted: true }), { do: "choose", page: "estimate" });
+    assert.equal(actionFor("e", {}, { hasHighlighted: true }), null);
     assert.equal(actionFor("s"), null);
   });
 
   it("unassigns on i and unticks on Escape, when there is something to act on", () => {
-    assert.deepEqual(actionFor("i", {}, { hasLit: true }), { do: "unassign" });
+    assert.deepEqual(actionFor("i", {}, { hasHighlighted: true }), { do: "unassign" });
     assert.deepEqual(actionFor("i", {}, { hasTicked: true }), { do: "unassign" });
     assert.equal(actionFor("i"), null);
     assert.deepEqual(actionFor("escape", {}, { hasTicked: true }), { do: "untick" });
@@ -136,9 +136,9 @@ describe("panelKey", () => {
   });
 
   it("ticks the pointed issue on x, and the range to it with Shift", () => {
-    assert.deepEqual(actionFor("x", {}, { hasLit: true }), { do: "tick", extend: false });
-    assert.deepEqual(actionFor("x", { shift: true }, { hasLit: true }), { do: "tick", extend: true });
-    assert.deepEqual(actionFor("X", { shift: true }, { hasLit: true }), { do: "tick", extend: true });
+    assert.deepEqual(actionFor("x", {}, { hasHighlighted: true }), { do: "tick", extend: false });
+    assert.deepEqual(actionFor("x", { shift: true }, { hasHighlighted: true }), { do: "tick", extend: true });
+    assert.deepEqual(actionFor("X", { shift: true }, { hasHighlighted: true }), { do: "tick", extend: true });
     assert.equal(actionFor("x", {}, { hasTicked: true }), null);
   });
 

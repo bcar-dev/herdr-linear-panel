@@ -14,8 +14,8 @@ import { composeIssue, openPage } from "../tracker.js";
 /** @typedef {Exclude<Work, { kind: "clipboard" | "comment" }> & { ids: string[] }} Performed */
 /**
  * The parts of the panel the requests use; the type check rejects any other
- * @typedef {Pick<Panel, "agent" | "detail" | "hints" | "inListOrder" | "loader" | "openers" | "redisplay" | "settings"
- *   | "store">} RequestsPanel
+ * @typedef {Pick<Panel, "agent" | "hints" | "inListOrder" | "issuePage" | "loader" | "openers" | "redisplay"
+ *   | "settings" | "store">} RequestsPanel
  */
 
 /**
@@ -89,14 +89,14 @@ export class Requests {
    * @param {() => void} [undo] runs when the tracker refuses the change
    */
   perform(request, context, undo) {
-    const { loader, store, detail } = this.panel;
+    const { loader, store, issuePage } = this.panel;
     const issuesById = store.issuesById();
-    const pageIssue = detail?.issue;
+    const pageIssue = issuePage?.issue;
     const targets = request.ids.flatMap((id) => issuesById.get(id) ?? (pageIssue?.id === id ? pageIssue : []));
     if (!targets.length) return;
     const isChange = MUTATES[request.kind];
     // With a page open, the list is out of sight: the change is read back quietly
-    const isQuiet = Boolean(detail);
+    const isQuiet = Boolean(issuePage);
     if (isChange) loader.beginChange(isQuiet);
     this.failureMessage = null;
     context.spawn(async (context) => {
@@ -166,7 +166,7 @@ export class Requests {
    * @param {Context} context
    */
   #changeComment({ change, comment, body }, context) {
-    const { detail: page, openers, hints } = this.panel;
+    const { issuePage: page, openers, hints } = this.panel;
     if (!page) return;
     if (change === CommentAction.CONFIRM_DELETE) return openers.confirmDelete(page, comment);
     if (change === CommentAction.START_EDIT) {

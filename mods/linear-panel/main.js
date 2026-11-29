@@ -8,7 +8,7 @@
 // render(theme, context), built from (props, context)
 import { View } from "gpui-kit";
 import { props, theme } from "herdr";
-import { addOpenPopup, giveKeyboardBack, removeOpenPopup, unlight } from "./channel.js";
+import { addOpenPopup, giveKeyboardBack, removeOpenPopup, clearPopupIssue } from "./channel.js";
 import { withPurposes } from "./style.js";
 import { PanelButton } from "./parts/button.js";
 import { Commands } from "./parts/commands.js";
@@ -59,7 +59,7 @@ export default class IssuesPanel extends View {
   close() {
     const overlay = /** @type {PartProps} */ (props())?.overlay;
     if (!overlay) return;
-    unlight(overlay);
+    clearPopupIssue(overlay);
     removeOpenPopup(overlay);
     this.part.release?.();
     if (!this.wasPressedOutside && !this.part.replaced) giveKeyboardBack();

@@ -1,7 +1,7 @@
 // Opens the mod's popups: each one's size, where it goes, and the props its part is built from (see main.js)
 import { openOverlay } from "herdr";
 import { MOD, PICK_MAX_ROWS, copiesFor } from "./config.js";
-import { addOpenPopup, light, projectMembersOf } from "./channel.js";
+import { addOpenPopup, markPopupIssue, projectMembersOf } from "./channel.js";
 import { Side } from "./enums.js";
 import { choiceRows } from "./lib/choices.js";
 import { CONTROL_GAP_PX, EDGE_MARGIN_PX, SUBMENU_GAP_PX, fitWidth, listFit, place, sideOf } from "./lib/placement.js";
@@ -102,8 +102,8 @@ function popupAt(width, height, at, props) {
  * @param {string} [parent]
  * @param {string} [anchor]
  */
-function lightRow(issue, overlay, parent, anchor) {
-  if (!parent) light(issue, overlay, anchor);
+function markPopupRow(issue, overlay, parent, anchor) {
+  if (!parent) markPopupIssue(issue, overlay, anchor);
   return overlay;
 }
 
@@ -132,7 +132,7 @@ export function openIssueMenu(issues, teams, myId, where, agentName, row) {
   };
   const overlay = popupAt(ISSUE_MENU_WIDTH_PX, height, at, props);
   const [only] = issues;
-  return only && issues.length === 1 ? lightRow(only, overlay) : overlay;
+  return only && issues.length === 1 ? markPopupRow(only, overlay) : overlay;
 }
 
 /**
@@ -154,7 +154,7 @@ export function openCopyMenu(issues, where, parent) {
  */
 export function openStartPrompt(issue, where, agentName) {
   const width = where.below ? where.below.width / zoom() : START_PROMPT_WIDTH_PX;
-  return lightRow(issue, popup(width, START_PROMPT_HEIGHT_PX, where, { part: "start", issue, agentName }));
+  return markPopupRow(issue, popup(width, START_PROMPT_HEIGHT_PX, where, { part: "start", issue, agentName }));
 }
 
 /**
@@ -167,7 +167,7 @@ const rowsFitting = (room, rowCount) =>
 
 /**
  * The chip naming the issue is left out beside the issue menu, which names it, and from a control of the row or of the
- * issue's page, which stays lit
+ * issue's page, which stays highlighted
  * @param {Issue[]} targets
  * @param {Team[]} teams
  * @param {Property} page
@@ -216,7 +216,7 @@ export function openChoices(targets, teams, page, myId, where,
     visible,
   });
   const [only] = targets;
-  return only && targets.length === 1 ? lightRow(only, overlay, parent, anchor) : overlay;
+  return only && targets.length === 1 ? markPopupRow(only, overlay, parent, anchor) : overlay;
 }
 
 /**
@@ -297,7 +297,7 @@ export function openLabels(issue, labels, frequent, where, { group, parent, anch
     standalone,
     frame: where.frame,
   });
-  return anchor ? lightRow(issue, overlay, parent, anchor) : overlay;
+  return anchor ? markPopupRow(issue, overlay, parent, anchor) : overlay;
 }
 
 /**
@@ -322,5 +322,5 @@ export function openTeamPicker(teams, issue, where, anchor) {
     ? fitWidth(names, TEAM_PICKER_ISSUE_BESIDE_LABEL_PX, TEAM_PICKER_ISSUE_MIN_WIDTH_PX, TEAM_PICKER_ISSUE_MAX_WIDTH_PX)
     : fitWidth(names, TEAM_PICKER_BESIDE_LABEL_PX, TEAM_PICKER_MIN_WIDTH_PX, TEAM_PICKER_MAX_WIDTH_PX);
   const overlay = popup(width, teamsHeightFor({ teams, issue }), where ?? null, { part: "teams", teams, issue });
-  return issue && anchor ? lightRow(issue, overlay, undefined, anchor) : overlay;
+  return issue && anchor ? markPopupRow(issue, overlay, undefined, anchor) : overlay;
 }

@@ -44,8 +44,8 @@ export function clickOn(panel, id) {
 
 export const OKR = { id: "l-okr", name: "OKR", color: "#f2c94c", parent: null };
 export const SPEC = { id: "l-spec", name: "Spec", color: "#f2c94c", parent: { id: "l-type" } };
-/** The page of an issue that wears these labels, slid in */
-export const openPageWearing = (...labels) => openPage([issue("BACK-1", "Fix login", BACK, "In Progress",
+/** The page of an issue with these labels, slid in */
+export const openPageWithLabels = (...labels) => openPage([issue("BACK-1", "Fix login", BACK, "In Progress",
   { cycle: CURRENT_CYCLE, labels: { nodes: labels } })], { slide: true });
 /** Presses a label of the issue's page, as a click with the control's place */
 export function pressLabel(panel, id) {

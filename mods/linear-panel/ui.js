@@ -276,7 +276,7 @@ export const chevron = (theme) => svg(herdrIcon("chevron-right"))
  * @param {Theme} theme
  * @param {boolean} isOn
  */
-export const litColor = (theme, isOn) => (isOn ? theme.foreground : theme.muted);
+export const activeColor = (theme, isOn) => (isOn ? theme.foreground : theme.muted);
 
 /**
  * The team's emoji, else its initial. The tracker gives its other icons as names from its own set, and a custom emoji

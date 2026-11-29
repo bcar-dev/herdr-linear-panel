@@ -239,7 +239,7 @@ describe("requests from the popups", () => {
     ask({ ids: [], kind: "display", change: { completed: "none" } });
     panel.draw();
     await panel.context.idle();
-    assert.deepEqual(panel.server.asked.at(-1).variables.mine,
+    assert.deepEqual(panel.server.asked.at(-1).variables.all,
       { state: { type: { nin: ["completed", "canceled", "duplicate"] } } });
     assert.equal(host.stored.completed, "none");
   });

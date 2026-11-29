@@ -63,19 +63,19 @@ export const item = (theme, id, label, action, isTicked) =>
       .text_color(theme.muted)));
 
 /**
- * A menu that passes `lit` decides which row is lit: the row then has no hover light of its own
+ * A menu that passes `highlighted` decides which row is highlighted: the row then has no hover light of its own
  * @param {Theme} theme
  * @param {string} id
  * @param {NativeElement} icon
  * @param {string} label
- * @param {{ caps?: string[] | null, arrow?: boolean, lit?: boolean }} options
+ * @param {{ caps?: string[] | null, arrow?: boolean, highlighted?: boolean }} options
  */
-export const entry = (theme, id, icon, label, { caps, arrow, lit } = {}) =>
-  pillRow(theme, `entry-${id}`, Height.MENU_ROW, { hoverable: lit === undefined })
+export const entry = (theme, id, icon, label, { caps, arrow, highlighted } = {}) =>
+  pillRow(theme, `entry-${id}`, Height.MENU_ROW, { hoverable: highlighted === undefined })
     .rounded(Radius.ROW)
     .role("menu_item")
     .text_color(theme.foreground)
-    .when(Boolean(lit), (element) => element.bg(theme.selected))
+    .when(Boolean(highlighted), (element) => element.bg(theme.selected))
     .child(div()
       .w(16)
       .flex_none()

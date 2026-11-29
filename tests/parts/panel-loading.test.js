@@ -30,9 +30,9 @@ describe("loading", () => {
 
   it("asks for the issues completed in the past week by default", async () => {
     const { server } = await startPanel();
-    const { cycle, mine } = server.asked[0].variables;
+    const { cycle, all } = server.asked[0].variables;
     assert.deepEqual(cycle.and[0], { cycle: { isActive: { eq: true } } });
-    assert.deepEqual(Object.keys(mine.or[1]), ["completedAt"]);
+    assert.deepEqual(Object.keys(all.or[1]), ["completedAt"]);
   });
 
   it("counts one issue in the singular", async () => {

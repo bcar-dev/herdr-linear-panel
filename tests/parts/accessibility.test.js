@@ -83,9 +83,9 @@ describe("the issue page", () => {
     const root = panel.draw();
     assert.ok(texts(root).includes("Details"));
     assert.ok(panel.server.kinds().includes("history"));
-    assert.match(texts(find(root, "page-detail-0")).join(" "), /Time in status/);
+    assert.match(texts(find(root, "page-details-0")).join(" "), /Time in status/);
     press(panel.draw(), "d", panel.context);
-    assert.equal(find(panel.draw(), "page-detail-0"), null);
+    assert.equal(find(panel.draw(), "page-details-0"), null);
   });
 });
 

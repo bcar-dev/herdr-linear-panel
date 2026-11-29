@@ -7,7 +7,7 @@ import { isMac } from "../tracker.js";
 
 /**
  * The parts of the panel its keys use; the type check rejects any other
- * @typedef {Pick<Panel, "closeDetail" | "highlightedId" | "moveCursor" | "openDetail" | "openers" | "refresh"
+ * @typedef {Pick<Panel, "closeIssuePage" | "highlightedId" | "moveCursor" | "openIssuePage" | "openers" | "refresh"
  *   | "requests" | "selection" | "show" | "store" | "tick" | "view" | "visibleIds">} KeysPanel
  */
 
@@ -17,7 +17,7 @@ import { isMac } from "../tracker.js";
  * @param {KeyEvent} event
  * @param {Context} context
  */
-export function detailKey(panel, page, event, context) {
+export function issuePageKey(panel, page, event, context) {
   const { modifiers } = event;
   const mac = isMac();
   const isTyping = page.focusedFieldCount > 0;
@@ -25,7 +25,7 @@ export function detailKey(panel, page, event, context) {
   const copyWhat = copyShortcut(event, mac);
   const property = propertyOf(event);
   const shortcut = pageShortcut(event, mac);
-  if (event.key === "escape" && !isTyping) panel.closeDetail(context);
+  if (event.key === "escape" && !isTyping) panel.closeIssuePage(context);
   else if (shortcut === PAGE_KEYS.TEAM) panel.openers.pickTeamByKey(issue);
   else if (!isTyping && copyWhat && PAGE_COPY_ORDER.includes(copyWhat)) {
     panel.requests.perform({ kind: RequestKind.COPY, ids: [page.issue.id], what: copyWhat }, context);
@@ -55,7 +55,7 @@ export function listKey(panel, event, context) {
     mac: isMac(),
     viewCount: VIEWS.length,
     hasTicked,
-    hasLit: Boolean(highlighted),
+    hasHighlighted: Boolean(highlighted),
     canCopy: targetIds.length > 0,
   });
   if (!action) return;
@@ -77,7 +77,7 @@ export function listKey(panel, event, context) {
     case KeyAction.UNTICK: selection.clear(); break;
     case KeyAction.TICK: if (highlighted) panel.tick(highlighted, action.extend, context); break;
     case KeyAction.MOVE: panel.moveCursor(action.by, context); break;
-    case KeyAction.OPEN: if (highlighted) panel.openDetail(highlighted, context); break;
+    case KeyAction.OPEN: if (highlighted) panel.openIssuePage(highlighted, context); break;
   }
   context.stop_propagation();
   context.notify();

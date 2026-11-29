@@ -122,10 +122,10 @@ export function copyShortcut(event, mac) {
 
 /**
  * @param {KeyEvent} event
- * @param {{ mac: boolean, viewCount: number, hasTicked: boolean, hasLit: boolean, canCopy: boolean }} state
+ * @param {{ mac: boolean, viewCount: number, hasTicked: boolean, hasHighlighted: boolean, canCopy: boolean }} state
  * @return {KeyAsk | null}
  */
-export function panelKey(event, { mac, viewCount, hasTicked, hasLit, canCopy }) {
+export function panelKey(event, { mac, viewCount, hasTicked, hasHighlighted, canCopy }) {
   const modifiers = event.modifiers;
   const page = PROPERTY_OF_KEY[typedKey(event)];
   const nth = Number(event.key) - 1;
@@ -141,11 +141,13 @@ export function panelKey(event, { mac, viewCount, hasTicked, hasLit, canCopy }) 
   if (typedKey(event) === "V") return { do: KeyAction.DISPLAY };
   if (Number.isInteger(nth) && nth >= 0 && nth < viewCount) return { do: KeyAction.VIEW, nth };
   if (page && hasTicked) return { do: KeyAction.COMMANDS, page };
-  if (page && hasLit) return { do: KeyAction.CHOOSE, page };
-  if (event.key === "i" && (hasTicked || hasLit)) return { do: KeyAction.UNASSIGN };
-  if (event.key.toLowerCase() === "x" && hasLit) return { do: KeyAction.TICK, extend: Boolean(modifiers.shift) };
+  if (page && hasHighlighted) return { do: KeyAction.CHOOSE, page };
+  if (event.key === "i" && (hasTicked || hasHighlighted)) return { do: KeyAction.UNASSIGN };
+  if (event.key.toLowerCase() === "x" && hasHighlighted) {
+    return { do: KeyAction.TICK, extend: Boolean(modifiers.shift) };
+  }
   if (event.key === "down" || event.key === "up") return { do: KeyAction.MOVE, by: event.key === "down" ? 1 : -1 };
-  if (event.key === "enter" && hasLit) return { do: KeyAction.OPEN };
+  if (event.key === "enter" && hasHighlighted) return { do: KeyAction.OPEN };
   if (event.key === "escape" && hasTicked) return { do: KeyAction.UNTICK };
   return null;
 }
