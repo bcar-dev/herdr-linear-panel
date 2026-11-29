@@ -4,7 +4,7 @@
  */
 export const host = {};
 
-/** A fresh app: macOS, the panel showing in the side panel, nothing stored. `changes` overrides any of it */
+/** Starts a fresh app: macOS, the panel showing in the side panel, nothing stored. `changes` overrides any of it */
 export function reset(changes = {}) {
   Object.assign(host, {
     props: undefined,

@@ -11,7 +11,7 @@ import { CHIP_PX, CHOICES_CHROME_PX, FIRST_CHOICE_LEAD_PX, ROW_PX, RULE_PX } fro
 import { FRAME_CHROME_PX } from "../../mods/linear-panel/parts/menu.js";
 
 const [fixLogin, auditLog, , landingPage] = sampleIssues();
-/** What a popup asked of the panel, without the time it asked */
+/** Returns what a popup asked of the panel, without the time it asked */
 function asked() {
   const { at: _at, ...request } = latestRequest() ?? {};
   return request;

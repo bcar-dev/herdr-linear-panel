@@ -16,7 +16,7 @@ export const LABELS = [
   { id: "l-disc", name: "Discovery", color: "#f4c7c3", isGroup: false, parent: { id: "l-type" },
     team: { id: "team-back" } },
 ];
-/** BACK-1, the issue whose page the tests open, with one open merge request */
+/** Returns BACK-1, the issue whose page the tests open, with one open merge request */
 export function fixLogin() {
   return issue("BACK-1", "Fix login", BACK, "In Progress", {
     priority: 1, estimate: 3, cycle: CURRENT_CYCLE,
@@ -26,8 +26,8 @@ export function fixLogin() {
 export function slideIn(panel) { panel.context.elapse(); return panel.draw(); }
 
 /**
- * A panel with these issues, a plain click on BACK-1's row opening its page, with everything the page reads. The
- * page is slid in when `slide` is set, and its read is not waited for when `wait` is false
+ * Starts a panel with these issues and opens BACK-1's page by a plain click on its row, with everything the page reads.
+ * The page is slid in when `slide` is set, and its read is not waited for when `wait` is false
  */
 export async function openPage(issues, { slide = false, wait = true } = {}) {
   const panel = await startPanel({ issues });
@@ -48,7 +48,7 @@ export function clickOn(panel, id) {
 
 export const OKR = { id: "l-okr", name: "OKR", color: "#f2c94c", parent: null };
 export const SPEC = { id: "l-spec", name: "Spec", color: "#f2c94c", parent: { id: "l-type" } };
-/** The page of an issue with these labels, slid in */
+/** Opens the page of an issue with these labels, slid in */
 export function openPageWithLabels(...labels) {
   return openPage([issue("BACK-1", "Fix login", BACK, "In Progress",
     { cycle: CURRENT_CYCLE, labels: { nodes: labels } })], { slide: true });

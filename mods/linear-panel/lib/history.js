@@ -6,16 +6,18 @@ const HOUR = 60 * MINUTE;
 export const DAY_MS = 24 * HOUR;
 const YEAR = 365.25 * DAY_MS;
 const MONTH = YEAR / 12;
-/** Longest first, with no weeks: 15 days read "15d". A month is a twelfth of a year, so "12mo" never shows */
 const SECONDS = { unit: "s", length: SECOND };
-/** @type {{ unit: string, length: number }[]} */
+/**
+ * Longest first, with no weeks: 15 days read "15d". A month is a twelfth of a year, so "12mo" never shows
+ * @type {{ unit: string, length: number }[]}
+ */
 const UNITS = [
   { unit: "y", length: YEAR }, { unit: "mo", length: MONTH }, { unit: "d", length: DAY_MS },
   { unit: "h", length: HOUR }, { unit: "min", length: MINUTE }, SECONDS,
 ];
 
 /**
- * The time spent in each status, in the order the issue first entered them. A status entered twice adds up both
+ * Returns the time spent in each status, in the order the issue first entered them. A status entered twice adds up both
  * spans. `spans` are oldest first; the one with no end runs until `now` and makes its status `current`
  * @param {StatusSpan[]} spans
  * @param {number} now
@@ -33,7 +35,7 @@ export function timeInStatuses(spans, now) {
 }
 
 /**
- * In the longest unit that fits, rounded down: 7.6 hours read "7h"
+ * Words a duration in the longest unit that fits, rounded down: 7.6 hours read "7h"
  * @param {number} ms
  */
 export function timeLabel(ms) {

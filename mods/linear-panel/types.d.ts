@@ -408,7 +408,7 @@ type PartProps = Opened<PopupProps> | { part?: "button"; overlay?: string } | Pa
 interface PanelProps {
   part?: undefined; overlay?: undefined; agent?: string; pre_linear_issue_prompt?: string | string[];
   post_linear_issue_prompt?: string | string[]; api?: string;
-  /** The old name of `pre_linear_issue_prompt`, read when that one is not given */
+  /** @deprecated Use `pre_linear_issue_prompt`, which wins when both are set */
   start_prompt?: string | string[];
 }
 

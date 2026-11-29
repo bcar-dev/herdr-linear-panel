@@ -60,7 +60,7 @@ export class DisplayOptions {
   }
 
   /**
-   * A closed dropdown: the option's value, and a click opens its choices
+   * Draws a closed dropdown: the option's value, and a click opens its choices
    * @param {Theme} theme
    * @param {DropdownName} name
    * @private

@@ -42,7 +42,7 @@ export function isMac() {
 }
 
 /**
- * A program that is not installed counts as a failure
+ * Runs a program and tells whether it succeeded. A program that is not installed counts as a failure
  * @param {string} command
  * @param {string[]} args
  */
@@ -68,7 +68,7 @@ async function browseOrNotify(address) {
 }
 
 /**
- * The same address under the tracker's own scheme, which its desktop app takes
+ * Returns the same address under the tracker's own scheme, which its desktop app takes
  * @param {string} address
  */
 function appAddress(address) {
@@ -95,8 +95,8 @@ export async function openPage(url) {
 }
 
 /**
- * A page of the tracker opens in its app first, any other address in the browser. A page the mod knows to be the
- * tracker's (an issue, a cycle) goes straight to `openPage`
+ * Opens an address. A page of the tracker opens in its app first, any other address in the browser. A page the mod
+ * knows to be the tracker's (an issue, a cycle) goes straight to `openPage`
  * @param {string} url
  */
 export function openLink(url) {
@@ -131,7 +131,7 @@ const STORED_KEY_COMMAND = {
   [Platform.LINUX]: `secret-tool lookup service ${KEY_ITEM}`,
 };
 
-/** "" when there is no key */
+/** Returns the API key, or "" when there is none */
 export async function apiKey() {
   if (platform() === Platform.WINDOWS) {
     // cmd answers the name itself, percent signs included, for a variable that is not set

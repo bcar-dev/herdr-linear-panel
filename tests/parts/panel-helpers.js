@@ -33,19 +33,19 @@ export function clickOn(panel, id, modifiers) {
   const root = panel.draw();
   click(root, find(root, id), panel.context, modifiers);
 }
-/** A panel that has no key yet: it shows the header (the name of the tracker and Reload) over the setup */
+/** Starts a panel that has no key yet: it shows the header (the name of the tracker and Reload) over the setup */
 export async function startWithoutKey(options) {
   const panel = await startPanel({ ...options, load: false, key: "" });
   panel.draw();
   await panel.context.idle();
   return panel;
 }
-/** The issues a drag carries: each shows a second time, beside the pointer */
+/** Returns the issues a drag carries: each shows a second time, beside the pointer */
 export function carried(root) {
   return texts(root)
     .filter((piece, nth, all) => /^[A-Z]+-\d+$/.test(piece) && all.indexOf(piece) < nth);
 }
-/** What is carried once the pointer has moved on: nothing, unless an issue is still pressed */
+/** Returns what is carried once the pointer has moved on: nothing, unless an issue is still pressed */
 export function carriedOnMove(panel) {
   const root = panel.draw();
   send(root, root, "on_mouse_move", at(950, 300), panel.context);

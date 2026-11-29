@@ -60,7 +60,7 @@ export function issue(identifier, title, team, stateName, more = {}) {
   };
 }
 
-/** A merge request linked to an issue, as the tracker's attachment holds it. `repo` is "owner/name" */
+/** Returns a merge request linked to an issue, as the tracker's attachment holds it. `repo` is "owner/name" */
 export function mergeRequest(sourceType, repo, number, status, more = {}) {
   const [repoLogin, repoName] = repo.split("/");
   const url = sourceType === "gitlab" ? `https://gitlab.com/${repo}/-/merge_requests/${number}`
@@ -70,13 +70,13 @@ export function mergeRequest(sourceType, repo, number, status, more = {}) {
     closedAt: status === "closed" ? "2026-11-22T10:00:00.000Z" : null, userLogin: "benjamin.carlier", ...more } };
 }
 
-/** One pull request as the tracker's pull requests query returns it: 6 files, +41 -4, approved by koromyslo */
+/** Returns one pull request as the tracker's pull requests query returns it: 6 files, +41 -4, approved by koromyslo */
 export function pullRequestDetails(url, more = {}) {
   return { url, diffStats: { fileCount: 6, additions: 41, deletions: 4 },
     reviewerStates: [{ lastSubmittedDecision: "approved", reviewer: { displayName: "koromyslo" } }], ...more };
 }
 
-/** Three issues in the current cycle (one urgent and open, one urgent and done) and two outside it */
+/** Returns three issues in the current cycle (one urgent and open, one urgent and done) and two outside it */
 export function sampleIssues() {
   return [
     issue("BACK-1", "Fix login", BACK, "In Progress", { priority: 1, estimate: 3, cycle: CURRENT_CYCLE }),
@@ -97,8 +97,8 @@ const REQUEST_KINDS = [
 ];
 
 /**
- * A fake tracker: `fetch` and `exec` for the fake app, the `issues` it holds (an update changes them), and what it
- * was `asked`, as { kind, variables, url, authorization }. Set `key` to "" for a computer with no API key, `error`
+ * Returns a fake tracker: `fetch` and `exec` for the fake app, the `issues` it holds (an update changes them), and what
+ * it was `asked`, as { kind, variables, url, authorization }. Set `key` to "" for a computer with no API key, `error`
  * to make every request fail with that message, `more` for an API that has more issues than its page. For the pull
  * requests it describes, set `details` on the returned server
  */
@@ -176,8 +176,8 @@ export function at(x, y, modifiers = {}) {
 }
 
 /**
- * A click on an issue's row: pressed and released in place, with the keys `held` down at its release. Waits until what
- * that asked is done, unless `wait` is false
+ * Clicks an issue's row: pressed and released in place, with the keys `held` down at its release. Waits until what that
+ * asked is done, unless `wait` is false
  */
 export async function clickRow(panel, id = "back-1", { wait = true, held = {} } = {}) {
   const root = panel.draw();
@@ -193,10 +193,9 @@ export function settled() {
 }
 
 /**
- * A fresh fake app with a fake tracker behind it, and the panel started in it. With `load` (the default) the
- * panel has drawn once and its first load has ended. `git(args, options)` answers the git commands, `settings` are
- * the person's (the props of the panel's block in their layout), `app` overrides the fake app, and the rest goes to
- * tracker()
+ * Starts the panel in a fresh fake app, with a fake tracker behind it. With `load` (the default) the panel has drawn
+ * once and its first load has ended. `git(args, options)` answers the git commands, `settings` are the person's (the
+ * props of the panel's block in their layout), `app` overrides the fake app, and the rest goes to tracker()
  */
 export async function startPanel({ load = true, app = {}, git, settings, stored, ...given } = {}) {
   const server = tracker(given);

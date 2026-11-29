@@ -7,7 +7,7 @@ import { composeIssue, keySetup, openPage } from "../../mods/linear-panel/tracke
 import { tracker } from "../fixtures.js";
 import { host, reset } from "../host/herdr.js";
 
-/** A fresh app whose fetch is the fake tracker's, or `fetch` when given */
+/** Starts a fresh app whose fetch is the fake tracker's, or `fetch` when given */
 function connect(fetch) {
   const server = tracker();
   reset({ exec: server.exec, fetch: fetch ?? server.fetch });

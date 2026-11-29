@@ -17,7 +17,7 @@ export function herdrIcon(name) {
   return `mods/workspace-chrome/${name}.svg`;
 }
 /**
- * The tracker's logo, as the tracker publishes it (brand/README.md)
+ * Returns the path of the tracker's logo for a dark or a light theme, as the tracker publishes it (brand/README.md)
  * @param {boolean} onDark
  */
 export function logo(onDark) {
@@ -61,7 +61,6 @@ export const ORDERINGS = [
   { id: Ordering.STATUS, label: "Status" },
 ];
 
-/** The tracker's priorities, by the number it stores */
 export const Priority = Object.freeze({ NONE: 0, URGENT: 1, HIGH: 2, MEDIUM: 3, LOW: 4 });
 /** @typedef {typeof Priority[keyof typeof Priority]} Priority */
 

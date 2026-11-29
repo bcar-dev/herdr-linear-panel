@@ -90,7 +90,7 @@ export class Comments {
   }
 
   /**
-   * The field stays, with what was typed, until the tracker has taken it
+   * Sends the edited comment. The field stays, with what was typed, until the tracker has taken it
    * @param {Context} context
    */
   saveEdit(context) {
@@ -111,7 +111,7 @@ export class Comments {
   }
 
   /**
-   * Canceling an edit deletes its draft
+   * Cancels the edit and deletes its draft
    * @param {Context} context
    */
   stopEdit(context) {
@@ -163,7 +163,8 @@ export class Comments {
   }
 
   /**
-   * A second press while the first is on its way would send the text twice
+   * Marks the field as sending, or returns false when it already is: a second press while the first is on its way would
+   * send the text twice
    * @param {string} key
    * @private
    */

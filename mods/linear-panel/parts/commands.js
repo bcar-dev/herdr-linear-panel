@@ -57,7 +57,7 @@ export function breaksHeight(rows) {
 }
 
 /**
- * Border included: a shorter popup squeezes its list
+ * Returns the popup's height, border included: a shorter popup squeezes its list
  * @param {{ breaksPx: number, hideIssueChip: boolean, visible: number }} props
  */
 export function heightFor({ breaksPx, hideIssueChip, visible }) {
@@ -66,7 +66,7 @@ export function heightFor({ breaksPx, hideIssueChip, visible }) {
 }
 
 /**
- * How far down the popup the middle of its first choice is
+ * Returns how far down the popup the middle of its first choice is
  * @param {{ hideIssueChip: boolean }} props
  */
 export function leadFor({ hideIssueChip }) {
@@ -165,7 +165,7 @@ export class Commands {
     return input;
   }
 
-  /** What is typed in the page's field, or null on a page without one */
+  /** Returns what is typed in the page's field, or null on a page without one */
   typed() {
     return this.fields[this.page]?.value()
       .trim()
@@ -200,7 +200,7 @@ export class Commands {
   }
 
   /**
-   * The list's children include the rules and titles between blocks of rows
+   * Scrolls the highlighted row into view. The list's children include the rules and titles between blocks of rows
    * @param {{ group?: number, title?: string }[]} rows
    */
   reveal(rows) {
@@ -220,7 +220,6 @@ export class Commands {
   }
 
   /**
-   * The rows of the open page
    * @param {Theme} theme
    * @return {Choice[]}
    */

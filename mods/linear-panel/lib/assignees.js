@@ -3,8 +3,9 @@ import { byTitle } from "./listing.js";
 import { commonMembers, memberName } from "./teams.js";
 
 /**
- * "No assignee" first, then the signed-in user and the issues' current assignees, then the members of the issues'
- * shared project (`projectMembers`, empty when they share none), then the members of all their teams
+ * Returns the assignee picker's rows: "No assignee" first, then the signed-in user and the issues' current assignees,
+ * then the members of the issues' shared project (`projectMembers`, empty when they share none), then the members of
+ * all their teams
  * @param {Issue[]} targets
  * @param {Team[]} teams
  * @param {Member[]} projectMembers

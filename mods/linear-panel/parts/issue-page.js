@@ -144,7 +144,7 @@ export class IssuePage {
     });
   }
 
-  /** The issue as of the last load, or the one the page opened with until a load includes it */
+  /** Returns the issue as of the last load, or the one the page opened with until a load includes it */
   current() {
     return this.panel.store.issuesById()
       .get(this.issue.id) ?? this.issue;
@@ -180,7 +180,6 @@ export class IssuePage {
   }
 
   /**
-   * The tooltips' cards, each in a box of its own, under a heading
    * @param {Theme} theme
    * @param {Issue} issue
    */
@@ -224,7 +223,7 @@ export class IssuePage {
   }
 
   /**
-   * The bounds noted for `id`, moved by the scroll since, or undefined when scrolled out of sight
+   * Returns the bounds noted for `id`, moved by the scroll since, or undefined when scrolled out of sight
    * @param {string} id
    */
   visibleBounds(id) {
@@ -282,7 +281,7 @@ export class IssuePage {
   }
 
   /**
-   * As wide as its content (`self_start`), so a tooltip beside it sits at the content's end
+   * Builds a line of the page, as wide as its content (`self_start`), so a tooltip beside it sits at the content's end
    * @param {Theme} theme
    * @param {string} id
    */
@@ -406,7 +405,6 @@ export class IssuePage {
         },
       }) : cycleLine,
     ];
-    // The lines fill the columns one after the other, each column down before the next
     return [this.heading(theme, "Properties"), h_flex()
       .w_full()
       .gap(Space.M)

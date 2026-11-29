@@ -43,8 +43,9 @@ export class Drag {
   }
 
   /**
-   * The panel calls this on every press, after a row's `press`. A press off the rows cancels a drag released outside
-   * the panel, which never saw that release and would otherwise drop the issue on a later, unrelated one
+   * Cancels a drag that no row's press began. The panel calls this on every press, after a row's `press`. A press off
+   * the rows cancels a drag released outside the panel, which never saw that release and would otherwise drop the issue
+   * on a later, unrelated one
    */
   settle() {
     if (!this.pressedOnRow) this.cancel();

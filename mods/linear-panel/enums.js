@@ -21,7 +21,6 @@ export const CopyWhat = Object.freeze({
 });
 /** @typedef {typeof CopyWhat[keyof typeof CopyWhat]} CopyWhat */
 
-/** How a team estimates its issues, as the tracker names the scale */
 export const EstimateScale = Object.freeze({
   EXPONENTIAL: "exponential", FIBONACCI: "fibonacci", LINEAR: "linear", NOT_USED: "notUsed", T_SHIRT: "tShirt",
 });

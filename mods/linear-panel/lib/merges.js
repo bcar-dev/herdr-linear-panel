@@ -5,7 +5,6 @@ import { timeLabel } from "./history.js";
 const ELLIPSIS = "...";
 const INITIALS_LENGTH = 2;
 
-/** Where a merge request stands, as the tracker keeps it */
 export const MergeStatus = Object.freeze({
   CLOSED: "closed", DRAFT: "draft", IN_REVIEW: "inReview", MERGED: "merged", OPEN: "open",
 });
@@ -43,8 +42,8 @@ export function standing(merge) {
 }
 
 /**
- * The color of several merge requests together. The closed ones count only when all are closed, and the drafts are
- * grey only when all that are left are drafts: next to an open one, a draft counts as open
+ * Returns the color of several merge requests together. The closed ones count only when all are closed, and the drafts
+ * are grey only when all that are left are drafts: next to an open one, a draft counts as open
  * @param {Merge[]} list
  * @return {MergeTint}
  */
@@ -57,7 +56,7 @@ export function tint(list) {
 }
 
 /**
- * GitLab numbers its merge requests "!3463", GitHub its pull requests "#47"
+ * Returns the merge request's number as its host writes it: GitLab "!3463", GitHub "#47"
  * @param {Merge} merge
  */
 function numbered(merge) {

@@ -9,7 +9,6 @@ const OPEN_ON = `${MOD}.open`;
 const POPUPS = `${MOD}.popups`;
 const PROJECTS = `${MOD}.projects`;
 const REQUESTS = `${MOD}.requests`;
-/** How many requests the queue keeps for the panel to serve; it drops older ones */
 const REQUESTS_KEPT = 20;
 
 /**
@@ -33,8 +32,8 @@ export function requestsAfter(at) {
 }
 
 /**
- * The open popups' overlay ids: each popup adds itself as it starts and removes itself as it goes (main.js). While one
- * is open, the panel keeps its focused look, though the popup has the keyboard
+ * Returns the open popups' overlay ids. Each popup adds itself as it starts and removes itself as it goes (main.js).
+ * While one is open, the panel keeps its focused look, though the popup has the keyboard
  */
 export function popups() {
   return /** @type {string[]} */ (shared(POPUPS)) ?? [];
@@ -49,11 +48,11 @@ export function removeOpenPopup(overlay) {
 }
 
 /**
- * Herdr hands the keyboard to the terminal when a popup closes, and closes a popup on Escape by itself, so a popup
- * gives the keyboard back as it goes (main.js names the two exceptions). It cannot call the panel directly: the panel
- * would run in the popup's turn, where its timers never fire. So the popup leaves a stamp in shared state, which the
- * panel reads when it next draws. The stamp only has to differ from the last one, as two popups can close within the
- * same millisecond
+ * Leaves a stamp in shared state that tells the panel to take the keyboard back. Herdr hands the keyboard to the
+ * terminal when a popup closes, and closes a popup on Escape by itself, so a popup gives the keyboard back as it goes
+ * (main.js names the two exceptions). It cannot call the panel directly: the panel would run in the popup's turn, where
+ * its timers never fire. So the popup leaves a stamp in shared state, which the panel reads when it next draws. The
+ * stamp only has to differ from the last one, as two popups can close within the same millisecond
  */
 export function giveKeyboardBack() {
   return setShared(KEYBOARD, Date.now() + Math.random());
@@ -93,9 +92,10 @@ export function latestRequest() {
 }
 
 /**
- * While a popup is open on an issue, the panel keeps its row highlighted and the other rows ignore the pointer. The
- * popup that highlighted the row clears it on closing, unless a later popup took the row over. Opened from a control of
- * the issue's page (its `anchor`), the popup keeps that control highlighted too
+ * Notes the issue a popup is open on, and the page control that opened it. While a popup is open on an issue, the panel
+ * keeps its row highlighted and the other rows ignore the pointer. The popup that highlighted the row clears it on
+ * closing, unless a later popup took the row over. Opened from a control of the issue's page (its `anchor`), the popup
+ * keeps that control highlighted too
  * @param {Issue} issue
  * @param {string} overlay
  * @param {string} [anchor]
@@ -121,8 +121,8 @@ export function reset() {
 }
 
 /**
- * Set by the label picker and the pages opened beside it, ahead of the panel's reload. Null for an issue they have
- * not touched
+ * Returns the issue's labels as the label picker and the pages beside it last set them, ahead of the panel's reload, or
+ * null for an issue they have not touched
  * @param {string} issueId
  */
 export function readAppliedLabelIds(issueId) {

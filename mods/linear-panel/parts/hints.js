@@ -47,8 +47,8 @@ export class Hints {
   pressed = null;
 
   /**
-   * `isCovered()` returns whether a popup is open over the panel. The controls under a popup hear that the pointer
-   * left although it did not, so a pressed control stays pressed while covered
+   * `isCovered()` returns whether a popup is open over the panel. The controls under a popup hear that the pointer left
+   * although it did not, so a pressed control stays pressed while covered
    * @param {() => boolean} [isCovered]
    */
   constructor(isCovered = () => false) { this.isCovered = isCovered; }
@@ -65,8 +65,9 @@ export class Hints {
   }
 
   /**
-   * The panel never hears the keys let go while a popup has the keyboard. A pointer move tells which modifiers are
-   * down, so the hints read them again and count any other key as let go
+   * Reads the modifiers again from a pointer move. The panel never hears the keys let go while a popup has the
+   * keyboard. A pointer move tells which modifiers are down, so the hints read them again and count any other key as
+   * let go
    * @param {KeyEvent["modifiers"]} modifiers
    * @param {Context} context
    */
@@ -86,7 +87,10 @@ export class Hints {
     if (this.tooltip?.caps.length) context.notify();
   }
 
-  /** A control that went away while the pointer was on it is never told the pointer left */
+  /**
+   * Returns the tooltip to draw, dropping any whose control was not drawn: a control that went away while the pointer
+   * was on it is never told the pointer left
+   */
   shownTooltip() {
     if (this.tooltip && !this.drawnIds.has(this.tooltip.id)) this.tooltip = null;
     if (this.waiting && !this.drawnIds.has(this.waiting.id)) this.waiting = null;
@@ -94,10 +98,11 @@ export class Hints {
   }
 
   /**
-   * The element needs an id. Pass `id` to tell tooltips apart when several controls share a label. `body(theme)`
-   * draws more above the label, or returns null for nothing. Under a body, an empty label leaves the tooltip to the
-   * body alone. An element takes one hover handler and the tooltip needs it, so the tooltip's handler runs `hover` for
-   * the element's own use. A screen reader announces `name`, by default the label: a tooltip reaches the pointer only
+   * Gives the element a tooltip. The element needs an id. Pass `id` to tell tooltips apart when several controls share
+   * a label. `body(theme)` draws more above the label, or returns null for nothing. Under a body, an empty label leaves
+   * the tooltip to the body alone. An element takes one hover handler and the tooltip needs it, so the tooltip's
+   * handler runs `hover` for the element's own use. A screen reader announces `name`, by default the label: a tooltip
+   * reaches the pointer only
    * @param {NativeElement} element
    * @param {string} label
    * @param {{
@@ -154,7 +159,8 @@ export class Hints {
   }
 
   /**
-   * A control gives this to its own press handler, since that one stops the press and the tooltip's own never sees it
+   * Hides the tooltip on a press. A control gives this to its own press handler, since that one stops the press and the
+   * tooltip's own never sees it
    * @param {Context} context
    */
   press(context) {
@@ -168,7 +174,7 @@ export class Hints {
   }
 
   /**
-   * Drawn inside the panel: a mod cannot draw outside its block. `frame` is the panel's bounds
+   * Draws the tooltip inside the panel: a mod cannot draw outside its block. `frame` is the panel's bounds
    * @param {Theme} theme
    * @param {Bounds} frame
    */
@@ -225,8 +231,8 @@ export class Hints {
 }
 
 /**
- * A centered tooltip sits in a row centered on the control and reaching the nearer edge of the panel on both sides, so
- * its width, which is only estimated, cannot shift it off center
+ * Places a tooltip across the panel. A centered one sits in a row centered on the control and reaching the nearer edge
+ * of the panel on both sides, so its width, which is only estimated, cannot shift it off center
  * @param {NativeElement} box
  * @param {TooltipSpot} spot
  * @param {number} panelWidth

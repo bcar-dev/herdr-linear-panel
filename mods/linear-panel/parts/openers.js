@@ -17,7 +17,6 @@ const CORNER_OFFSET_X_PX = 8;
 const CORNER_OFFSET_Y_PX = 4;
 const PROPERTY_GAP_PX = Space.XXS;
 
-/** Where a popup opens against the control pressed */
 const Placement = Object.freeze({ BELOW: "below", RIGHT: "right", EITHER_SIDE: "either side" });
 /** @typedef {typeof Placement[keyof typeof Placement]} Placement */
 
@@ -30,7 +29,6 @@ export class Openers {
     this.panel = panel;
   }
 
-  /** The signed-in user's teams, sorted by key */
   myTeamsSortedByKey() {
     return [...this.panel.store.myTeams].sort((first, second) => compareText(first.key, second.key));
   }
@@ -153,8 +151,8 @@ export class Openers {
   }
 
   /**
-   * Where a picker of a property opens, from the page: with one column of properties, on the right of the longest line;
-   * with several, under the line pressed, since the next column is on its right
+   * Returns where a property's picker opens from the page: with one column of properties, on the right of the longest
+   * line; with several, under the line pressed, since the next column is on its right
    * @param {Bounds} [bounds]
    */
   propertyWhere(bounds = this.panel.pressedBounds) {
@@ -164,8 +162,8 @@ export class Openers {
   }
 
   /**
-   * A property line's bounds as wide as the longest line of the page's properties: a picker opened beside it then
-   * starts past all of them, at one place whichever line was pressed
+   * Returns a property line's bounds as wide as the longest line of the page's properties: a picker opened beside it
+   * then starts past all of them, at one place whichever line was pressed
    * @param {Bounds} bounds
    */
   widenedToLongestLine(bounds) {

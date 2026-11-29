@@ -14,8 +14,8 @@ export const MENU_CHROME_PX = 47;
 export const START_CHROME_PX = 56;
 
 /**
- * Under its caption: the properties, then Copy after a rule, Open for a single issue, and Start under a rule of its own
- * when there is an agent to start
+ * Returns the issue menu's height. Under its caption: the properties, then Copy after a rule, Open for a single issue,
+ * and Start under a rule of its own when there is an agent to start
  * @param {{ issues: Issue[], teams: Team[], agentName: string | null }} props
  */
 export function menuHeightFor({ issues, teams, agentName }) {
@@ -31,7 +31,8 @@ export function copyHeightFor({ issues }) {
 }
 
 /**
- * The label picker's height outside its list: the frame, plus a search line on a group page opened from an issue label
+ * Returns the label picker's height outside its list: the frame, plus a search line on a group page opened from an
+ * issue label
  * @param {{ group?: string, standalone: boolean }} props
  */
 export function chromeFor({ group, standalone }) {

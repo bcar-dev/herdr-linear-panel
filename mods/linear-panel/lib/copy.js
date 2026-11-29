@@ -66,9 +66,9 @@ function issueText(what, issue, { description, comments = [] } = {}, tracker) {
 }
 
 /**
- * `details[nth]` holds the description and comments of `issues[nth]`, which only the Markdown, Everything and Prompt
- * entries use. Several issues give a line each, the title after its identifier, or a document each, with a rule
- * between documents
+ * Returns what the Copy entry `what` puts on the clipboard for the issues. `details[nth]` holds the description and
+ * comments of `issues[nth]`, which only the Markdown, Everything and Prompt entries use. Several issues give a line
+ * each, the title after its identifier, or a document each, with a rule between documents
  * @param {CopyWhat} what
  * @param {Issue[]} issues
  * @param {IssueDetails[]} details

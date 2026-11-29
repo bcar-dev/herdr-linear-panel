@@ -40,7 +40,8 @@ export function brighten(color, amount) {
 }
 
 /**
- * By luma, which weighs green most and blue least, as the eye does. Anything but a color counts as dark
+ * Tells whether a color is dark, by luma, which weighs green most and blue least, as the eye does. Anything but a color
+ * counts as dark
  * @param {Color} color
  */
 export function isDark(color) {
