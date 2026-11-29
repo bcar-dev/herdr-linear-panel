@@ -2,6 +2,12 @@
 
 ## 2026-11-29
 
+### Added
+
+- Accessibility: screen readers announce each control's name and role, which box is ticked, which view is current and
+  which choice a picker holds. On the issue page, `D` shows what the status, cycle and merge request tooltips hold, so
+  the keyboard reaches it. A merge request's mark shows the icon of its standing, so color is no longer the only cue.
+
 ### Changed
 
 - Readability: names say what they hold, and comments say only what the code can't show. Enums replace bare strings and

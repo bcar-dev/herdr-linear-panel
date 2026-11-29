@@ -46,6 +46,7 @@ export const PROPERTIES = [
 export const PAGE_KEYS = Object.freeze({
   TEAM: { key: "m", shift: true, command: true, caps: [Keycap.SHIFT, "M"], tooltip: "Move to a different team" },
   LABELS: { key: "l", shift: false, command: false, caps: ["L"], tooltip: "Add labels" },
+  DETAILS: { key: "d", shift: false, command: false, caps: ["D"], tooltip: "Show details" },
 });
 /** @typedef {typeof PAGE_KEYS[keyof typeof PAGE_KEYS]} PageShortcut */
 

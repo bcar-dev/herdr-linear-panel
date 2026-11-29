@@ -122,18 +122,31 @@ export const MERGE_COLORS = {
 };
 
 /**
+ * Each standing has an icon of its own, so that color is not the only thing that tells them apart
+ * @type {Record<MergeStanding, string>}
+ */
+export const MERGE_ICONS = {
+  [MergeStanding.CLOSED]: "git-pull-request-closed",
+  [MergeStanding.DRAFT]: "git-pull-request-draft",
+  [MergeStanding.MERGED]: "git-merge",
+  [MergeStanding.OPEN]: "git-pull-request",
+};
+
+/**
+ * Merge requests some merged and some open show the open icon, its left half in the merged color
  * @param {MergeTint} tint
  * @param {number} size
  */
 export function mergeMark(tint, size) {
-  const iconName = tint === MergeTint.DRAFT ? "git-pull-request-draft" : "git-pull-request";
-  const mark = () => svg(icon(iconName))
-    .size(size)
-    .flex_none();
   if (tint !== MergeTint.MIXED) {
-    return mark()
+    return svg(icon(MERGE_ICONS[tint]))
+      .size(size)
+      .flex_none()
       .text_color(MERGE_COLORS[tint]);
   }
+  const mark = () => svg(icon(MERGE_ICONS[MergeStanding.OPEN]))
+    .size(size)
+    .flex_none();
   const half = size / 2;
   return h_flex()
     .w(size)
@@ -211,6 +224,7 @@ export function button(theme, { id, label, tone = ButtonTone.PLAIN, action }) {
     .items_center()
     .rounded_full()
     .cursor_pointer()
+    .role("button")
     .text_size(Text.LARGE)
     .on_click(action)
     .child(label);

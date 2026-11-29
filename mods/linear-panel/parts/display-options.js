@@ -96,7 +96,7 @@ export class DisplayOptions {
     const openDropdown = this.openDropdown;
     /** @type {(change: Partial<Display>) => OnClick} */
     const applyOnClick = (change) => (_event, context) => this.applyChange(change, context);
-    const root = frame(theme, "display-options", this.handle);
+    const root = frame(theme, "display-options", this.handle, "dialog");
     // The popup cannot grow, so an open dropdown's choices replace the popup's content until one is picked
     if (openDropdown) {
       /** @param {string} value */

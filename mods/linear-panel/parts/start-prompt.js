@@ -25,7 +25,7 @@ export class StartPrompt {
 
   /** @param {Theme} theme */
   render(theme) {
-    return frame(theme, "start-prompt", this.handle)
+    return frame(theme, "start-prompt", this.handle, "dialog")
       .child(caption(theme, `Start ${this.props.issue.identifier} with ${this.props.agentName}`))
       .child(h_flex()
         .h(Height.FIELD)

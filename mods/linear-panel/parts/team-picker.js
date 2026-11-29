@@ -94,7 +94,7 @@ export class TeamPicker {
       .includes(searchText));
     /** @param {MyTeam} team */
     const label = (team) => (issue ? moveLabel(theme, team) : composeLabel(theme, team));
-    return frame(theme, "team-picker", this.handle)
+    return frame(theme, "team-picker", this.handle, "list_box")
       .children(issue ? [searchRow(theme, this.input, chordCaps(PAGE_KEYS.TEAM.caps)), rule(theme)]
       : [caption(theme, "New issue in…")])
       .children(shown.map((team) =>

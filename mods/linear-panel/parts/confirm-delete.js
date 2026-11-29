@@ -43,6 +43,7 @@ export class ConfirmDelete {
     });
     return boxed(theme, v_flex()
       .id("confirm-delete")
+      .role("alert_dialog")
       .track_focus(this.handle)
       .on_key_down((event, context) => {
         if (event.key !== "enter") return;

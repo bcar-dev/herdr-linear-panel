@@ -14,7 +14,7 @@ import { timeInStatuses, timeLabel } from "../lib/history.js";
 import { propertyTooltip } from "../lib/keys.js";
 import { fitWidth, textWidth } from "../lib/placement.js";
 import { mergeCard } from "./merge-card.js";
-import { estimateLabel, statusIcon } from "../lib/teams.js";
+import { estimateLabel, estimateText, statusIcon } from "../lib/teams.js";
 import { Height, ICON_PX, Palette, Radius, Space, Text } from "../style.js";
 
 const CARRIED_OPACITY = 0.5;
@@ -59,7 +59,7 @@ const WORD_BEFORE_SCOPE = "of";
  * @param {Color} color
  * @param {Color} hoveredColor
  * @param {{
- *   popupOpen?: boolean, tooltip?: { label: string, caps: string[], body?: Tooltip["body"] },
+ *   popupOpen?: boolean, tooltip?: { label: string, caps: string[], body?: Tooltip["body"], name?: string },
  *   entered?: (context: Context) => void,
  * }} options
  */
@@ -70,8 +70,19 @@ export function brightenOnHover(panel, mark, id, color, hoveredColor, { popupOpe
     panel.hoverControl(id, hovered, context);
     if (hovered) entered?.(context);
   };
-  return tooltip ? panel.hints.on(colored, tooltip.label, { caps: tooltip.caps, body: tooltip.body, id, hover })
+  return tooltip ? panel.hints.on(colored, tooltip.label,
+    { caps: tooltip.caps, body: tooltip.body, id, hover, name: tooltip.name })
     : colored.on_hover(hover);
+}
+
+/**
+ * A property's tooltip, and the name a screen reader gives its mark: the action, then the issue's current value
+ * @param {Property} property
+ * @param {string} value
+ */
+function valued(property, value) {
+  const tooltip = propertyTooltip(property);
+  return { ...tooltip, name: `${tooltip.label}, ${value}` };
 }
 
 /**
@@ -277,6 +288,7 @@ function heading(panel, group, theme) {
     .on_mouse_move((_event, context) => panel.aim(group, context))
     .on_mouse_up("left", (_event, context) => panel.drop(group, context))
     .child(panel.control(arrow, (context) => panel.fold(group, context))
+      .accessibility_label(`${panel.folded.has(group.state.name) ? "Show" : "Hide"} ${group.state.name}`)
       .child(svg(icon(panel.folded.has(group.state.name) ? "caret-right" : "caret-down"))
         .size(12)))
     .child(statusMark(group.state, panel.store.teams.get(group.issues[0]?.team.id ?? "")?.states))
@@ -320,10 +332,11 @@ function tickBox(panel, issue, theme, popupOpen) {
     .bg(ticked ? theme.accent : theme.background);
   const hinted = panel.hints.on((popupOpen ? box : box.hover((style) => style.border_color(theme.accent)))
     .when(!shows, (element) => element.invisible()),
-  "Select issue", { caps: ["X"], id: `tick-${issue.id}` });
+  "Select issue", { caps: ["X"], id: `tick-${issue.id}`, name: `Select ${issue.identifier}` });
   // Adding 2 px to the row's gap puts the box and the priority mark 24 px apart, center to center. WCAG 2.2 accepts
   // targets smaller than 24 px when no other target is that close
-  return panel.control(hinted, (context, event) => panel.tick(issue, event.modifiers.shift, context))
+  return panel.control(hinted, (context, event) => panel.tick(issue, event.modifiers.shift, context), "check_box")
+    .checked(ticked)
     .mr(Space.XXS)
     .when(ticked, (element) => element.child(svg(herdrIcon("check"))
       .size(10)
@@ -347,7 +360,7 @@ function priorityControl(panel, issue, theme, popupOpen) {
     .items_center()
     .justify_center(),
   `priority-${issue.id}`, color, urgent ? color : theme.foreground,
-  { popupOpen, tooltip: propertyTooltip(Property.PRIORITY) });
+  { popupOpen, tooltip: valued(Property.PRIORITY, priorityEntry(issue.priority).label) });
   return panel.control(box, () => panel.openers.pick(issue, Property.PRIORITY))
     .child(svg(icon(priorityEntry(issue.priority).icon))
       .size(ICON_PX));
@@ -371,7 +384,7 @@ function statusControl(panel, issue, theme, popupOpen, team) {
   `status-${issue.id}`, stateColor, brighten(stateColor, STATUS_HOVER_BRIGHTNESS), {
     popupOpen,
     tooltip: {
-      ...propertyTooltip(Property.STATUS),
+      ...valued(Property.STATUS, issue.state.name),
       body: (theme) => timeInStatus(panel, issue, theme),
     },
     entered: (context) => panel.loadStatusHistory(issue, context),
@@ -402,15 +415,25 @@ function chips(panel, issue, theme, popupOpen, team, estimateWidth) {
     .rounded(Radius.CHIP)
     .text_size(Text.CAPTION),
   `estimate-${issue.id}`, theme.muted, theme.foreground,
-  { popupOpen, tooltip: propertyTooltip(Property.ESTIMATE) });
+  { popupOpen, tooltip: valued(Property.ESTIMATE, estimateText(team, issue.estimate ?? null)) });
   const cycleChip = cycle && chip(panel, theme, `cycle-${issue.id}`, {
     popupOpen,
-    tooltip: { label: "", caps: [], body: (theme) => cycleCard(panel, issue, cycle, theme) },
+    tooltip: {
+      label: "",
+      caps: [],
+      body: (theme) => cycleCard(panel, issue, cycle, theme),
+      name: `Open ${cycleName(cycle)}`,
+    },
     entered: (context) => { if (Date.parse(cycle.startsAt) > Date.now()) panel.loadPlannedPoints(cycle, context); },
   });
   const mergesChip = linked.length > 0 && chip(panel, theme, `merges-${issue.id}`, {
     popupOpen,
-    tooltip: { label: "", caps: [], body: (theme) => mergeCard(panel, issue, theme) },
+    tooltip: {
+      label: "",
+      caps: [],
+      body: (theme) => mergeCard(panel, issue, theme),
+      name: linked.length === 1 ? "Open the merge request" : `Open the ${linked.length} merge requests`,
+    },
     entered: (context) => panel.loadMergeDetails(issue, context),
   });
   return h_flex()
