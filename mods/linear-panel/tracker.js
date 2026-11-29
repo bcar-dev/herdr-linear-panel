@@ -1,8 +1,9 @@
 // The issue tracker this panel talks to: its name, addresses and API key, and what differs per operating system
 import { URL } from "url";
 import { exec, notify, window } from "herdr";
-import { NEUTRAL_GREY, TOAST_MS } from "./config.js";
+import { TOAST_MS } from "./config.js";
 import { Platform } from "./enums.js";
+import { Palette } from "./style.js";
 
 export const API = "https://api.linear.app/graphql";
 const APP_SCHEME = "linear";
@@ -24,7 +25,7 @@ export const SLOT = "linear";
 const UNKNOWN_PLATFORM_AS = Platform.LINUX;
 
 /** @param {Color | null | undefined} color */
-export const drawnColor = (color) => (color ? DRAWN_AS[color.toLowerCase()] ?? color : NEUTRAL_GREY);
+export const drawnColor = (color) => (color ? DRAWN_AS[color.toLowerCase()] ?? color : Palette.NEUTRAL_GREY);
 
 const platform = () => {
   const named = window()?.platform ?? DEFAULT_PLATFORM;

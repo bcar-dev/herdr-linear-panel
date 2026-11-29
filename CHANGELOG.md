@@ -15,6 +15,8 @@
 - The status icons are a `StatusIcon` enum, and the modifier keycaps (`⌘`, `⇧`, `⌥`, `Ctrl`, `Alt`) a `Keycap`
   enum, instead of bare strings.
 - `choices.js` builds each property's rows in a function of its own, one field per line.
+- Every fixed color is named once, in the `Palette` of `style.js`, instead of a hex value in the file that draws it. A
+  test fails on a hex color anywhere else, except `tracker.js`, which maps the tracker's own colors.
 - The version is the date of the latest entry in this changelog: 2026.11.29.
 
 ## 2026-11-28

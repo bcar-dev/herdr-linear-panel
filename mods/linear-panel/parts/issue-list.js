@@ -5,7 +5,7 @@ import { v_flex, h_flex } from "gpui-base";
 import { icon, priorityEntry, shipped } from "../config.js";
 import { Property, StateType } from "../enums.js";
 import { drawnColor, openCycle, openLink } from "../tracker.js";
-import { CYCLE_BLUE, cycleMark, mergeMark, priorityColor, priorityMark, statusMark, zoom } from "../ui.js";
+import { cycleMark, mergeMark, priorityColor, priorityMark, statusMark, zoom } from "../ui.js";
 import { completedNote, isFinished, points } from "../lib/listing.js";
 import { chipLabel, merges, tint as tinted } from "../lib/merges.js";
 import { brighten, withAlpha } from "../lib/color.js";
@@ -15,7 +15,7 @@ import { propertyTooltip } from "../lib/keys.js";
 import { fitWidth, textWidth } from "../lib/placement.js";
 import { mergeCard } from "./merge-card.js";
 import { estimateLabel, statusIcon } from "../lib/teams.js";
-import { Height, ICON_PX, Radius, Space, Text } from "../style.js";
+import { Height, ICON_PX, Palette, Radius, Space, Text } from "../style.js";
 
 const ABOUT_HEIGHT_PX = 20;
 const CARRIED_OPACITY = 0.5;
@@ -199,7 +199,7 @@ export function cycleCard(panel, issue, cycle, theme) {
         : svg(icon(progressIcon(cycle.progress)))
           .size(ICON_PX)
           .flex_none()
-          .text_color(CYCLE_BLUE))
+          .text_color(Palette.CYCLE_BLUE))
         .children(figures.map((figure) => div()
           .flex_none()
           .when(figure === "of",

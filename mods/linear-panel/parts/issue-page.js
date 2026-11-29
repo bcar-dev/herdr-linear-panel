@@ -21,7 +21,7 @@ import { cycleCard, timeInStatus } from "./issue-list.js";
 import { Comments, NEW_THREAD } from "./comments.js";
 import { markdownView } from "./markdown-view.js";
 import { mergeCardOf } from "./merge-card.js";
-import { ICON_PX, Radius, Space, Text } from "../style.js";
+import { ICON_PX, Palette, Radius, Space, Text } from "../style.js";
 
 /** @typedef {import("gpui-base").TextareaState} Field */
 
@@ -47,13 +47,12 @@ const PROPERTY_PADDING_PX = 8;
 const SCROLL_ID = "page-scroll";
 const SURFACE_RAISED_MIX = 0.4;
 const TEAM_MARK_PX = 18;
-const UNKNOWN_USER_GREY = "#6b6f76";
 
 export const SLIDE_MS = 220;
 
 /** @param {Pick<Member, "initials" | "avatarBackgroundColor"> | null | undefined} user */
 const faceOf = (user, size = AVATAR_PX) =>
-  face(user?.initials ?? "?", user?.avatarBackgroundColor ?? UNKNOWN_USER_GREY, size);
+  face(user?.initials ?? "?", user?.avatarBackgroundColor ?? Palette.UNKNOWN_USER_GREY, size);
 /** @param {PageComment} comment */
 const author = (comment) => (comment.user ? memberName(comment.user) : comment.botActor?.name || "Someone");
 /** @param {{ focus(): void }} state */

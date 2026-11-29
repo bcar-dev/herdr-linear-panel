@@ -13,9 +13,6 @@ export const shipped = (name) => `mods/workspace-chrome/${name}.svg`;
 /** @param {boolean} onDark */
 export const logo = (onDark) => `mods/${MOD}/brand/logo-${onDark ? "light" : "dark"}.svg`;
 
-// The color of what has none of its own: a state, a team, a draft merge request
-export const NEUTRAL_GREY = "#8a8f98";
-
 export const MIN_SPIN_MS = 600;
 export const RELOAD_EVERY_MS = 60_000;
 export const TOAST_MS = 1500;

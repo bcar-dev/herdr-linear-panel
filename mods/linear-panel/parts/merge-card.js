@@ -7,9 +7,8 @@ import { MERGE_COLORS, face } from "../ui.js";
 import { MergeStanding, initials, merges, reference, reviewedBy, standing, when } from "../lib/merges.js";
 import { PENDING } from "../lib/lookups.js";
 import { textWidth } from "../lib/placement.js";
-import { ICON_PX, Space } from "../style.js";
+import { ICON_PX, Palette, Space } from "../style.js";
 
-const AUTHOR_FACE_BLUE = "#1d8cf0";
 const BLOCK_GAP_PX = Space.S;
 const BLOCK_HEIGHT_PX = 46;
 const CARD_MAX_WIDTH_PX = 360;
@@ -65,7 +64,7 @@ const heading = (merge, lines, below, theme) => [
       .flex_none()
       .flex()
       .items_center()
-      .child(face(initials(merge.userLogin), AUTHOR_FACE_BLUE))),
+      .child(face(initials(merge.userLogin), Palette.AUTHOR_FACE_BLUE))),
   div()
     .h(LINE_HEIGHT_PX)
     .flex_none()
@@ -147,7 +146,7 @@ function single(merge, details, pending, theme) {
         .flex_none()
         .gap(Space.XS)
         .items_center()
-        .child(face(initials(reviewer.name), AUTHOR_FACE_BLUE))
+        .child(face(initials(reviewer.name), Palette.AUTHOR_FACE_BLUE))
         .children(reviewer.approved
           ? [svg(shipped("check"))
             .size(12)

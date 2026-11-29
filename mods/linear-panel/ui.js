@@ -2,16 +2,15 @@
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { settings } from "herdr";
-import { NEUTRAL_GREY, icon, priorityEntry, shipped } from "./config.js";
+import { icon, priorityEntry, shipped } from "./config.js";
 import { drawnColor, isMac } from "./tracker.js";
 import { isDark, mix } from "./lib/color.js";
 import { CycleTense, cycleIcon } from "./lib/cycles.js";
 import { Keycap } from "./lib/keys.js";
 import { MergeStanding, MergeTint } from "./lib/merges.js";
 import { statusIcon } from "./lib/teams.js";
-import { Height, ICON_PX, Radius, Space, Text } from "./style.js";
+import { Height, ICON_PX, Palette, Radius, Space, Text } from "./style.js";
 
-export const CYCLE_BLUE = "#5e6ad2";
 const EMOJI = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f)+$/u;
 const EMOJI_TEXT_RATIO = 0.85;
 export const FACE_SIZE_PX = 18;
@@ -26,10 +25,6 @@ const KEYCAP_LIT_WHITE_MIX = 0.22;
 export const KEYCAP_MIN_WIDTH_PX = 20;
 export const KEYCAP_SIDE_PADDING_PX = 5;
 const BUTTON_HOVER_OPACITY = 0.88;
-const URGENT_ORANGE = "#f2793a";
-// The same orange, darkened to a 3:1 contrast on a white or light grey background: the minimum WCAG asks of a graphic
-const URGENT_ORANGE_ON_LIGHT = "#cc5f27";
-const WHITE = "#ffffff";
 
 // How many window pixels one pixel of a style takes: the person's zoom. Herdr scales every length a mod gives it,
 // and tells where the pointer and an element are in window pixels: a place read from an event is divided by this
@@ -56,7 +51,7 @@ export const keycaps = (theme, keys, lit = () => false) => h_flex()
     .rounded(Radius.CHIP)
     .border_1()
     .border_color(theme.border)
-    .bg(lit(key) ? mix(theme.raised, WHITE, KEYCAP_LIT_WHITE_MIX) : theme.raised)
+    .bg(lit(key) ? mix(theme.raised, Palette.WHITE, KEYCAP_LIT_WHITE_MIX) : theme.raised)
     .text_size(Text.CAPTION)
     .text_color(lit(key) ? theme.foreground : theme.muted)
     .child(key)));
@@ -74,7 +69,7 @@ export function chordCaps(keys) {
  * @returns {Color}
  */
 export const priorityColor = (theme, priority, finished) => (priority !== 1 || finished ? theme.muted
-  : isDark(theme.background) ? URGENT_ORANGE : URGENT_ORANGE_ON_LIGHT);
+  : isDark(theme.background) ? Palette.URGENT_ORANGE : Palette.URGENT_ORANGE_ON_LIGHT);
 
 /**
  * @param {Theme} theme
@@ -106,14 +101,16 @@ export function cycleMark(tense, size, color) {
   const mark = svg(icon(cycleIcon(tense)))
     .size(size)
     .flex_none();
-  const tint = tense === CycleTense.CURRENT ? CYCLE_BLUE : color;
+  const tint = tense === CycleTense.CURRENT ? Palette.CYCLE_BLUE : color;
   return tint ? mark.text_color(tint) : mark;
 }
 
 /** @type {Record<MergeStanding, Color>} */
 export const MERGE_COLORS = {
-  [MergeStanding.CLOSED]: "#eb5757", [MergeStanding.DRAFT]: NEUTRAL_GREY, [MergeStanding.MERGED]: CYCLE_BLUE,
-  [MergeStanding.OPEN]: "#4cb782",
+  [MergeStanding.CLOSED]: Palette.CLOSED_RED,
+  [MergeStanding.DRAFT]: Palette.NEUTRAL_GREY,
+  [MergeStanding.MERGED]: Palette.CYCLE_BLUE,
+  [MergeStanding.OPEN]: Palette.OPEN_GREEN,
 };
 
 /**
@@ -162,7 +159,7 @@ export const face = (initials, color, size = FACE_SIZE_PX) => div()
   .rounded_full()
   .bg(color)
   .text_size(size * INITIALS_TEXT_RATIO)
-  .text_color(WHITE)
+  .text_color(Palette.WHITE)
   .child(initials);
 
 /**

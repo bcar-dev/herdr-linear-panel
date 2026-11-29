@@ -1,4 +1,4 @@
-// The repository's style rules: lines within 120 characters (as .editorconfig says), sizes from the scale in style.js,
+// The repository's style rules: lines within 120 characters (as .editorconfig says), sizes and colors from style.js,
 // and only the negative margins known to be safe
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -47,6 +47,17 @@ it("sizes text, corners and gaps from the shared scale in style.js", () => {
   const found = modSources()
     .filter(({ path }) => !path.endsWith("/style.js"))
     .flatMap(({ path, lines }) => lines.flatMap((line, nth) => (bare.test(line) ? [`${path}:${nth + 1}`] : [])));
+  assert.deepEqual(found, []);
+});
+
+// tracker.js maps the tracker's colors to the ones the panel draws, which only it knows
+const COLOR_EXCEPTIONS = ["/style.js", "/tracker.js"];
+
+it("takes every fixed color from the palette in style.js", () => {
+  const hex = /["'`]#[0-9a-f]{3,8}["'`]/i;
+  const found = modSources()
+    .filter(({ path }) => !COLOR_EXCEPTIONS.some((end) => path.endsWith(end)))
+    .flatMap(({ path, lines }) => lines.flatMap((line, nth) => (hex.test(line) ? [`${path}:${nth + 1}`] : [])));
   assert.deepEqual(found, []);
 });
 
