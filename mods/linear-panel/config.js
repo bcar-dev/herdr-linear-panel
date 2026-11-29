@@ -2,34 +2,37 @@
 import { Completed, CopyWhat, Ordering, ViewKey } from "./enums.js";
 import { copyCaps } from "./lib/keys.js";
 
-// The name of this mod's folder under Herdr's home, which addresses its files and overlays: rename the folder with it
+/**
+ * The name of this mod's folder under Herdr's home, which addresses its files and overlays: rename the folder with it
+ */
 export const MOD = "linear-panel";
 
 /** @param {string} name */
 export const icon = (name) => `mods/${MOD}/icons/${name}.svg`;
 /** @param {string} name */
-export const shipped = (name) => `mods/workspace-chrome/${name}.svg`;
-// The tracker's logo, as the tracker publishes it (brand/README.md)
-/** @param {boolean} onDark */
+export const herdrIcon = (name) => `mods/workspace-chrome/${name}.svg`;
+/**
+ * The tracker's logo, as the tracker publishes it (brand/README.md)
+ * @param {boolean} onDark
+ */
 export const logo = (onDark) => `mods/${MOD}/brand/logo-${onDark ? "light" : "dark"}.svg`;
-
-// The color of what has none of its own: a state, a team, a draft merge request
-export const NEUTRAL_GREY = "#8a8f98";
 
 export const MIN_SPIN_MS = 600;
 export const RELOAD_EVERY_MS = 60_000;
 export const TOAST_MS = 1500;
 
-// Also the height of the row of pills and buttons the list starts with: the display options open under it
+/** Also the height of the row of pills and buttons the list starts with: the display options open under it */
 export const HEADER_HEIGHT_PX = 42;
 export const MENU_RULE_HEIGHT_PX = 9;
 export const PICK_MAX_ROWS = 16;
-// 1 is a list, 3 makes 2 rows of 3 (lib/grid.js)
+/** 1 is a list, 3 makes 2 rows of 3 (lib/grid.js) */
 export const PROPERTY_COLUMNS = 3;
 
-// The first view is "1", and a view added here gets the next digit. A view is its key, label and icon here, an alias of
-// its key in the issues query (api.js) and its filter (lib/listing.js)
-/** @type {{ id: ViewKey, label: string, icon: string }[]} */
+/**
+ * Each view's digit shortcut follows its place here, from "1". A new view also needs an alias of its key in the issues
+ * query (api.js) and a filter (lib/listing.js)
+ * @type {{ id: ViewKey, label: string, icon: string }[]}
+ */
 export const VIEWS = [
   { id: ViewKey.CYCLE, label: "Current cycle", icon: "view-cycle" },
   { id: ViewKey.ALL, label: "My issues", icon: "view-all" },
@@ -37,54 +40,120 @@ export const VIEWS = [
 
 /** @type {NamedOption<Completed>[]} */
 export const COMPLETED = [
-  { id: Completed.ALL, label: "All" }, { id: Completed.DAY, label: "Past day" },
-  { id: Completed.WEEK, label: "Past week" }, { id: Completed.MONTH, label: "Past month" },
-  { id: Completed.CYCLE, label: "Current cycle" }, { id: Completed.NONE, label: "None" },
+  { id: Completed.ALL, label: "All" },
+  { id: Completed.DAY, label: "Past day" },
+  { id: Completed.WEEK, label: "Past week" },
+  { id: Completed.MONTH, label: "Past month" },
+  { id: Completed.CYCLE, label: "Current cycle" },
+  { id: Completed.NONE, label: "None" },
 ];
 /** @type {NamedOption<Ordering>[]} */
 export const ORDERINGS = [
-  { id: Ordering.PRIORITY, label: "Priority" }, { id: Ordering.TITLE, label: "Title" },
+  { id: Ordering.PRIORITY, label: "Priority" },
+  { id: Ordering.TITLE, label: "Title" },
   { id: Ordering.STATUS, label: "Status" },
 ];
 
-const NO_PRIORITY = { id: 0, label: "No priority", icon: "priority-0" };
+/** The tracker's priorities, by the number it stores */
+export const Priority = Object.freeze({ NONE: 0, URGENT: 1, HIGH: 2, MEDIUM: 3, LOW: 4 });
+/** @typedef {typeof Priority[keyof typeof Priority]} Priority */
+
+const NO_PRIORITY = { id: Priority.NONE, label: "No priority", icon: "priority-0" };
 /** @type {{ id: number, label: string, icon: string }[]} */
 export const PRIORITIES = [
-  NO_PRIORITY, { id: 1, label: "Urgent", icon: "priority-1" },
-  { id: 2, label: "High", icon: "priority-2" }, { id: 3, label: "Medium", icon: "priority-3" },
-  { id: 4, label: "Low", icon: "priority-4" },
+  NO_PRIORITY,
+  { id: Priority.URGENT, label: "Urgent", icon: "priority-1" },
+  { id: Priority.HIGH, label: "High", icon: "priority-2" },
+  { id: Priority.MEDIUM, label: "Medium", icon: "priority-3" },
+  { id: Priority.LOW, label: "Low", icon: "priority-4" },
 ];
 
 /** @param {number | null | undefined} priority */
 export const priorityEntry = (priority) => PRIORITIES.find(({ id }) => id === priority) ?? NO_PRIORITY;
 
-// `many` is null when it is not offered for several issues
-// Only the entries with a `pageLabel` show on an issue's page
-// Their shortcuts are in lib/keys.js
 /**
- * @type {{ what: CopyWhat, icon: string, one: string, many: string | null, done: string, doneMany: string | null,
- *   pageLabel?: string }[]}
+ * The labels and toasts for one issue and for several: `labelMany` is null when the entry is not offered for several.
+ * Only the entries with a `pageLabel` show on an issue's page. Their shortcuts are in lib/keys.js
+ * @type {{ what: CopyWhat, icon: string, label: string, labelMany: string | null, done: string,
+ *   doneMany: string | null, pageLabel?: string }[]}
  */
 const COPIES = [
-  { what: CopyWhat.ID, icon: "copy-id", one: "Copy ID", many: "Copy IDs", done: "Copied ID", doneMany: "Copied IDs",
-    pageLabel: "Copy issue ID" },
-  { what: CopyWhat.URL, icon: "copy-url", one: "Copy URL", many: "Copy URLs", done: "Copied URL",
-    doneMany: "Copied URLs", pageLabel: "Copy issue URL" },
-  { what: CopyWhat.TITLE, icon: "copy-title", one: "Copy title", many: "Copy titles", done: "Copied title",
-    doneMany: "Copied titles" },
-  { what: CopyWhat.LINK, icon: "copy-link", one: "Copy title as link", many: "Copy titles as links",
-    done: "Copied title as link", doneMany: "Copied titles as links" },
-  { what: CopyWhat.MARKDOWN, icon: "copy-markdown", one: "Copy issue as Markdown", many: "Copy issues as Markdown",
-    done: "Copied issue as Markdown", doneMany: "Copied issues as Markdown" },
-  { what: CopyWhat.EVERYTHING, icon: "copy-everything", one: "Copy everything as Markdown",
-    many: "Copy everything as Markdown", done: "Copied everything as Markdown",
-    doneMany: "Copied everything as Markdown" },
-  { what: CopyWhat.BRANCH, icon: "copy-branch", one: "Copy git branch name", many: "Copy git branch name",
-    done: "Copied git branch name", doneMany: "Copied git branch name", pageLabel: "Copy git branch name" },
-  { what: CopyWhat.DIFFS, icon: "copy-diffs", one: "Copy diff links", many: "Copy diff links",
-    done: "Copied diff links", doneMany: "Copied diff links" },
-  { what: CopyWhat.PROMPT, icon: "copy-prompt", one: "Copy as prompt", many: null, done: "Copied as prompt",
-    doneMany: null, pageLabel: "Copy as prompt" },
+  {
+    what: CopyWhat.ID,
+    icon: "copy-id",
+    label: "Copy ID",
+    labelMany: "Copy IDs",
+    done: "Copied ID",
+    doneMany: "Copied IDs",
+    pageLabel: "Copy issue ID",
+  },
+  {
+    what: CopyWhat.URL,
+    icon: "copy-url",
+    label: "Copy URL",
+    labelMany: "Copy URLs",
+    done: "Copied URL",
+    doneMany: "Copied URLs",
+    pageLabel: "Copy issue URL",
+  },
+  {
+    what: CopyWhat.TITLE,
+    icon: "copy-title",
+    label: "Copy title",
+    labelMany: "Copy titles",
+    done: "Copied title",
+    doneMany: "Copied titles",
+  },
+  {
+    what: CopyWhat.LINK,
+    icon: "copy-link",
+    label: "Copy title as link",
+    labelMany: "Copy titles as links",
+    done: "Copied title as link",
+    doneMany: "Copied titles as links",
+  },
+  {
+    what: CopyWhat.MARKDOWN,
+    icon: "copy-markdown",
+    label: "Copy issue as Markdown",
+    labelMany: "Copy issues as Markdown",
+    done: "Copied issue as Markdown",
+    doneMany: "Copied issues as Markdown",
+  },
+  {
+    what: CopyWhat.EVERYTHING,
+    icon: "copy-everything",
+    label: "Copy everything as Markdown",
+    labelMany: "Copy everything as Markdown",
+    done: "Copied everything as Markdown",
+    doneMany: "Copied everything as Markdown",
+  },
+  {
+    what: CopyWhat.BRANCH,
+    icon: "copy-branch",
+    label: "Copy git branch name",
+    labelMany: "Copy git branch name",
+    done: "Copied git branch name",
+    doneMany: "Copied git branch name",
+    pageLabel: "Copy git branch name",
+  },
+  {
+    what: CopyWhat.DIFFS,
+    icon: "copy-diffs",
+    label: "Copy diff links",
+    labelMany: "Copy diff links",
+    done: "Copied diff links",
+    doneMany: "Copied diff links",
+  },
+  {
+    what: CopyWhat.PROMPT,
+    icon: "copy-prompt",
+    label: "Copy as prompt",
+    labelMany: null,
+    done: "Copied as prompt",
+    doneMany: null,
+    pageLabel: "Copy as prompt",
+  },
 ];
 
 /** @type {CopyWhat[]} */
@@ -96,8 +165,8 @@ export const pageCopies = () => PAGE_COPY_ORDER.map((what) => {
 });
 
 /** @param {number} count */
-export const copiesFor = (count) => COPIES.flatMap(({ what, icon: name, one, many, done, doneMany }) => {
-  const label = count === 1 ? one : many;
-  const result = count === 1 ? done : /** @type {string} */ (doneMany);
-  return label ? [{ what, icon: name, label, done: result, keys: copyCaps(what) }] : [];
+export const copiesFor = (count) => COPIES.flatMap(({ what, icon: name, label, labelMany, done, doneMany }) => {
+  const shownLabel = count === 1 ? label : labelMany;
+  const toast = count === 1 ? done : /** @type {string} */ (doneMany);
+  return shownLabel ? [{ what, icon: name, label: shownLabel, done: toast, keys: copyCaps(what) }] : [];
 });

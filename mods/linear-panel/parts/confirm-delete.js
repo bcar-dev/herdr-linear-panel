@@ -4,12 +4,12 @@ import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { ask, dismiss } from "../channel.js";
 import { CommentChange, RequestKind } from "../enums.js";
-import { button, takeKeyboard } from "../ui.js";
+import { ButtonTone, button, takeKeyboard } from "../ui.js";
 import { boxed } from "./menu.js";
 import { Space, Text } from "../style.js";
 
-// The ring around Delete shows that Enter presses it
-const RING_GAP_PX = 2;
+/** The ring around Delete shows that Enter presses it */
+const RING_GAP_PX = Space.XXS;
 
 export class ConfirmDelete {
   /**
@@ -30,8 +30,17 @@ export class ConfirmDelete {
 
   /** @param {Theme} theme */
   render(theme) {
-    const remove = button(theme, { id: "confirm-delete-yes", label: "Delete", tone: "danger",
-      action: () => this.confirm() });
+    const deleteButton = button(theme, {
+      id: "confirm-delete-yes",
+      label: "Delete",
+      tone: ButtonTone.DANGER,
+      action: () => this.confirm(),
+    });
+    const cancelButton = button(theme, {
+      id: "confirm-delete-no",
+      label: "Cancel",
+      action: () => dismiss(this.props.overlay),
+    });
     return boxed(theme, v_flex()
       .id("confirm-delete")
       .track_focus(this.handle)
@@ -57,12 +66,12 @@ export class ConfirmDelete {
         .items_end()
         .justify_end()
         .gap(Space.M)
-        .child(button(theme, { id: "confirm-delete-no", label: "Cancel", action: () => dismiss(this.props.overlay) }))
+        .child(cancelButton)
         .child(div()
           .p(RING_GAP_PX)
           .rounded_full()
           .border_1()
           .border_color(theme.danger)
-          .child(remove)));
+          .child(deleteButton)));
   }
 }

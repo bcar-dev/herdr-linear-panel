@@ -6,12 +6,15 @@ import { zoom } from "../ui.js";
 const PAGE_DELAY_MS = 140;
 
 export class SubmenuHost {
-  /** The entry the page showing belongs to, and its overlay @type {{ entryId: string, overlay: string } | null} */
+  /** @type {{ entryId: string, overlay: string } | null} */
   page = null;
-  /** @type {string | null | undefined} */
-  #rested;
+  /**
+   * Undefined before the pointer rests on an entry, and again once it leaves the menu
+   * @type {string | null | undefined}
+   */
+  #restedEntryId;
   /** @type {Bounds | undefined} */
-  #bounds;
+  #restedEntryBounds;
   /** @type {Bounds | undefined} */
   menuBounds;
   #measuredAtZoom = zoom();
@@ -23,55 +26,61 @@ export class SubmenuHost {
   /** @param {{ bounds: Bounds }} event */
   noteMenuBounds = (event) => { this.menuBounds = event.bounds; this.#measuredAtZoom = zoom(); };
 
-  // An entry that opens no page (`opens` null) only closes the one showing. `opens(bounds)` opens the page and answers
-  // its overlay
   /**
+   * An entry that opens no page (`openPage` null) only closes the open one. `openPage(bounds)` opens the page and
+   * returns its overlay
    * @param {string | null} id
    * @param {Bounds} bounds
-   * @param {((bounds?: Bounds) => string) | null} opens
+   * @param {((bounds?: Bounds) => string) | null} openPage
    * @param {Context} context
    */
-  rest(id, bounds, opens, context) {
-    this.#bounds = bounds;
+  rest(id, bounds, openPage, context) {
+    this.#restedEntryBounds = bounds;
     this.#measuredAtZoom = zoom();
-    if (this.#rested === id) return;
-    this.#rested = id;
-    this.#restedOpensPage = opens !== null;
+    if (this.#restedEntryId === id) return;
+    this.#restedEntryId = id;
+    this.#restedOpensPage = openPage !== null;
     context.notify();
-    context.timer.after(PAGE_DELAY_MS, (context) => { if (this.#rested === id) this.turnTo(id, opens, context); });
+    context.timer.after(PAGE_DELAY_MS, (context) => {
+      if (this.#restedEntryId === id) this.turnTo(id, openPage, context);
+    });
   }
 
-  // An entry that opens a page stays lit: the pointer leaving the menu is on its way to that page
-  /** @param {Context} context */
+  /**
+   * An entry that opens a page stays lit: the pointer leaving the menu is on its way to that page
+   * @param {Context} context
+   */
   leave(context) {
-    if (this.page || this.#rested === undefined || this.#restedOpensPage) return;
-    this.#rested = undefined;
+    if (this.page || this.#restedEntryId === undefined || this.#restedOpensPage) return;
+    this.#restedEntryId = undefined;
     context.notify();
   }
 
-  get lit() {
-    return this.#rested === undefined ? this.page?.entryId ?? null : this.#rested;
+  litEntryId() {
+    return this.#restedEntryId === undefined ? this.page?.entryId ?? null : this.#restedEntryId;
   }
 
   /**
    * @param {string | null} id
-   * @param {((bounds?: Bounds) => string) | null} opens
+   * @param {((bounds?: Bounds) => string) | null} openPage
    * @param {Context} context
    */
-  turnTo(id, opens, context) {
-    // Herdr may have closed the page by itself (Escape closes the popup on top): then it is opened again
+  turnTo(id, openPage, context) {
+    // Herdr may have closed the page itself (Escape closes the popup on top): then it opens again
     if (this.page?.entryId === id && popups()
       .includes(this.page.overlay)) return;
     this.close();
-    this.#openPage = opens;
+    this.#openPage = openPage;
     this.#placedAtZoom = zoom();
-    this.page = id !== null && opens ? { entryId: id, overlay: opens(this.#entryAcrossMenu()) } : null;
+    this.page = id !== null && openPage ? { entryId: id, overlay: openPage(this.#entryAcrossMenu()) } : null;
     context.notify();
   }
 
-  // On a zoom change, Herdr keeps a popup where it opened and scales it from its top left corner: the page drifts from
-  // the menu, so it opens again against it. A moment later, as no popup opens while one is laid out
-  /** @param {Context} context */
+  /**
+   * On a zoom change, Herdr keeps a popup where it opened and scales it from its top left corner: the page drifts from
+   * the menu, so it opens again against it. It waits a tick, because no popup opens while another is laid out
+   * @param {Context} context
+   */
   followZoom(context) {
     if (this.page && zoom() !== this.#placedAtZoom) {
       context.timer.after(0, (context) => this.#reopenAgainstMenu(context));
@@ -80,22 +89,29 @@ export class SubmenuHost {
 
   /** @param {Context} context */
   #reopenAgainstMenu(context) {
-    const now = zoom(), ratio = now / this.#measuredAtZoom, { menuBounds: menu, page } = this;
-    if (!page || now === this.#placedAtZoom) return;
+    const currentZoom = zoom();
+    const ratio = currentZoom / this.#measuredAtZoom;
+    const { menuBounds: menu, page } = this;
+    if (!page || currentZoom === this.#placedAtZoom) return;
     if (menu && ratio !== 1) {
-      /** @param {Bounds} inside */
-      const scaled = (inside) => ({ x: menu.x + (inside.x - menu.x) * ratio, y: menu.y + (inside.y - menu.y) * ratio,
-        width: inside.width * ratio, height: inside.height * ratio });
-      if (this.#bounds) this.#bounds = scaled(this.#bounds);
+      /** @param {Bounds} bounds */
+      const scaled = (bounds) => ({
+        x: menu.x + (bounds.x - menu.x) * ratio,
+        y: menu.y + (bounds.y - menu.y) * ratio,
+        width: bounds.width * ratio,
+        height: bounds.height * ratio,
+      });
+      if (this.#restedEntryBounds) this.#restedEntryBounds = scaled(this.#restedEntryBounds);
       this.menuBounds = scaled(menu);
-      this.#measuredAtZoom = now;
+      this.#measuredAtZoom = currentZoom;
     }
     this.close();
     this.turnTo(page.entryId, this.#openPage, context);
   }
 
   #entryAcrossMenu() {
-    const entry = this.#bounds, menu = this.menuBounds;
+    const entry = this.#restedEntryBounds;
+    const menu = this.menuBounds;
     return entry && menu ? { ...entry, x: menu.x, width: menu.width } : entry;
   }
 

@@ -1,17 +1,17 @@
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, Input } from "gpui-base";
-import { shipped } from "../config.js";
+import { herdrIcon } from "../config.js";
 import { chevron, keycaps, pillRow } from "../ui.js";
 import { Height, Radius, Space, Text } from "../style.js";
 
 const BORDER_PX = 1;
 const FRAME_INSET_PX = 5;
-// The height the frame adds around its rows: padding and border, top and bottom
+/** The height the frame adds around its rows: padding and border, top and bottom */
 export const FRAME_CHROME_PX = 2 * (FRAME_INSET_PX + BORDER_PX);
 const SEARCH_ROW_HEIGHT_PX = 34;
 
-// The box around a popup. The mod draws it: Herdr's own has corners that cannot be made rounder
 /**
+ * The box around a popup. The mod draws it: Herdr's own has corners that cannot be made rounder
  * @param {Theme} theme
  * @param {NativeElement} element
  */
@@ -40,9 +40,9 @@ export const frame = (theme, id, handle) =>
  * @param {string} id
  * @param {NativeElement[]} label
  * @param {OnClick} action
- * @param {boolean} [ticked]
+ * @param {boolean} [isTicked]
  */
-export const item = (theme, id, label, action, ticked) =>
+export const item = (theme, id, label, action, isTicked) =>
   pillRow(theme, `item-${id}`, Height.MENU_ROW)
     .rounded(Radius.ROW)
     .text_color(theme.foreground)
@@ -53,13 +53,13 @@ export const item = (theme, id, label, action, ticked) =>
       .gap(Space.M)
       .items_center()
       .children(label))
-    .when(Boolean(ticked), (element) => element.child(svg(shipped("check"))
+    .when(Boolean(isTicked), (element) => element.child(svg(herdrIcon("check"))
       .size(13)
       .flex_none()
       .text_color(theme.muted)));
 
-// A menu that passes `lit` decides which row is lit: the row then has no hover light of its own
 /**
+ * A menu that passes `lit` decides which row is lit: the row then has no hover light of its own
  * @param {Theme} theme
  * @param {string} id
  * @param {NativeElement} icon
@@ -120,8 +120,8 @@ export const searchField = (theme, input, textSize = Text.BODY) =>
     .text_size(textSize)
     .text_color(theme.foreground);
 
-// The line of a popup that has a field, and the keys that open the popup after it
 /**
+ * A popup's search line: the field, then the keys that open the popup
  * @param {Theme} theme
  * @param {import("gpui-base").InputState} input
  * @param {string[]} [caps]

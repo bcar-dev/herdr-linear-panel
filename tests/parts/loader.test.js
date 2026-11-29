@@ -4,9 +4,10 @@ import { NoKey } from "../../mods/linear-panel/api.js";
 import { Loader } from "../../mods/linear-panel/parts/loader.js";
 import { fakeContext } from "../host/mount.js";
 
-// A loader whose loads wait until `finish(failure)` ends the oldest one still running
+/** A loader whose loads wait until `finish(failure)` ends the oldest one still running */
 function loader() {
-  const context = fakeContext(), running = [];
+  const context = fakeContext();
+  const running = [];
   let loads = 0;
   const subject = new Loader(() => {
     loads++;
@@ -47,13 +48,13 @@ describe("the loader", () => {
 
   it("keeps the spinner of a change while a quiet load ends, and stops it once the change ends", async () => {
     const { subject, context, finish } = loader();
-    subject.begin();
+    subject.beginChange();
     subject.reloadQuietly(context);
     await finish();
     context.elapse();
     assert.ok(subject.spinning);
-    subject.end();
-    subject.unspin(context);
+    subject.endChange();
+    subject.stopSpinner(context);
     context.elapse();
     assert.ok(!subject.spinning);
   });

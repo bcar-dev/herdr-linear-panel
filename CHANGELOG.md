@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-29
+
+### Changed
+
+- Readability: names say what they hold, and comments say only what the code can't show. Enums replace bare strings and
+  numbers, and fixed colors live in `Palette`.
+- Linter: new rules catch error-prone code: `===` except against `null`, one variable per declaration, `const` wherever
+  nothing reassigns, and more.
+
 ## 2026-11-28
 
 ### Added

@@ -7,20 +7,20 @@ const state = (id, name, type, position) => ({ id, name, type, position, color: 
 const ADA = { id: "ada", name: "Ada Lovelace", displayName: "ada", initials: "AL", avatarBackgroundColor: null };
 const ME = { id: "me", name: "Me Myself", displayName: "me", initials: "MM", avatarBackgroundColor: "#123456" };
 
-// Two-week cycles around the time the tests run: 12 is the current one, 11 the previous, 13 and 14 to come
-const WEEK = 7 * 86_400_000, NOW = Date.now();
-const cycle = (number, starts) => ({ id: `cycle-${number}`, number, name: null,
-  startsAt: new Date(NOW + starts * WEEK)
-    .toISOString(), endsAt: new Date(NOW + (starts + 2) * WEEK)
-    .toISOString() });
+/** Two-week cycles around the time the tests run: 12 is the current one, 11 the previous, 13 and 14 to come */
+const WEEK = 7 * 86_400_000;
+const NOW = Date.now();
+const weeksFromNow = (weeks) => new Date(NOW + weeks * WEEK).toISOString();
+const cycle = (number, startWeek) => ({ id: `cycle-${number}`, number, name: null,
+  startsAt: weeksFromNow(startWeek), endsAt: weeksFromNow(startWeek + 2) });
 const CYCLES = [cycle(11, -3), cycle(12, -1), cycle(13, 1), cycle(14, 3)];
-// In the shape an issue carries it
+/** In the shape an issue carries it */
 export const CURRENT_CYCLE = {
   ...CYCLES[1], description: "Capacity: 20 pts\nMore below", progress: 0.7, scopeHistory: [8, 10],
 };
 export const NEXT_CYCLE = { ...CYCLES[2], description: null, progress: 0, scopeHistory: [] };
 
-// A team that estimates in Fibonacci points and has cycles, and one that does neither
+/** A team that estimates in Fibonacci points and has cycles, and one that does neither */
 export const BACK = {
   id: "team-back", key: "BACK", name: "Backend",
   issueEstimationType: "fibonacci", issueEstimationAllowZero: false, issueEstimationExtended: false,
@@ -54,8 +54,8 @@ export function issue(identifier, title, team, stateName, more = {}) {
   };
 }
 
-// A merge request linked to an issue, as the tracker's attachment holds it. `repo` is "owner/name"
-export function mr(sourceType, repo, number, status, more = {}) {
+/** A merge request linked to an issue, as the tracker's attachment holds it. `repo` is "owner/name" */
+export function mergeRequest(sourceType, repo, number, status, more = {}) {
   const [repoLogin, repoName] = repo.split("/");
   const url = sourceType === "gitlab" ? `https://gitlab.com/${repo}/-/merge_requests/${number}`
     : `https://github.com/${repo}/pull/${number}`;
@@ -64,11 +64,11 @@ export function mr(sourceType, repo, number, status, more = {}) {
     closedAt: status === "closed" ? "2026-11-22T10:00:00.000Z" : null, userLogin: "benjamin.carlier", ...more } };
 }
 
-// What the tracker's pull requests answer tells of one: 6 files, +41 -4, approved by koromyslo
-export const detail = (url, more = {}) => ({ url, diffStats: { fileCount: 6, additions: 41, deletions: 4 },
+/** One pull request as the tracker's pull requests query returns it: 6 files, +41 -4, approved by koromyslo */
+export const pullRequestDetails = (url, more = {}) => ({ url, diffStats: { fileCount: 6, additions: 41, deletions: 4 },
   reviewerStates: [{ lastSubmittedDecision: "approved", reviewer: { displayName: "koromyslo" } }], ...more });
 
-// Three issues in the current cycle (one urgent and open, one urgent and done) and two outside it
+/** Three issues in the current cycle (one urgent and open, one urgent and done) and two outside it */
 export const sampleIssues = () => [
   issue("BACK-1", "Fix login", BACK, "In Progress", { priority: 1, estimate: 3, cycle: CURRENT_CYCLE }),
   issue("BACK-2", "Add audit log", BACK, "Todo", { priority: 2, cycle: CURRENT_CYCLE }),
@@ -78,10 +78,20 @@ export const sampleIssues = () => [
   issue("BACK-10", "Tidy the backlog", BACK, "Backlog", { priority: 4, estimate: 2 }),
 ];
 
-// A fake tracker: `fetch` and `exec` for the fake app, the `issues` it holds (an update changes them), and what it
-// was `asked`, as { kind, variables, url, authorization }. Set `key` to "" for a computer with no API key, `error`
-// to make every request fail with that message, `more` for an API that has more issues than its page. For the pull
-// requests it describes, set `details` on the returned server
+/** A request's kind, by a piece of its query. The first match wins; a query that matches none reads a description */
+const REQUEST_KINDS = [
+  ["botActor", "page"], ["issueLabels", "labels"], ["commentCreate", "comment"], ["commentUpdate", "comment-change"],
+  ["commentDelete", "comment-delete"], ["commentUnresolve", "comment-unresolve"], ["commentResolve", "comment-resolve"],
+  ["pullRequests", "merges"], ["issueBatchUpdate", "update"], ["cycle(id", "planned"], ["viewer", "issues"],
+  ["teams(", "teams"], ["stateHistory", "history"], ["{ labels(", "issue-labels"],
+];
+
+/**
+ * A fake tracker: `fetch` and `exec` for the fake app, the `issues` it holds (an update changes them), and what it
+ * was `asked`, as { kind, variables, url, authorization }. Set `key` to "" for a computer with no API key, `error`
+ * to make every request fail with that message, `more` for an API that has more issues than its page. For the pull
+ * requests it describes, set `details` on the returned server
+ */
 export function tracker({ issues = sampleIssues(), teams = [BACK, WEB], myTeams = [BACK, WEB], key = "test-key",
   error = null, more = false } = {}) {
   const server = { issues, asked: [], key, error, more, history: [], details: [],
@@ -106,7 +116,8 @@ export function tracker({ issues = sampleIssues(), teams = [BACK, WEB], myTeams 
       issue: { description: "Steps to reproduce", comments: { nodes: server.comments } },
     }),
     labels: ({ after }) => {
-      const from = after ? Number(after) : 0, size = server.labelsPerPage ?? server.labels.length;
+      const from = after ? Number(after) : 0;
+      const size = server.labelsPerPage ?? server.labels.length;
       const end = from + size;
       return { issueLabels: { nodes: server.labels.slice(from, end),
         pageInfo: { hasNextPage: end < server.labels.length, endCursor: String(end) } } };
@@ -130,22 +141,16 @@ export function tracker({ issues = sampleIssues(), teams = [BACK, WEB], myTeams 
       return { issueBatchUpdate: { success: true } };
     },
   };
-  const kindOf = (query) =>
-    query.includes("botActor") ? "page" : query.includes("issueLabels") ? "labels"
-    : query.includes("commentCreate") ? "comment" : query.includes("commentUpdate") ? "comment-change"
-    : query.includes("commentDelete") ? "comment-delete" : query.includes("commentUnresolve") ? "comment-unresolve"
-    : query.includes("commentResolve") ? "comment-resolve"
-    : query.includes("pullRequests") ? "merges" : query.includes("issueBatchUpdate") ? "update"
-    : query.includes("cycle(id") ? "planned"
-    : query.includes("viewer") ? "issues" : query.includes("teams(")
-      ? "teams" : query.includes("stateHistory") ? "history" : query.includes("{ labels(") ? "issue-labels"
-      : "description";
+  const kindOf = (query) => REQUEST_KINDS.find(([piece]) => query.includes(piece))?.[1] ?? "description";
   // The key as each system's shell answers it: cmd echoes the variable's name back when it is not set
-  server.exec = (command) =>
-    command === "sh" ? { stdout: server.key } : command === "cmd"
-      ? { stdout: `${server.key || "%LINEAR_API_KEY%"}\r\n` } : {};
+  server.exec = (command) => {
+    if (command === "sh") return { stdout: server.key };
+    if (command === "cmd") return { stdout: `${server.key || "%LINEAR_API_KEY%"}\r\n` };
+    return {};
+  };
   server.fetch = async (url, options) => {
-    const { query, variables } = JSON.parse(options.body), kind = kindOf(query);
+    const { query, variables } = JSON.parse(options.body);
+    const kind = kindOf(query);
     server.asked.push({ kind, variables, url, authorization: options.headers.Authorization });
     const body = server.error ? { errors: [{ message: server.error }] } : { data: answers[kind](variables) };
     return { ok: !server.error, status: server.error ? 400 : 200, json: async () => body };
@@ -154,27 +159,32 @@ export function tracker({ issues = sampleIssues(), teams = [BACK, WEB], myTeams 
   return server;
 }
 
-// The panel's bounds in the window, and a pointer event at a place in it
+/** The panel's bounds in the window, and a pointer event at a place in it */
 export const FRAME = { x: 900, y: 40, width: 400, height: 700 };
 export const at = (x, y, modifiers = {}) =>
   ({ position: { x, y }, local_position: { x: x - FRAME.x, y: y - FRAME.y }, bounds: FRAME, modifiers });
 
-// A click on an issue's row: pressed and released in place, with the keys `held` down at its release. Waits until what
-// that asked is done, unless `wait` is false
+/**
+ * A click on an issue's row: pressed and released in place, with the keys `held` down at its release. Waits until what
+ * that asked is done, unless `wait` is false
+ */
 export async function clickRow(panel, id = "back-1", { wait = true, held = {} } = {}) {
-  const root = panel.draw(), row = find(root, `issue-${id}`);
+  const root = panel.draw();
+  const row = find(root, `issue-${id}`);
   send(root, row, "on_mouse_down:left", at(950, 200), panel.context);
   send(root, row, "on_mouse_up:left", at(950, 200, held), panel.context);
   if (wait) await panel.context.idle();
 }
 
-// Gives a turn to the promises that no task tracks: an `open` that falls back to the browser, for one
+/** Gives a turn to the promises that no task tracks: an `open` that falls back to the browser, for one */
 export const settled = () => new Promise((resolve) => setImmediate(resolve));
 
-// A fresh fake app with a fake tracker behind it, and the panel started in it. With `load` (the default) the
-// panel has drawn once and its first load has ended. `git(args, options)` answers the git commands, `settings` are
-// the person's (the props of the panel's block in their layout), `app` overrides the fake app, and the rest goes to
-// tracker()
+/**
+ * A fresh fake app with a fake tracker behind it, and the panel started in it. With `load` (the default) the
+ * panel has drawn once and its first load has ended. `git(args, options)` answers the git commands, `settings` are
+ * the person's (the props of the panel's block in their layout), `app` overrides the fake app, and the rest goes to
+ * tracker()
+ */
 export async function startPanel({ load = true, app = {}, git, settings, stored, ...given } = {}) {
   const server = tracker(given);
   const exec = (command, args, options) => (command === "git" && git ? git(args, options) : server.exec(command));

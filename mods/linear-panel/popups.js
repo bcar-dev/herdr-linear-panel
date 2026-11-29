@@ -1,7 +1,7 @@
 // Opens the mod's popups: each one's size, where it goes, and the props its part is built from (see main.js)
 import { openOverlay } from "herdr";
 import { MOD, PICK_MAX_ROWS, copiesFor } from "./config.js";
-import { light, opened, projectMembersOf } from "./channel.js";
+import { addOpenPopup, light, projectMembersOf } from "./channel.js";
 import { Side } from "./enums.js";
 import { choiceRows } from "./lib/choices.js";
 import { CONTROL_GAP_PX, EDGE_MARGIN_PX, SUBMENU_GAP_PX, fitWidth, listFit, place, sideOf } from "./lib/placement.js";
@@ -14,35 +14,60 @@ import { chromeFor, copyHeightFor, listHeightFor, menuHeightFor } from "./parts/
 import { heightFor as teamsHeightFor } from "./parts/team-picker.js";
 import { Height } from "./style.js";
 
-const COMMANDS_DIALOG_HEIGHT_PX = 380, COMMANDS_DIALOG_WIDTH_PX = 460;
+const COMMANDS_DIALOG_HEIGHT_PX = 380;
+const COMMANDS_DIALOG_WIDTH_PX = 460;
 const COMMENT_MENU_WIDTH_PX = 240;
-const CONFIRM_DELETE_HEIGHT_PX = 150, CONFIRM_DELETE_WIDTH_PX = 400;
-const COPY_MENU_LABEL_REST_PX = 130, COPY_MENU_MAX_WIDTH_PX = 340, COPY_MENU_MIN_WIDTH_PX = 220;
-const DISPLAY_HEIGHT_PX = 138, DISPLAY_WIDTH_PX = 280;
+const CONFIRM_DELETE_HEIGHT_PX = 150;
+const CONFIRM_DELETE_WIDTH_PX = 400;
+const COPY_MENU_BESIDE_LABEL_PX = 130;
+const COPY_MENU_MAX_WIDTH_PX = 340;
+const COPY_MENU_MIN_WIDTH_PX = 220;
+const DISPLAY_HEIGHT_PX = 138;
+const DISPLAY_WIDTH_PX = 280;
 const ISSUE_MENU_WIDTH_PX = 228;
-const LABELS_MAX_WIDTH_PX = 320, LABELS_MIN_WIDTH_PX = 120, LABELS_REST_PX = 80;
+const LABELS_BESIDE_LABEL_PX = 80;
+const LABELS_MAX_WIDTH_PX = 320;
+const LABELS_MIN_WIDTH_PX = 120;
 const NARROWEST_POPUP_PX = 190;
-const PICK_LABEL_REST_PX = 104, PICK_LEAST_ROWS = 6, PICK_MAX_WIDTH_PX = 300, PICK_MIN_WIDTH_PX = 208;
-const START_PROMPT_HEIGHT_PX = 80, START_PROMPT_WIDTH_PX = 280;
-const TEAM_PICKER_ISSUE_MAX_WIDTH_PX = 320, TEAM_PICKER_ISSUE_MIN_WIDTH_PX = 220, TEAM_PICKER_ISSUE_REST_PX = 120;
-const TEAM_PICKER_MAX_WIDTH_PX = 300, TEAM_PICKER_MIN_WIDTH_PX = 200, TEAM_PICKER_REST_PX = 96;
+const PICK_BESIDE_LABEL_PX = 104;
+const PICK_LEAST_ROWS = 6;
+const PICK_MAX_WIDTH_PX = 300;
+const PICK_MIN_WIDTH_PX = 208;
+const START_PROMPT_HEIGHT_PX = 80;
+const START_PROMPT_WIDTH_PX = 280;
+const TEAM_PICKER_BESIDE_LABEL_PX = 96;
+const TEAM_PICKER_ISSUE_BESIDE_LABEL_PX = 120;
+const TEAM_PICKER_ISSUE_MAX_WIDTH_PX = 320;
+const TEAM_PICKER_ISSUE_MIN_WIDTH_PX = 220;
+const TEAM_PICKER_MAX_WIDTH_PX = 300;
+const TEAM_PICKER_MIN_WIDTH_PX = 200;
 
-// Without `where`, at the pointer
 /**
+ * The widest a popup at `where` can be and stay inside the panel, in style pixels
+ * @param {Where | null | undefined} where
+ */
+function availableWidth(where) {
+  if (!where?.frame) return Infinity;
+  if (where.narrow && where.beside) {
+    const rightOfEntry = where.frame.x + where.frame.width - where.beside.x - where.beside.width;
+    return rightOfEntry / zoom() - SUBMENU_GAP_PX - EDGE_MARGIN_PX;
+  }
+  if (where.below || where.above) return where.frame.width / zoom() - 2 * EDGE_MARGIN_PX;
+  return Infinity;
+}
+
+/**
+ * Without `where`, at the pointer
  * @param {number} width
  * @param {number} height
  * @param {Where | null | undefined} where
  * @param {PopupProps} props
  */
 const popup = (width, height, where, props) => {
-  const room = where?.narrow && where.beside && where.frame
-    ? (where.frame.x + where.frame.width - where.beside.x - where.beside.width) / zoom() - SUBMENU_GAP_PX
-      - EDGE_MARGIN_PX
-    : (where?.below || where?.above) && where.frame ? where.frame.width / zoom() - 2 * EDGE_MARGIN_PX : Infinity;
-  const fitted = Math.max(Math.min(width, NARROWEST_POPUP_PX), Math.min(width, Math.floor(room)));
-  const side = where?.below && where.frame && sideOf(where.below, where.frame, height, zoom()) === Side.ABOVE
+  const fittedWidth = Math.max(Math.min(width, NARROWEST_POPUP_PX), Math.min(width, Math.floor(availableWidth(where))));
+  const fittedWhere = where?.below && where.frame && sideOf(where.below, where.frame, height, zoom()) === Side.ABOVE
     ? { above: where.below, frame: where.frame, gap: where.gap } : where;
-  return popupAt(fitted, height, side ? spot(side, fitted, height) : "pointer", props);
+  return popupAt(fittedWidth, height, fittedWhere ? spot(fittedWhere, fittedWidth, height) : "pointer", props);
 };
 
 /**
@@ -56,9 +81,9 @@ const spot = (where, width, height) => place(
     ? { ...where, lead: FRAME_CHROME_PX / 2 * zoom() + where.beside.height / 2 } : where,
   width * zoom(), height * zoom());
 
-// Listed as open at once: the popup's own copy only starts a moment later, and until then the menu that opened it
-// would take it for closed
 /**
+ * Lists the popup as open at once: its own copy starts a moment later, and until then the menu that opened it would
+ * take it for closed
  * @param {number} width
  * @param {number} height
  * @param {Point | "pointer"} at
@@ -66,12 +91,12 @@ const spot = (where, width, height) => place(
  */
 function popupAt(width, height, at, props) {
   const overlay = openOverlay({ mod: MOD, kind: "popup", frame: "none", width, height, at, props });
-  opened(overlay);
+  addOpenPopup(overlay);
   return overlay;
 }
 
-// A page opened beside a menu (`parent`) leaves lighting the row to the menu
 /**
+ * A page opened beside a menu (`parent`) leaves lighting the row to the menu
  * @param {Issue} issue
  * @param {string} overlay
  * @param {string} [parent]
@@ -95,8 +120,16 @@ export function openIssueMenu(issues, teams, myId, where, agentName, row) {
   // The menu is told where it opened: a page asked for by its key takes the menu's place there
   const at = where ? spot(where, ISSUE_MENU_WIDTH_PX, height) : "pointer";
   const origin = at === "pointer" ? undefined : at;
-  const props = { part: /** @type {const} */ ("issue-menu"), issues, teams, myId, agentName, frame: where?.frame,
-    origin, row };
+  const props = {
+    part: /** @type {const} */ ("issue-menu"),
+    issues,
+    teams,
+    myId,
+    agentName,
+    frame: where?.frame,
+    origin,
+    row,
+  };
   const overlay = popupAt(ISSUE_MENU_WIDTH_PX, height, at, props);
   const [only] = issues;
   return only && issues.length === 1 ? lightRow(only, overlay) : overlay;
@@ -109,7 +142,7 @@ export function openIssueMenu(issues, teams, myId, where, agentName, row) {
  */
 export function openCopyMenu(issues, where, parent) {
   const entries = copiesFor(issues.length);
-  const width = fitWidth(entries.map((entry) => entry.label), COPY_MENU_LABEL_REST_PX, COPY_MENU_MIN_WIDTH_PX,
+  const width = fitWidth(entries.map((entry) => entry.label), COPY_MENU_BESIDE_LABEL_PX, COPY_MENU_MIN_WIDTH_PX,
     COPY_MENU_MAX_WIDTH_PX);
   return popup(width, copyHeightFor({ issues }), where, { part: "copy-menu", issues, parent });
 }
@@ -124,9 +157,17 @@ export function openStartPrompt(issue, where, agentName) {
   return lightRow(issue, popup(width, START_PROMPT_HEIGHT_PX, where, { part: "start", issue, agentName }));
 }
 
-// The chip naming the issue is left out beside the issue menu, which names it, and from a control of the row or of the
-// issue's page, which stays lit
 /**
+ * How many of `rowCount` rows `room` holds, but at least PICK_LEAST_ROWS of them
+ * @param {number} room
+ * @param {number} rowCount
+ */
+const rowsFitting = (room, rowCount) =>
+  Math.max(Math.min(PICK_LEAST_ROWS, rowCount), Math.min(rowCount, Math.floor(room / Height.MENU_ROW)));
+
+/**
+ * The chip naming the issue is left out beside the issue menu, which names it, and from a control of the row or of the
+ * issue's page, which stays lit
  * @param {Issue[]} targets
  * @param {Team[]} teams
  * @param {Property} page
@@ -136,35 +177,44 @@ export function openStartPrompt(issue, where, agentName) {
  */
 export function openChoices(targets, teams, page, myId, where,
   { parent, hideIssueChip = Boolean(parent), anchor } = {}) {
-  const list = choiceRows(page, { targets, teams, myId, projectMembers: projectMembersOf(targets) });
-  const labels = list.map((row) => [row.label, row.note].filter(Boolean).join(" "));
-  const breaksPx = breaksHeight(list);
-  const extra = choicesHeightFor({ breaksPx, hideIssueChip, visible: 0 });
-  const rows = labels.length;
-  let visible = Math.min(rows, PICK_MAX_ROWS);
+  const choices = choiceRows(page, { targets, teams, myId, projectMembers: projectMembersOf(targets) });
+  const labels = choices.map((row) => [row.label, row.note].filter(Boolean).join(" "));
+  const breaksPx = breaksHeight(choices);
+  const chrome = choicesHeightFor({ breaksPx, hideIssueChip, visible: 0 });
+  const rowCount = labels.length;
+  let visible = Math.min(rowCount, PICK_MAX_ROWS);
   if (where?.below && where.frame) {
-    const { below: control, frame } = where, scale = zoom();
-    const fit = listFit({ below: (frame.y + frame.height - control.y - control.height) / scale - CONTROL_GAP_PX,
-      above: (control.y - frame.y) / scale - CONTROL_GAP_PX }, rows, Height.MENU_ROW, extra,
-    PICK_LEAST_ROWS);
+    const { below: control, frame } = where;
+    const scale = zoom();
+    const room = {
+      below: (frame.y + frame.height - control.y - control.height) / scale - CONTROL_GAP_PX,
+      above: (control.y - frame.y) / scale - CONTROL_GAP_PX,
+    };
+    const fit = listFit(room, rowCount, Height.MENU_ROW, chrome, PICK_LEAST_ROWS);
     visible = fit.visible;
     if (fit.side === Side.ABOVE) where = { above: control, frame, gap: where.gap };
   } else if (where?.beside && where.frame) {
-    // The panel's whole height, or the room under the entry with `narrow`: `place` moves the page up rather than shrink
-    // it
+    // The panel's whole height, or with `narrow` the room under the entry: `place` moves the page up to fit
     const { beside, frame, narrow } = where;
     if (!narrow) where = { ...where, lead: choicesLeadFor({ hideIssueChip }) * zoom() };
-    const room = (narrow ? (frame.y + frame.height - beside.y) / zoom() - CONTROL_GAP_PX : frame.height / zoom())
-      - extra;
-    visible = Math.max(Math.min(PICK_LEAST_ROWS, rows), Math.min(rows, Math.floor(room / Height.MENU_ROW)));
+    const room = narrow ? (frame.y + frame.height - beside.y) / zoom() - CONTROL_GAP_PX : frame.height / zoom();
+    visible = rowsFitting(room - chrome, rowCount);
   } else if (where?.frame) {
-    const room = where.frame.height / zoom() - extra;
-    visible = Math.max(Math.min(PICK_LEAST_ROWS, rows), Math.min(rows, Math.floor(room / Height.MENU_ROW)));
+    visible = rowsFitting(where.frame.height / zoom() - chrome, rowCount);
   }
   const height = choicesHeightFor({ breaksPx, hideIssueChip, visible });
-  const width = fitWidth(labels, PICK_LABEL_REST_PX, PICK_MIN_WIDTH_PX, PICK_MAX_WIDTH_PX);
-  const overlay = popup(width, height, where,
-    { part: "commands", targets, teams, page, myId, asPopup: true, hideIssueChip, parent, visible });
+  const width = fitWidth(labels, PICK_BESIDE_LABEL_PX, PICK_MIN_WIDTH_PX, PICK_MAX_WIDTH_PX);
+  const overlay = popup(width, height, where, {
+    part: "commands",
+    targets,
+    teams,
+    page,
+    myId,
+    asPopup: true,
+    hideIssueChip,
+    parent,
+    visible,
+  });
   const [only] = targets;
   return only && targets.length === 1 ? lightRow(only, overlay, parent, anchor) : overlay;
 }
@@ -178,9 +228,9 @@ export function openChoices(targets, teams, page, myId, where,
 export const openCommands = (targets, teams, page, myId) =>
   dialog(COMMANDS_DIALOG_WIDTH_PX, COMMANDS_DIALOG_HEIGHT_PX, { part: "commands", targets, teams, page, myId });
 
-// Herdr puts a dialog in the middle of the window, so this one is a popup in the middle of the panel, as wide as the
-// panel allows. Until the panel knows its bounds (`frame`), it is a dialog
 /**
+ * Herdr puts a dialog in the middle of the window, so this one is a popup in the middle of the panel, as wide as the
+ * panel allows. Until the panel knows its bounds (`frame`), it is a dialog
  * @param {Issue} issue
  * @param {PageComment} comment
  * @param {Bounds} [frame]
@@ -188,9 +238,13 @@ export const openCommands = (targets, teams, page, myId) =>
 export function openConfirmDelete(issue, comment, frame) {
   const props = { part: /** @type {const} */ ("confirm-delete"), issue, comment };
   if (!frame) return dialog(CONFIRM_DELETE_WIDTH_PX, CONFIRM_DELETE_HEIGHT_PX, props);
-  const scale = zoom(), width = Math.min(CONFIRM_DELETE_WIDTH_PX, frame.width / scale - 2 * EDGE_MARGIN_PX);
-  return popupAt(width, CONFIRM_DELETE_HEIGHT_PX, { x: frame.x + (frame.width - width * scale) / 2,
-    y: frame.y + (frame.height - CONFIRM_DELETE_HEIGHT_PX * scale) / 2 }, props);
+  const scale = zoom();
+  const width = Math.min(CONFIRM_DELETE_WIDTH_PX, frame.width / scale - 2 * EDGE_MARGIN_PX);
+  const at = {
+    x: frame.x + (frame.width - width * scale) / 2,
+    y: frame.y + (frame.height - CONFIRM_DELETE_HEIGHT_PX * scale) / 2,
+  };
+  return popupAt(width, CONFIRM_DELETE_HEIGHT_PX, at, props);
 }
 
 /**
@@ -200,7 +254,7 @@ export function openConfirmDelete(issue, comment, frame) {
  */
 function dialog(width, height, props) {
   const overlay = openOverlay({ mod: MOD, kind: "dialog", frame: "none", width, height, props });
-  opened(overlay);
+  addOpenPopup(overlay);
   return overlay;
 }
 
@@ -224,17 +278,25 @@ export function openLabels(issue, labels, frequent, where, { group, parent, anch
   const standalone = Boolean(group && !parent);
   const texts = shownLabels(labels, group).map((label) => label.name);
   if (!group || standalone) texts.push(placeholderFor(issue, labels, group));
-  const width = fitWidth(texts, LABELS_REST_PX, LABELS_MIN_WIDTH_PX, LABELS_MAX_WIDTH_PX);
+  const width = fitWidth(texts, LABELS_BESIDE_LABEL_PX, LABELS_MIN_WIDTH_PX, LABELS_MAX_WIDTH_PX);
   const chrome = chromeFor({ group, standalone });
-  // The panel's whole height, or the room under the entry with `narrow`: `place` moves the picker up rather than
-  // shrink it
+  // The panel's whole height, or with `narrow` the room under the entry: `place` moves the picker up to fit
   const room = !where.frame ? PICK_MAX_ROWS * Height.MENU_ROW
     : where.beside && where.narrow
       ? (where.frame.y + where.frame.height - where.beside.y) / zoom() - CONTROL_GAP_PX - chrome
       : where.frame.height / zoom() - chrome;
-  const list = listHeightFor({ issue, labels, frequent, group }, room);
-  const overlay = popup(width, list + chrome, where, { part: "labels", issue, labels, frequent, group, parent, list,
-    standalone, frame: where.frame });
+  const listHeight = listHeightFor({ issue, labels, frequent, group }, room);
+  const overlay = popup(width, listHeight + chrome, where, {
+    part: "labels",
+    issue,
+    labels,
+    frequent,
+    group,
+    parent,
+    list: listHeight,
+    standalone,
+    frame: where.frame,
+  });
   return anchor ? lightRow(issue, overlay, parent, anchor) : overlay;
 }
 
@@ -255,11 +317,10 @@ export const openCommentMenu = (issue, comment, isMine, where) =>
  * @param {string} [anchor]
  */
 export function openTeamPicker(teams, issue, where, anchor) {
-  const overlay = popup(issue
-    ? fitWidth(teams.map((team) => team.name), TEAM_PICKER_ISSUE_REST_PX, TEAM_PICKER_ISSUE_MIN_WIDTH_PX,
-      TEAM_PICKER_ISSUE_MAX_WIDTH_PX)
-    : fitWidth(teams.map((team) => team.name), TEAM_PICKER_REST_PX, TEAM_PICKER_MIN_WIDTH_PX,
-      TEAM_PICKER_MAX_WIDTH_PX),
-  teamsHeightFor({ teams, issue }), where ?? null, { part: "teams", teams, issue });
+  const names = teams.map((team) => team.name);
+  const width = issue
+    ? fitWidth(names, TEAM_PICKER_ISSUE_BESIDE_LABEL_PX, TEAM_PICKER_ISSUE_MIN_WIDTH_PX, TEAM_PICKER_ISSUE_MAX_WIDTH_PX)
+    : fitWidth(names, TEAM_PICKER_BESIDE_LABEL_PX, TEAM_PICKER_MIN_WIDTH_PX, TEAM_PICKER_MAX_WIDTH_PX);
+  const overlay = popup(width, teamsHeightFor({ teams, issue }), where ?? null, { part: "teams", teams, issue });
   return issue && anchor ? lightRow(issue, overlay, undefined, anchor) : overlay;
 }

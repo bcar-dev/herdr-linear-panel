@@ -1,63 +1,71 @@
 // The issue tracker this panel talks to: its name, addresses and API key, and what differs per operating system
 import { URL } from "url";
 import { exec, notify, window } from "herdr";
-import { NEUTRAL_GREY, TOAST_MS } from "./config.js";
+import { TOAST_MS } from "./config.js";
 import { Platform } from "./enums.js";
+import { Palette } from "./style.js";
 
 export const API = "https://api.linear.app/graphql";
 const APP_SCHEME = "linear";
 const DEFAULT_PLATFORM = Platform.MAC;
-// The tracker's own app draws some of its default colors in shades that read on a dark background
-/** @type {Record<string, Color>} */
+/**
+ * The tracker's own app draws some of its default colors in shades that read on a dark background
+ * @type {Record<string, Color>}
+ */
 const DRAWN_AS = { "#0f783c": "#27a644" };
 export const HOST = "linear.app";
 const KEY_ITEM = "herdr-linear";
 export const KEY_PAGE_PATH = "settings/account/security";
 const KEY_VARIABLE = "LINEAR_API_KEY";
 export const NAME = "Linear";
+/** The addresses the mod hands to the system, web pages and the tracker's own: never a file, a share or a program */
+const OPENABLE_ADDRESS = new RegExp(`^(https?|${APP_SCHEME})://`, "i");
 const PLATFORMS = Object.values(Platform);
 const SITE = `https://${HOST}/`;
 export const KEY_PAGE = `${SITE}${KEY_PAGE_PATH}`;
-// The id of the panel's block in the layout, and its name in the tab bar's list of side panels
+/** The id of the panel's block in the layout, and its name in the tab bar's list of side panels */
 export const SLOT = "linear";
-// A system this mod has no commands for is treated as the one closest to it
+/** A system this mod has no commands for is treated as the one closest to it */
 const UNKNOWN_PLATFORM_AS = Platform.LINUX;
 
 /** @param {Color | null | undefined} color */
-export const drawnColor = (color) => (color ? DRAWN_AS[color.toLowerCase()] ?? color : NEUTRAL_GREY);
+export const drawnColor = (color) => (color ? DRAWN_AS[color.toLowerCase()] ?? color : Palette.NEUTRAL_GREY);
 
 const platform = () => {
-  const named = window()?.platform ?? DEFAULT_PLATFORM;
-  return PLATFORMS.includes(named) ? named : UNKNOWN_PLATFORM_AS;
+  const reported = window()?.platform ?? DEFAULT_PLATFORM;
+  return PLATFORMS.includes(reported) ? reported : UNKNOWN_PLATFORM_AS;
 };
 export const isMac = () => platform() === Platform.MAC;
 
-// A program that is not installed counts as a failure
 /**
+ * A program that is not installed counts as a failure
  * @param {string} command
  * @param {string[]} args
  */
-const ran = (command, args) => exec(command, args).then((result) => result.code === 0, () => false);
+const succeeded = (command, args) => exec(command, args).then((result) => result.code === 0, () => false);
 
-// Answers whether a program took the address, which only a web address or the tracker's own is: anything else (a file,
-// a share, a program) is never handed to the system. Windows always answers yes
-/** @param {string} address */
+/**
+ * Answers whether a program took the address. Windows always answers yes
+ * @param {string} address
+ */
 function browse(address) {
-  if (!/^(https?|linear):\/\//i.test(address)) return Promise.resolve(false);
-  if (platform() === Platform.WINDOWS) return ran("rundll32", ["url.dll,FileProtocolHandler", address]);
-  return ran(platform() === Platform.LINUX ? "xdg-open" : "open", [address]);
+  if (!OPENABLE_ADDRESS.test(address)) return Promise.resolve(false);
+  if (platform() === Platform.WINDOWS) return succeeded("rundll32", ["url.dll,FileProtocolHandler", address]);
+  return succeeded(platform() === Platform.LINUX ? "xdg-open" : "open", [address]);
 }
 
 /** @param {string} address */
-async function browseOrSay(address) {
+async function browseOrNotify(address) {
   const opened = await browse(address);
   if (!opened) notify({ title: `Could not open ${address}`, timeout: TOAST_MS });
   return opened;
 }
 
-// The same address under the tracker's own scheme, which its desktop app takes
-/** @param {string} address */
-function inApp(address) {
+/**
+ * The same address under the tracker's own scheme, which its desktop app takes
+ * @param {string} address
+ */
+function appAddress(address) {
   try {
     const { protocol, host, pathname, search, hash } = new URL(address);
     return protocol === "https:" ? `${APP_SCHEME}://${host}${pathname}${search}${hash}` : address;
@@ -66,26 +74,30 @@ function inApp(address) {
   }
 }
 
-// In its desktop app, else in the browser. macOS and Linux fail to open an address nothing is registered for, which is
-// the cue for the browser. Windows asks the person what to do instead, so there the registry is asked first whether
-// the app is installed
-/** @param {string} url */
+/**
+ * Opens a page of the tracker in its desktop app, else in the browser. On macOS and Linux, opening an address no app is
+ * registered for fails, and the browser takes over. Windows asks the user what to do instead, so there the mod first
+ * checks the registry for the app
+ * @param {string} url
+ */
 export async function openPage(url) {
-  const app = inApp(url);
+  const app = appAddress(url);
   if (platform() === Platform.WINDOWS) {
-    return browseOrSay((await ran("reg", ["query", `HKCR\\${APP_SCHEME}`, "/ve"])) ? app : url);
+    return browseOrNotify((await succeeded("reg", ["query", `HKCR\\${APP_SCHEME}`, "/ve"])) ? app : url);
   }
-  return (await browse(app)) || browseOrSay(url);
+  return (await browse(app)) || browseOrNotify(url);
 }
 
-// A page of the tracker opens in its app first, any other address in the browser. A page the mod knows to be the
-// tracker's (an issue, a cycle) goes straight to `openPage`
-/** @param {string} url */
-export const openLink = (url) => (url.startsWith(SITE) ? openPage(url) : browseOrSay(url));
+/**
+ * A page of the tracker opens in its app first, any other address in the browser. A page the mod knows to be the
+ * tracker's (an issue, a cycle) goes straight to `openPage`
+ * @param {string} url
+ */
+export const openLink = (url) => (url.startsWith(SITE) ? openPage(url) : browseOrNotify(url));
 
 export async function openApp() {
   if (platform() !== Platform.MAC) return openPage(SITE);
-  if (!(await ran("open", ["-a", NAME]))) await browseOrSay(SITE);
+  if (!(await succeeded("open", ["-a", NAME]))) await browseOrNotify(SITE);
 }
 
 /** @param {MyTeam} team */
@@ -98,22 +110,25 @@ export const composeIssue = (team) => openPage(`${SITE}team/${encodeURIComponent
 export const openCycle = (issue, cycle) =>
   openPage(`${SITE}team/${encodeURIComponent(issue.team.key)}/cycle/${cycle.number}`);
 
-// Windows has no command that reads its own secret store: the variable only
-/** @type {Record<string, string>} */
-const STORED_KEY = {
+/**
+ * The command that reads the key from the system's secret store. Windows has none, so there the mod reads the variable
+ * only
+ * @type {Record<string, string>}
+ */
+const STORED_KEY_COMMAND = {
   [Platform.MAC]: `security find-generic-password -s ${KEY_ITEM} -w`,
   [Platform.LINUX]: `secret-tool lookup service ${KEY_ITEM}`,
 };
 
-// "" when there is no key
+/** "" when there is no key */
 export async function apiKey() {
   if (platform() === Platform.WINDOWS) {
     // cmd answers the name itself, percent signs included, for a variable that is not set
     const answer = (await exec("cmd", ["/c", "echo", `%${KEY_VARIABLE}%`])).stdout.trim();
     return answer.startsWith("%") ? "" : answer;
   }
-  const read = `printf %s "\${${KEY_VARIABLE}:-$(${STORED_KEY[platform()]} 2>/dev/null)}"`;
-  return (await exec("sh", ["-c", read])).stdout.trim();
+  const script = `printf %s "\${${KEY_VARIABLE}:-$(${STORED_KEY_COMMAND[platform()]} 2>/dev/null)}"`;
+  return (await exec("sh", ["-c", script])).stdout.trim();
 }
 
 export function keySetup() {
@@ -126,6 +141,8 @@ export function keySetup() {
   const [store, command] = platform() === Platform.MAC
     ? ["the macOS Keychain", `security add-generic-password -U -a "$USER" -s ${KEY_ITEM} -w`]
     : ["your keyring", `secret-tool store --label="${NAME} API key" service ${KEY_ITEM}`];
-  return { how: `Export it as ${KEY_VARIABLE}, or store it in ${store} from a terminal (it prompts for the key):`,
-    command };
+  return {
+    how: `Export it as ${KEY_VARIABLE}, or store it in ${store} from a terminal (it prompts for the key):`,
+    command,
+  };
 }

@@ -15,9 +15,9 @@ describe("choiceRows, status", () => {
     const list = rows("status");
     assert.deepEqual(list.map((row) => [row.label, row.key]),
       [["Backlog", "1"], ["Todo", "2"], ["In Progress", "3"], ["In Review", "4"], ["Done", "5"]]);
-    // Both issues hold no status of the same name: one is in progress, the other todo
+    // The two issues hold different statuses: one is in progress, the other todo
     assert.deepEqual(list.map((row) => row.mark), [null, "some", "some", null, null]);
-    assert.deepEqual(list[2].ask, { kind: "status", name: "In Progress" });
+    assert.deepEqual(list[2].request, { kind: "status", name: "In Progress" });
   });
 });
 
@@ -26,27 +26,27 @@ describe("choiceRows, priority and estimate", () => {
     const list = rows("priority");
     assert.deepEqual(list.map((row) => [row.label, row.key]), [["No priority", "0"], ["Urgent", "1"], ["High", "2"],
       ["Medium", "3"], ["Low", "4"]]);
-    assert.deepEqual(list[1].ask, { kind: "update", input: { priority: 1 } });
+    assert.deepEqual(list[1].request, { kind: "update", input: { priority: 1 } });
     assert.deepEqual(list.map((row) => row.mark), [null, "some", "some", null, null]);
   });
 
-  it("lists no estimate and the scale's, worded as points", () => {
+  it("lists No estimate and the scale's values, worded as points", () => {
     const list = rows("estimate");
     assert.deepEqual(list.map((row) => row.label), ["No estimate", "1 Point", "2 Points", "3 Points", "5 Points",
       "8 Points"]);
-    assert.deepEqual(list[0].ask, { kind: "update", input: { estimate: null } });
+    assert.deepEqual(list[0].request, { kind: "update", input: { estimate: null } });
   });
 });
 
 describe("choiceRows, assignee", () => {
-  it("lists nobody first, then me and the assignee, in blocks, and what the issues hold", () => {
+  it("lists No assignee first, then the signed-in user and the assignee, in blocks, and what the issues hold", () => {
     const assigned = [{ ...fixLogin, assignee: ADA }];
     const list = rows("assign", assigned);
     assert.deepEqual(list.map((row) => [row.label, row.group]), [["No assignee", 0], ["me", 0], ["ada", 0]]);
     assert.equal(list[0].key, "0");
     assert.deepEqual(list.map((row) => row.mark), [null, null, "all"]);
-    assert.deepEqual(list[2].ask, { kind: "update", input: { assigneeId: "ada" } });
-    assert.equal(list[2].words, "Ada ada");
+    assert.deepEqual(list[2].request, { kind: "update", input: { assigneeId: "ada" } });
+    assert.equal(list[2].searchText, "Ada ada");
   });
 
   it("lists the project's members in their own block when the issues share a project", () => {
@@ -68,10 +68,10 @@ describe("choiceRows, cycle", () => {
     assert.equal(list[0].key, "0");
     assert.match(list[1].note, /Current$/);
     assert.deepEqual(list.map((row) => row.mark), [null, "all", null, null, null]);
-    assert.deepEqual(list[2].ask, { kind: "update", input: { cycleId: "cycle-13" } });
+    assert.deepEqual(list[2].request, { kind: "update", input: { cycleId: "cycle-13" } });
   });
 
   it("finds a cycle by its name, its days and where it stands", () => {
-    assert.match(rows("cycle")[1].words, /Cycle 12 .*Current/);
+    assert.match(rows("cycle")[1].searchText, /Cycle 12 .*Current/);
   });
 });

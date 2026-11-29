@@ -1,20 +1,23 @@
 // Which labels the label picker lists, and in what order
 import { compareText } from "./text.js";
 
-const FREQUENT_MOST = 3, WORN_MORE_THAN_ONCE = 1;
+const FREQUENT_MAX = 3;
+const FREQUENT_MIN_USES = 2;
+export const FREQUENT_TITLE = "Frequently used";
 
 /**
+ * The ids of the `max` labels `issues` wear most, each worn at least twice
  * @param {Issue[]} issues
  * @param {AnyLabel[]} offered
- * @param {number} [most]
+ * @param {number} [max]
  */
-export function frequent(issues, offered, most = FREQUENT_MOST) {
+export function frequent(issues, offered, max = FREQUENT_MAX) {
   /** @type {Map<string, number>} */
   const counts = new Map();
   for (const issue of issues) for (const { id } of issue.labels.nodes) counts.set(id, (counts.get(id) ?? 0) + 1);
-  return offered.filter((label) => !label.isGroup && (counts.get(label.id) ?? 0) > WORN_MORE_THAN_ONCE)
+  return offered.filter((label) => !label.isGroup && (counts.get(label.id) ?? 0) >= FREQUENT_MIN_USES)
     .sort((first, second) => (counts.get(second.id) ?? 0) - (counts.get(first.id) ?? 0))
-    .slice(0, most)
+    .slice(0, max)
     .map((label) => label.id);
 }
 
@@ -24,8 +27,8 @@ export function frequent(issues, offered, most = FREQUENT_MOST) {
  */
 export const groupOf = (label, all) => all.find((other) => other.id === label.parent?.id)?.name ?? "";
 
-// A group holds labels, it is not worn
 /**
+ * Leaves out the groups: an issue wears a group's labels, never the group
  * @param {AnyLabel[]} all
  * @param {string} query
  */
@@ -34,9 +37,8 @@ export const matching = (all, query) => all.filter((label) => !label.isGroup
     .includes(query.trim()
       .toLowerCase()));
 
-// A label of a group is listed as its group, with the label as what it holds, and a group is listed once. Each row is
-// { label, child }, `child` set for a group
 /**
+ * One row per worn label, except that a label of a group shows as `{ label: group, child: label }`, once per group
  * @param {AnyLabel[]} all
  * @param {string[]} wornIds
  */
@@ -54,8 +56,10 @@ export function wornRows(all, wornIds) {
   return rows;
 }
 
-// Labels in alphabetical order, whatever the case ("incident" among "EPIC" and "Legal")
-/** @param {AnyLabel[]} labels */
+/**
+ * Ignores case: "incident" sorts between "EPIC" and "Legal"
+ * @param {AnyLabel[]} labels
+ */
 const alphabetical = (labels) =>
   [...labels].sort((left, right) => compareText(left.name.toLowerCase(), right.name.toLowerCase()));
 
@@ -69,22 +73,22 @@ export const childrenOf = (all, group) => alphabetical(all.filter((label) => lab
 const ordered = (labels) => [...alphabetical(labels.filter((label) => label.isGroup)),
   ...alphabetical(labels.filter((label) => !label.isGroup))];
 
-// Blocks are { title, labels }; groups open a page of their own
 /**
+ * The picker's blocks: the frequent labels, then the team's and the workspace's, each with its groups first
  * @param {AnyLabel[]} all
  * @param {string[]} frequentIds
  */
 export function blocks(all, frequentIds) {
   const top = all.filter((label) => !label.parent);
   return [
-    { title: "Frequently used", labels: frequentIds.flatMap((id) => all.filter((label) => label.id === id)) },
+    { title: FREQUENT_TITLE, labels: frequentIds.flatMap((id) => all.filter((label) => label.id === id)) },
     { title: "Team labels", labels: ordered(top.filter((label) => label.team)) },
     { title: "Workspace labels", labels: ordered(top.filter((label) => !label.team)) },
   ].filter((block) => block.labels.length);
 }
 
-// What a page shows: the labels of a group, or those that are in none
 /**
+ * The labels of `group`, or those in no group when `group` is undefined
  * @param {AnyLabel[]} labels
  * @param {string | undefined} group
  */

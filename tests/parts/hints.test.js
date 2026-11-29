@@ -12,7 +12,9 @@ describe("Hints.press, which a control's own handler calls", () => {
   };
 
   it("keeps the tooltip of the control the pointer is on away, whichever handler of it runs first", () => {
-    const context = fakeContext(), hints = new Hints(), node = hints.on(element("div"), "Label", { key: "k" });
+    const context = fakeContext();
+    const hints = new Hints();
+    const node = hints.on(element("div"), "Label", { key: "k" });
     hints.begin();
     over(node, true, context);
     move(node, context);

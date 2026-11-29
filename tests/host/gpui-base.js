@@ -4,7 +4,7 @@ import { element } from "./elements.js";
 export const v_flex = () => element("v_flex");
 export const h_flex = () => element("h_flex");
 
-// The state of a text field. A test types with `type(text, context)` and presses Enter with `submit(context)`
+/** The state of a text field. A test types with `type(text, context)` and presses Enter with `submit(context)` */
 export const InputState = {
   new({ placeholder } = {}) {
     const listeners = {};
@@ -31,7 +31,7 @@ export const InputState = {
 
 export const Input = { new: (state) => element("Input", state) };
 
-// A scroll area's position, as a test sets it with `scrolled`. `revealed` is the child last asked to be shown
+/** A scroll area's position, as a test sets it with `scrolled`. `revealed` is the child last asked to be shown */
 export const ScrollHandle = {
   new() {
     const handle = { scrolled: 0, revealed: null, released: false, offset: () => ({ x: 0, y: handle.scrolled }),
@@ -40,7 +40,7 @@ export const ScrollHandle = {
   },
 };
 
-// The state of a multi-line field, as a test sees it: the same as a single line's, with the sizes it is told
+/** The state of a multi-line field, as a test sees it: the same as a single line's, with the sizes it is told */
 export const TextareaState = {
   new(options) {
     const state = InputState.new(options);

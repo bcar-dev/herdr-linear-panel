@@ -1,12 +1,16 @@
 // Where popups open (in window pixels) and where tooltips sit in the panel (in style pixels)
 import { Side } from "../enums.js";
 
-const FIT_CHARACTER_WIDTH_PX = 7, OVERFLOW_TOLERANCE_PX = 8;
-export const CONTROL_GAP_PX = 6, EDGE_MARGIN_PX = 4, SUBMENU_GAP_PX = 12, TEXT_CHARACTER_WIDTH_PX = 6;
+const FIT_CHARACTER_WIDTH_PX = 7;
+const OVERFLOW_TOLERANCE_PX = 8;
+export const CONTROL_GAP_PX = 6;
+export const EDGE_MARGIN_PX = 4;
+export const SUBMENU_GAP_PX = 12;
+export const TEXT_CHARACTER_WIDTH_PX = 6;
 
-// What the text takes, reckoned from its length: the font has no widths to ask. `characterPx` is the average width of
-// one character, that of the cards' text unless the caller gives its own
 /**
+ * Estimated from the length, since the runtime cannot measure text. `characterPx` is the average width of a character,
+ * by default that of the cards' text
  * @param {string} text
  * @param {number} [characterPx]
  */
@@ -18,11 +22,11 @@ export const textWidth = (text, characterPx = TEXT_CHARACTER_WIDTH_PX) => charac
  */
 const rightLimit = (frame, width) => (frame ? frame.x + frame.width - width - EDGE_MARGIN_PX : Infinity);
 
-// Herdr cuts a popup off at the window's edge, so `place` pulls a popup back inside the panel when it would pass the
-// panel's right or bottom edge. Beside a menu entry, the popup opens on its right when there is room, else on its left
-// when the window has room there, as a submenu does, its first row level with the entry. Without a point or a frame it
-// opens at the pointer
 /**
+ * Herdr cuts a popup off at the window's edge, so `place` pulls a popup back inside the panel when it would pass the
+ * panel's right or bottom edge. Beside a menu entry, the popup opens on its right when there is room, else on its left
+ * when the window has room there, as a submenu does, its first row level with the entry. Without a point or a frame it
+ * opens at the pointer
  * @param {Where} where
  * @param {number} width
  * @param {number} height
@@ -43,7 +47,9 @@ export function place({ point, frame, beside, below, above, narrow, gap, lead } 
       y: Math.max(frame?.y ?? 0, Math.min(beside.y - CONTROL_GAP_PX, bottom - height)) };
   }
   if (beside) {
-    const apart = gap ?? SUBMENU_GAP_PX, right = beside.x + beside.width + apart, left = beside.x - apart - width;
+    const apart = gap ?? SUBMENU_GAP_PX;
+    const right = beside.x + beside.width + apart;
+    const left = beside.x - apart - width;
     const fits = !frame || right + width <= frame.x + frame.width + OVERFLOW_TOLERANCE_PX;
     const bottom = frame ? frame.y + frame.height : Infinity;
     const top = lead === undefined ? beside.y - CONTROL_GAP_PX : beside.y + beside.height / 2 - lead;
@@ -56,14 +62,14 @@ export function place({ point, frame, beside, below, above, narrow, gap, lead } 
   };
 }
 
-// `room` is the space below and above the control
 /**
+ * `room` is the space below and above the control
  * @param {{ below: number, above: number }} room
  * @param {number} rows
  * @param {number} rowHeight
  * @param {number} chromeHeight what the popup takes besides its rows
  * @param {number} minRows
- * @returns {{ side: Exclude<Side, "right">, visible: number }}
+ * @return {{ side: Exclude<Side, "right">, visible: number }}
  */
 export function listFit({ below, above }, rows, rowHeight, chromeHeight, minRows) {
   const full = chromeHeight + rows * rowHeight;
@@ -74,13 +80,13 @@ export function listFit({ below, above }, rows, rowHeight, chromeHeight, minRows
   return { side, visible: Math.min(rows, Math.max(Math.min(minRows, rows), fits)) };
 }
 
-// `control` and `frame` are in window pixels, `height` in the pixels of a style
 /**
+ * `control` and `frame` are in window pixels, `height` in the pixels of a style
  * @param {Bounds} control
  * @param {Bounds} frame
  * @param {number} height
  * @param {number} zoom
- * @returns {Exclude<Side, "right">}
+ * @return {Exclude<Side, "right">}
  */
 export function sideOf(control, frame, height, zoom) {
   const below = (frame.y + frame.height - control.y - control.height) / zoom - CONTROL_GAP_PX;
@@ -101,28 +107,30 @@ export const fitWidth = (labels, besideLabelPx, minPx, maxPx) =>
 /**
  * @param {Bounds} bounds
  * @param {number} zoom
- * @returns {Bounds}
+ * @return {Bounds}
  */
 export const unzoomed = ({ x, y, width, height }, zoom) =>
   ({ x: x / zoom, y: y / zoom, width: width / zoom, height: height / zoom });
 
-// Down the panel: `top` is an offset from the panel's top, `bottom` from its bottom (when asked by `side`, or when the
-// panel has no room under the control). Across: `center` is from the panel's left edge, or the tooltip sits against
-// `left` or `right` when, centered, it would pass that edge
 /**
+ * Down the panel: `top` is an offset from the panel's top, `bottom` from its bottom (when asked by `side`, or when the
+ * panel has no room under the control). Across: `center` is from the panel's left edge, or the tooltip sits against
+ * `left` or `right` when, centered, it would pass that edge
  * @param {Bounds} bounds
  * @param {Bounds} frame
  * @param {Side} side
  * @param {{ width: number, height: number }} size
- * @returns {TooltipSpot}
+ * @return {TooltipSpot}
  */
 export function tooltipSpot(bounds, frame, side, { width, height }) {
   if (side === Side.RIGHT) {
-    const room = frame.width - width - EDGE_MARGIN_PX, middle = bounds.y - frame.y + bounds.height / 2;
+    const room = frame.width - width - EDGE_MARGIN_PX;
+    const middle = bounds.y - frame.y + bounds.height / 2;
     return { left: Math.max(EDGE_MARGIN_PX, Math.min(bounds.x + bounds.width + CONTROL_GAP_PX - frame.x, room)),
       top: Math.max(EDGE_MARGIN_PX, Math.min(middle - height / 2, frame.height - height - EDGE_MARGIN_PX)) };
   }
-  const middle = bounds.x + bounds.width / 2 - frame.x, bottom = frame.y + frame.height;
+  const middle = bounds.x + bounds.width / 2 - frame.x;
+  const bottom = frame.y + frame.height;
   const across = middle - width / 2 < EDGE_MARGIN_PX ? { left: EDGE_MARGIN_PX }
     : middle + width / 2 > frame.width - EDGE_MARGIN_PX ? { right: EDGE_MARGIN_PX }
     : { center: middle };

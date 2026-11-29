@@ -2,20 +2,20 @@ import { describe, it } from "node:test";
 import { click, find, icons, press, text, texts } from "../host/elements.js";
 import { host } from "../host/herdr.js";
 import { ask } from "../../mods/linear-panel/channel.js";
-import { KEPT_SHAPE } from "../../mods/linear-panel/api.js";
+import { CACHE_SHAPE } from "../../mods/linear-panel/api.js";
 import { clickRow, sampleIssues, settled, startPanel, tracker } from "../fixtures.js";
 import assert from "node:assert/strict";
-import { identifiers, clickOn, withoutKey } from "./panel-helpers.js";
+import { identifiers, clickOn, startWithoutKey } from "./panel-helpers.js";
 
 describe("loading", () => {
   it("asks the address the settings name instead of the tracker's API, for a demo or a test", async () => {
-    const stand = await startPanel({ settings: { api: "http://localhost:4747/graphql" } });
-    assert.deepEqual([...new Set(stand.server.asked.map((request) => request.url))], ["http://localhost:4747/graphql"]);
+    const local = await startPanel({ settings: { api: "http://localhost:4747/graphql" } });
+    assert.deepEqual([...new Set(local.server.asked.map((request) => request.url))], ["http://localhost:4747/graphql"]);
     const real = await startPanel();
     assert.deepEqual([...new Set(real.server.asked.map((request) => request.url))], ["https://api.linear.app/graphql"]);
   });
 
-  it("asks for my issues with the stored key, then for the teams of those issues", async () => {
+  it("asks for the signed-in user's issues with the stored key, then for the teams of those issues", async () => {
     const { server } = await startPanel();
     assert.deepEqual(server.kinds(), ["issues", "teams"]);
     assert.equal(server.asked[0].url, "https://api.linear.app/graphql");
@@ -92,7 +92,7 @@ describe("loading", () => {
     assert.doesNotMatch(text(panel.draw()), /No issues in the current cycle/);
   });
 
-  it("says so when a view holds more issues than it loaded", async () => {
+  it("shows when a view holds more issues than it loaded", async () => {
     const panel = await startPanel({ load: false, app: { stored: { totals: "count" } }, more: true });
     panel.draw();
     await panel.context.idle();
@@ -106,7 +106,7 @@ describe("loading", () => {
     assert.deepEqual(panel.server.kinds(), ["issues", "teams"]);
   });
 
-  it("gives up a load that does not answer, says so, and loads again on a reload", async () => {
+  it("gives up a load that does not answer, shows the failure, and loads again on a reload", async () => {
     const panel = await startPanel({ load: false, app: { fetch: () => new Promise(() => {}) } });
     await panel.context.idle();
     panel.context.elapse();
@@ -133,17 +133,17 @@ describe("loading", () => {
 
   it("asks for the teams again on a reload the person asks for, not on the timer's", async () => {
     const panel = await startPanel();
-    const teams = () => panel.server.kinds()
+    const teamRequestCount = () => panel.server.kinds()
       .filter((kind) => kind === "teams").length;
     panel.context.tick();
     await panel.context.idle();
-    assert.equal(teams(), 1);
+    assert.equal(teamRequestCount(), 1);
     press(panel.draw(), "r", panel.context);
     await panel.context.idle();
-    assert.equal(teams(), 2);
+    assert.equal(teamRequestCount(), 2);
     clickOn(panel, "reload");
     await panel.context.idle();
-    assert.equal(teams(), 3);
+    assert.equal(teamRequestCount(), 3);
   });
 
   it("reloads by itself on the timer while it is shown, without a spinner", async () => {
@@ -165,7 +165,7 @@ describe("loading", () => {
 });
 
 describe("on Linux and Windows", () => {
-  const openRow = async (panel, id) => {
+  const commandsToOpen = async (panel, id) => {
     await clickRow(panel, id, { held: { control: true }, wait: false });
     await settled();
     return host.ran.filter((ran) => !["sh", "cmd"].includes(ran.command)).map((ran) => [ran.command, ...ran.args]);
@@ -178,7 +178,7 @@ describe("on Linux and Windows", () => {
     assert.equal(server.asked[0].authorization, "test-key");
   });
 
-  it("reads the key from the variable on Windows, and takes an unset variable for no key", async () => {
+  it("reads the key from the variable on Windows, and treats an unset variable as no key", async () => {
     const { server } = await startPanel({ app: { platform: "windows" } });
     assert.deepEqual([host.ran[0].command, host.ran[0].args], ["cmd", ["/c", "echo", "%LINEAR_API_KEY%"]]);
     assert.equal(server.asked[0].authorization, "test-key");
@@ -207,13 +207,13 @@ describe("on Linux and Windows", () => {
   it("opens an issue with xdg-open on Linux, in the browser when nothing takes the app's address", async () => {
     const panel = await startPanel({ app: { platform: "linux" } });
     host.exec = (command, args) => (command === "xdg-open" && args[0].startsWith("linear://") ? { code: 3 } : {});
-    assert.deepEqual(await openRow(panel, "back-1"),
+    assert.deepEqual(await commandsToOpen(panel, "back-1"),
       [["xdg-open", "linear://tracker.test/issue/BACK-1"], ["xdg-open", "https://tracker.test/issue/BACK-1"]]);
   });
 
   it("opens an issue in the app on Windows when the registry knows the app", async () => {
     const panel = await startPanel({ app: { platform: "windows" } });
-    assert.deepEqual(await openRow(panel, "back-1"), [
+    assert.deepEqual(await commandsToOpen(panel, "back-1"), [
       ["reg", "query", "HKCR\\linear", "/ve"],
       ["rundll32", "url.dll,FileProtocolHandler", "linear://tracker.test/issue/BACK-1"],
     ]);
@@ -222,24 +222,26 @@ describe("on Linux and Windows", () => {
   it("opens an issue in the browser on Windows when the app is not installed", async () => {
     const panel = await startPanel({ app: { platform: "windows" } });
     host.exec = (command) => (command === "reg" ? { code: 1 } : {});
-    assert.deepEqual((await openRow(panel, "back-1")).at(-1),
+    assert.deepEqual((await commandsToOpen(panel, "back-1")).at(-1),
       ["rundll32", "url.dll,FileProtocolHandler", "https://tracker.test/issue/BACK-1"]);
   });
 
   it("opens the tracker itself the same way off macOS, and treats a missing program as a failure", async () => {
-    const panel = await withoutKey({ app: { platform: "linux" } });
-    host.exec = (command,
-      args) => { if (args[0].startsWith("linear://")) throw new Error("spawn xdg-open ENOENT"); return {}; };
+    const panel = await startWithoutKey({ app: { platform: "linux" } });
+    host.exec = (command, args) => {
+      if (args[0].startsWith("linear://")) throw new Error("spawn xdg-open ENOENT");
+      return {};
+    };
     clickOn(panel, "home");
     await settled();
     assert.deepEqual(host.ran.slice(-2).map((ran) => ran.args), [["linear://linear.app/"], ["https://linear.app/"]]);
   });
 });
 
-const TEAMS_KEPT = `cache.v1.teams.${KEPT_SHAPE}`;
+const TEAMS_CACHE_KEY = `cache.v1.teams.${CACHE_SHAPE}`;
 
 describe("lookups that fail", () => {
-  it("says so when Herdr cannot list the agents, instead of offering none", async () => {
+  it("shows the failure when Herdr cannot list the agents, instead of offering none", async () => {
     const panel = await startPanel({ load: false, app: { agentsError: "No shell" } });
     await panel.context.idle();
     assert.match(text(panel.draw()), /Could not list the agents: No shell/);
@@ -255,15 +257,15 @@ describe("lookups that fail", () => {
     assert.deepEqual(panel.context.timers.filter((timer) => timer.repeats), []);
   });
 
-  it("says so when the teams kept from the last run cannot be refreshed", async () => {
+  it("shows the failure when the teams kept from the last run cannot be refreshed", async () => {
     await startPanel();
-    const kept = host.stored[TEAMS_KEPT];
-    const answer = tracker();
-    const refused = async (url, options) => {
+    const kept = host.stored[TEAMS_CACHE_KEY];
+    const server = tracker();
+    const refusingFetch = async (url, options) => {
       if (JSON.parse(options.body).query.includes("issueEstimationType")) throw new Error("Offline");
-      return answer.fetch(url, options);
+      return server.fetch(url, options);
     };
-    const second = await startPanel({ stored: { [TEAMS_KEPT]: kept }, app: { fetch: refused } });
+    const second = await startPanel({ stored: { [TEAMS_CACHE_KEY]: kept }, app: { fetch: refusingFetch } });
     assert.match(text(second.draw()), /Could not load the teams: Offline/);
   });
 });
@@ -271,9 +273,9 @@ describe("lookups that fail", () => {
 describe("what is kept between runs", () => {
   it("starts with the teams of the last run, and asks for them again in the background", async () => {
     await startPanel();
-    const kept = host.stored[TEAMS_KEPT];
+    const kept = host.stored[TEAMS_CACHE_KEY];
     assert.ok(kept);
-    const second = await startPanel({ load: false, stored: { [TEAMS_KEPT]: kept } });
+    const second = await startPanel({ load: false, stored: { [TEAMS_CACHE_KEY]: kept } });
     assert.equal(second.view.part.store.teams.size, 2);
     second.draw();
     await second.context.idle();

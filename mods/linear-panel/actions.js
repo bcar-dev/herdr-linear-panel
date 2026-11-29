@@ -19,23 +19,23 @@ const WORKTREE_ADD_TIMEOUT_MS = 600_000;
  */
 export async function copy(issues, what, context) {
   /** @type {(id: string) => Promise<IssueDetails>} */
-  const read = what === CopyWhat.EVERYTHING ? api.page
+  const readDetails = what === CopyWhat.EVERYTHING ? api.page
     : what === CopyWhat.MARKDOWN || what === CopyWhat.PROMPT
       ? async (id) => ({ description: await api.description(id) })
       : async () => ({});
-  const details = await Promise.all(issues.map((issue) => read(issue.id)));
+  const details = await Promise.all(issues.map((issue) => readDetails(issue.id)));
   const text = copyText(what, issues, details, NAME);
-  const copied = issuesName(issues);
+  const issuesLabel = issuesName(issues);
   if (what === CopyWhat.DIFFS && !text) {
-    notify({ title: `No diffs to copy · ${copied}`, timeout: TOAST_MS });
+    notify({ title: `No diffs to copy · ${issuesLabel}`, timeout: TOAST_MS });
     return;
   }
   context.write_to_clipboard(text);
   const { done } = /** @type {{ done: string }} */ (copiesFor(issues.length).find((entry) => entry.what === what));
-  notify({ title: `${done} · ${copied}`, timeout: TOAST_MS });
+  notify({ title: `${done} · ${issuesLabel}`, timeout: TOAST_MS });
 }
 
-// Windows drives and UNC paths count as absolute too
+/** Windows drives and UNC paths count as absolute too */
 const ABSOLUTE_PATH = /^([a-z]:)?[\\/]/i;
 
 async function worktreesFolder() {
@@ -63,7 +63,8 @@ async function worktreesFolder() {
  */
 export async function start(issue, states, agent, parts) {
   if (!agent) throw new Error("No agent to start: install one, or name one in the panel's settings");
-  const space = spaces().find((candidate) => candidate.active), pane = focused();
+  const space = spaces().find((candidate) => candidate.active);
+  const pane = focused();
   if (space?.machine) throw new Error("Start only works in a space on this computer");
   const cwd = panes()
     .find((listed) => listed.pane === pane?.pane)?.cwd || pane?.cwd || space?.folder;
@@ -71,18 +72,22 @@ export async function start(issue, states, agent, parts) {
   const git = (args, timeout = GIT_TIMEOUT_MS) => exec("git", args, { cwd, timeout });
   // Checkouts deleted by hand stay registered and would be reused as if they were there: forget them first
   if (cwd) await git(["worktree", "prune"]);
-  const list = cwd ? await git(["worktree", "list", "--porcelain"]) : null;
-  if (!list || list.code !== 0) throw new Error("Start needs the focused pane to be in a git repository");
+  const worktreeList = cwd ? await git(["worktree", "list", "--porcelain"]) : null;
+  if (!worktreeList || worktreeList.code !== 0) {
+    throw new Error("Start needs the focused pane to be in a git repository");
+  }
   const description = await api.description(issue.id);
-  const checkouts = worktrees(list.stdout), branch = issue.branchName, [main] = checkouts;
-  if (!main) throw new Error("Start needs the focused pane to be in a git repository");
+  const checkouts = worktrees(worktreeList.stdout);
+  const branch = issue.branchName;
+  const [mainCheckout] = checkouts;
+  if (!mainCheckout) throw new Error("Start needs the focused pane to be in a git repository");
   let path = checkouts.find((checkout) => checkout.branch === branch)?.path;
   if (!path) {
     // The branch name comes from the tracker, and git reads a leading dash as an option
     if (branch.startsWith("-") || (await git(["check-ref-format", "--branch", branch])).code !== 0) {
       throw new Error(`Start cannot use "${branch}" as a git branch name`);
     }
-    const repository = main.path.split("/")
+    const repository = mainCheckout.path.split("/")
       .pop();
     path = `${await worktreesFolder()}/${repository}/${slug(branch)}`;
     const exists = (await git(["show-ref", "--verify", "--quiet", `refs/heads/${branch}`])).code === 0;
@@ -93,7 +98,7 @@ export async function start(issue, states, agent, parts) {
   const state = startState(issue, states);
   if (state) await api.update([issue.id], { stateId: state.id });
   const task = firstMessage({ ...issue, description }, NAME, parts);
-  // Named after the issue, else it takes its checkout's folder, the whole branch. It still nests under its repo, which
-  // the folder's git tells, not the name
+  // Without a name, the space takes its folder's name, the whole branch. Herdr still nests it under its repository,
+  // which it finds from the folder's git
   run("space.new", { name: issue.identifier, folder: path, tab: issue.identifier, argv: agent.run, task });
 }

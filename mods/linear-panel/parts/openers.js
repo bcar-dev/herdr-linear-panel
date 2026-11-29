@@ -11,42 +11,52 @@ import { CONTROL_GAP_PX } from "../lib/placement.js";
 import { changeable } from "../lib/teams.js";
 import { compareText } from "../lib/text.js";
 import { addLabelsId } from "./issue-page.js";
+import { Space } from "../style.js";
 
 const CORNER_OFFSET_X_PX = 8;
 const CORNER_OFFSET_Y_PX = 4;
-const PROPERTY_GAP_PX = 2;
+const PROPERTY_GAP_PX = Space.XXS;
+
+/** Where a popup opens against the control pressed */
+const Placement = Object.freeze({ BELOW: "below", RIGHT: "right", EITHER_SIDE: "either side" });
+/** @typedef {typeof Placement[keyof typeof Placement]} Placement */
 
 export class Openers {
   /**
    * @param {Pick<Panel, "agent" | "detail" | "display" | "frame" | "handle" | "inListOrder" | "loadLabels" | "pointer"
-   *   | "pressedAt" | "pressedBounds" | "selection" | "store" | "ticked">} panel the only parts of the panel the popups
-   *   use
+   *   | "pressedAt" | "pressedBounds" | "selection" | "store" | "ticked">} panel
    */
   constructor(panel) {
     this.panel = panel;
   }
 
-  // My teams by key
-  myTeamsByKey() {
+  /** The signed-in user's teams, sorted by key */
+  myTeamsSortedByKey() {
     return [...this.panel.store.myTeams].sort((first, second) => compareText(first.key, second.key));
   }
 
   compose() {
-    const teams = this.myTeamsByKey(), [only] = teams;
+    const teams = this.myTeamsSortedByKey();
+    const [only] = teams;
     if (only && teams.length === 1) composeIssue(only);
     else if (teams.length) openTeamPicker(teams);
   }
 
   displayOptions() {
-    const { frame } = this.panel, scale = zoom();
-    const corner = frame && { x: frame.x + frame.width - CORNER_OFFSET_X_PX * scale,
-      y: frame.y + (HEADER_HEIGHT_PX + CORNER_OFFSET_Y_PX) * scale };
+    const { frame } = this.panel;
+    const scale = zoom();
+    const corner = frame && {
+      x: frame.x + frame.width - CORNER_OFFSET_X_PX * scale,
+      y: frame.y + (HEADER_HEIGHT_PX + CORNER_OFFSET_Y_PX) * scale,
+    };
     openDisplayOptions(this.panel.display, corner && { point: corner, frame });
   }
 
   /** @param {Page} page */
   commands(page = Page.ACTIONS) {
-    const { panel } = this, targets = panel.ticked(), teams = panel.store.teamsOf(targets);
+    const { panel } = this;
+    const targets = panel.ticked();
+    const teams = panel.store.teamsOf(targets);
     if (!targets.length || !teams.length) return;
     if (page !== Page.ACTIONS && !changeable(teams).includes(page)) return;
     openCommands(targets, teams, page, panel.store.myId);
@@ -57,15 +67,18 @@ export class Openers {
   }
 
   /**
-   * @param {"below" | "right" | "either side"} how
+   * @param {Placement} placement
    * @param {Bounds} [bounds]
-   * @returns {Where}
+   * @return {Where}
    */
-  placed(how, bounds = this.panel.pressedBounds) {
+  placed(placement, bounds = this.panel.pressedBounds) {
     const { frame, pressedAt, pointer } = this.panel;
     if (!bounds) return { point: pressedAt ?? pointer, frame };
-    if (how === "below") return { below: bounds, frame };
-    return how === "right" ? { beside: bounds, frame, narrow: true } : { beside: bounds, frame, gap: CONTROL_GAP_PX };
+    switch (placement) {
+      case Placement.BELOW: return { below: bounds, frame };
+      case Placement.RIGHT: return { beside: bounds, frame, narrow: true };
+      default: return { beside: bounds, frame, gap: CONTROL_GAP_PX };
+    }
   }
 
   /**
@@ -73,7 +86,7 @@ export class Openers {
    * @param {Property} page
    */
   chooseByKey(issue, page) {
-    this.offer(issue, page, this.atPointer(), { hideIssueChip: false });
+    this.openChoicesFor(issue, page, this.atPointer(), { hideIssueChip: false });
   }
 
   /**
@@ -82,7 +95,7 @@ export class Openers {
    * @param {Bounds} [bounds]
    */
   pick(issue, page, bounds = this.panel.pressedBounds) {
-    this.offer(issue, page, this.placed("below", bounds), { hideIssueChip: true });
+    this.openChoicesFor(issue, page, this.placed(Placement.BELOW, bounds), { hideIssueChip: true });
   }
 
   /**
@@ -90,7 +103,7 @@ export class Openers {
    * @param {Property} page
    */
   pickBeside(issue, page) {
-    this.offer(issue, page, this.propertyWhere(), { hideIssueChip: true, anchor: `page-${page}` });
+    this.openChoicesFor(issue, page, this.propertyWhere(), { hideIssueChip: true, anchor: `page-${page}` });
   }
 
   /**
@@ -98,9 +111,10 @@ export class Openers {
    * @param {Property} page
    */
   pickByKey(issue, page) {
-    const anchor = `page-${page}`, bounds = this.panel.detail?.spot(anchor);
-    if (!bounds) return this.offer(issue, page, this.atPointer(), { hideIssueChip: false, anchor });
-    this.offer(issue, page, this.propertyWhere(bounds), { hideIssueChip: true, anchor });
+    const anchor = `page-${page}`;
+    const bounds = this.panel.detail?.visibleBounds(anchor);
+    if (!bounds) return this.openChoicesFor(issue, page, this.atPointer(), { hideIssueChip: false, anchor });
+    this.openChoicesFor(issue, page, this.propertyWhere(bounds), { hideIssueChip: true, anchor });
   }
 
   /**
@@ -109,66 +123,73 @@ export class Openers {
    * @param {Where} where
    * @param {{ hideIssueChip: boolean, anchor?: string }} options
    */
-  offer(issue, page, where, { hideIssueChip, anchor }) {
-    const { panel } = this, teams = panel.store.teamsOf([issue]);
+  openChoicesFor(issue, page, where, { hideIssueChip, anchor }) {
+    const { panel } = this;
+    const teams = panel.store.teamsOf([issue]);
     if (!changeable(teams).includes(page)) return;
     openChoices([issue], teams, page, panel.store.myId, where, { hideIssueChip, anchor });
   }
 
   /** @param {Issue} issue */
   pickTeam(issue) {
-    this.#teamPicker(issue, this.propertyWhere());
+    this.#pickTeamAt(issue, this.propertyWhere());
   }
 
   /** @param {Issue} issue */
   pickTeamByKey(issue) {
-    const bounds = this.panel.detail?.spot("page-team");
-    this.#teamPicker(issue, bounds ? this.propertyWhere(bounds) : this.atPointer());
+    const bounds = this.panel.detail?.visibleBounds("page-team");
+    this.#pickTeamAt(issue, bounds ? this.propertyWhere(bounds) : this.atPointer());
   }
 
   /**
    * @param {Issue} issue
    * @param {Where} where
    */
-  #teamPicker(issue, where) {
-    const teams = this.myTeamsByKey();
+  #pickTeamAt(issue, where) {
+    const teams = this.myTeamsSortedByKey();
     if (teams.length) openTeamPicker(teams, issue, where, "page-team");
   }
 
-  // Where a picker of a property opens, from the page: with one column of properties, on the right of the longest line;
-  // with several, under the line pressed, since the next column is on its right
-  /** @param {Bounds} [bounds] */
+  /**
+   * Where a picker of a property opens, from the page: with one column of properties, on the right of the longest line;
+   * with several, under the line pressed, since the next column is on its right
+   * @param {Bounds} [bounds]
+   */
   propertyWhere(bounds = this.panel.pressedBounds) {
     const columns = this.panel.detail?.columns ?? 1;
-    if (bounds && columns === 1) return this.placed("right", this.widenedToLongestLine(bounds));
-    return { ...this.placed("below", bounds), gap: PROPERTY_GAP_PX };
+    if (bounds && columns === 1) return this.placed(Placement.RIGHT, this.widenedToLongestLine(bounds));
+    return { ...this.placed(Placement.BELOW, bounds), gap: PROPERTY_GAP_PX };
   }
 
-  // A property line's bounds as wide as the longest line of the page's properties: a picker opened beside it then
-  // starts past all of them, at one place whichever line was pressed
-  /** @param {Bounds} bounds */
+  /**
+   * A property line's bounds as wide as the longest line of the page's properties: a picker opened beside it then
+   * starts past all of them, at one place whichever line was pressed
+   * @param {Bounds} bounds
+   */
   widenedToLongestLine(bounds) {
     return { ...bounds, width: Math.max(bounds.width, (this.panel.detail?.widestLinePx ?? 0) * zoom()) };
   }
 
   /**
    * @param {Issue} issue
-   * @param {Point} at
+   * @param {Point} point
    * @param {Bounds} [rowBounds]
    */
-  openMenu(issue, at, rowBounds) {
-    const { panel } = this, { selection } = panel;
+  openMenu(issue, point, rowBounds) {
+    const { panel } = this;
+    const { selection } = panel;
     panel.handle.focus();
-    const together = selection.size > 1 && selection.has(issue.id);
-    const issues = together ? panel.inListOrder(panel.ticked()) : [issue];
-    openIssueMenu(issues, panel.store.teamsOf(issues), panel.store.myId, { point: at, frame: panel.frame },
+    const isAmongTicked = selection.count() > 1 && selection.has(issue.id);
+    const issues = isAmongTicked ? panel.inListOrder(panel.ticked()) : [issue];
+    openIssueMenu(issues, panel.store.teamsOf(issues), panel.store.myId, { point, frame: panel.frame },
       panel.agent()?.name ?? null, rowBounds);
   }
 
   /** @param {PageComment} comment */
   commentMenu(comment) {
-    const { panel } = this, page = panel.detail;
-    if (page) openCommentMenu(page.issue, comment, comment.user?.id === panel.store.myId, this.placed("below"));
+    const { panel } = this;
+    const page = panel.detail;
+    if (page) openCommentMenu(page.issue, comment, comment.user?.id === panel.store.myId, this.placed(Placement.BELOW));
   }
 
   /**
@@ -180,19 +201,20 @@ export class Openers {
     if (comment) openConfirmDelete(page.issue, comment, this.panel.frame);
   }
 
-  // The page of a label of the issue: for a label of a group, the group's labels, to change it or take it off; for any
-  // other, the picker
   /**
+   * Opens the popup of one of the issue's labels: for a label in a group, the group's labels, to change or remove it;
+   * for any other, the label picker
    * @param {Issue} issue
    * @param {IssueLabel} label
    * @param {Context} context
    * @param {string} [anchor] the label's control, kept lit while its popup is open
    */
   chooseLabel(issue, label, context, anchor) {
-    const { panel } = this, offered = panel.store.labels.get(issue.team.id);
+    const { panel } = this;
+    const offered = panel.store.labels.get(issue.team.id);
     if (!label.parent || !offered || !panel.pressedBounds) return this.chooseLabels(issue, context, anchor);
-    openLabels(issue, offered, frequent([...panel.store.index()
-      .values()], offered), this.placed("either side"),
+    openLabels(issue, offered, frequent([...panel.store.issuesById()
+      .values()], offered), this.placed(Placement.EITHER_SIDE),
     { group: label.parent.id, anchor });
   }
 
@@ -202,7 +224,7 @@ export class Openers {
    * @param {string} [anchor] the page's control pressed, kept lit while the picker is open
    */
   chooseLabels(issue, context, anchor) {
-    this.#labels(issue, this.placed("either side"), context, anchor);
+    this.#chooseLabelsAt(issue, this.placed(Placement.EITHER_SIDE), context, anchor);
   }
 
   /**
@@ -210,8 +232,10 @@ export class Openers {
    * @param {Context} context
    */
   chooseLabelsByKey(issue, context) {
-    const anchor = addLabelsId(issue), bounds = this.panel.detail?.spot(anchor);
-    this.#labels(issue, bounds ? this.placed("either side", bounds) : this.atPointer(), context, anchor);
+    const anchor = addLabelsId(issue);
+    const bounds = this.panel.detail?.visibleBounds(anchor);
+    const where = bounds ? this.placed(Placement.EITHER_SIDE, bounds) : this.atPointer();
+    this.#chooseLabelsAt(issue, where, context, anchor);
   }
 
   /**
@@ -220,13 +244,14 @@ export class Openers {
    * @param {Context} context
    * @param {string} [anchor]
    */
-  #labels(issue, where, context, anchor) {
-    const { panel } = this, offered = panel.store.labels.get(issue.team.id);
+  #chooseLabelsAt(issue, where, context, anchor) {
+    const { panel } = this;
+    const offered = panel.store.labels.get(issue.team.id);
     if (!offered) {
       panel.loadLabels(issue.team.id, context);
       return;
     }
-    openLabels(issue, offered, frequent([...panel.store.index()
+    openLabels(issue, offered, frequent([...panel.store.issuesById()
       .values()], offered), where, { anchor });
   }
 }
