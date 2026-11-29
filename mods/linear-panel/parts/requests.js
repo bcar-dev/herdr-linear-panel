@@ -8,7 +8,7 @@ import { RequestKind } from "../enums.js";
 import { notify } from "herdr";
 import { promptText } from "../lib/start.js";
 import { moves } from "../lib/teams.js";
-import { issuesName, message } from "../lib/text.js";
+import { errorMessage, issuesName } from "../lib/text.js";
 import { composeIssue, openPage } from "../tracker.js";
 
 /** @typedef {Exclude<Work, { kind: "clipboard" | "comment" }> & { ids: string[] }} Performed */
@@ -45,7 +45,7 @@ export class Requests {
    * @param {unknown} error
    */
   fail(what, error) {
-    this.failed = `${what}: ${message(error)}`;
+    this.failed = `${what}: ${errorMessage(error)}`;
     console.error(what, error);
   }
 

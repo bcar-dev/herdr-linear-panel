@@ -3,7 +3,7 @@
 // panel says what a load does; this file draws nothing
 import { NoKey, RateLimited } from "../api.js";
 import { MIN_SPIN_MS } from "../config.js";
-import { message } from "../lib/text.js";
+import { errorMessage } from "../lib/text.js";
 
 const MINUTE_MS = 60_000;
 const RATE_LIMIT_PAUSE_MS = 10 * MINUTE_MS;
@@ -88,7 +88,7 @@ export class Loader {
    */
   #end(failure, context) {
     this.needsKey = failure instanceof NoKey;
-    this.loadError = failure === undefined || this.needsKey ? null : message(failure);
+    this.loadError = failure === undefined || this.needsKey ? null : errorMessage(failure);
     if (this.loadError) console.error("Could not load the issues", failure);
     if (failure instanceof RateLimited) {
       this.pausedUntil = Date.now() + RATE_LIMIT_PAUSE_MS;

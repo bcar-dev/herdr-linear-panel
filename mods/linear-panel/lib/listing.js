@@ -5,6 +5,14 @@ import { compareText } from "./text.js";
 
 const DAYS_IN_MONTH = 30, DAYS_IN_WEEK = 7, NO_PRIORITY_URGENCY = 5;
 
+const COMPLETED_PERIOD_MS = {
+  [Completed.DAY]: DAY_MS, [Completed.WEEK]: DAYS_IN_WEEK * DAY_MS, [Completed.MONTH]: DAYS_IN_MONTH * DAY_MS,
+};
+/** @type {Record<string, string>} */
+const COMPLETED_PERIODS = {
+  [Completed.WEEK]: "in the past week", [Completed.MONTH]: "in the past month",
+  [Completed.CYCLE]: "during the current cycle",
+};
 /** @type {string[]} */
 const FINISHED = [StateType.COMPLETED, StateType.CANCELED, StateType.DUPLICATE];
 /** @type {string[]} */
@@ -13,14 +21,6 @@ const GROUP_ORDER = [
   StateType.CANCELED, StateType.DUPLICATE,
 ];
 const IN_ACTIVE_CYCLE = { cycle: { isActive: { eq: true } } };
-const PAST = {
-  [Completed.DAY]: DAY_MS, [Completed.WEEK]: DAYS_IN_WEEK * DAY_MS, [Completed.MONTH]: DAYS_IN_MONTH * DAY_MS,
-};
-/** @type {Record<string, string>} */
-const SHOWING = {
-  [Completed.WEEK]: "in the past week", [Completed.MONTH]: "in the past month",
-  [Completed.CYCLE]: "during the current cycle",
-};
 const UNFINISHED = { state: { type: { nin: FINISHED } } };
 
 /** @param {Issue} issue */
@@ -51,8 +51,9 @@ export function byTitle(first, second) {
  * @param {Issue} second
  */
 function byIdentifier(first, second) {
-  const [keyA = "", numberA] = first.identifier.split("-"), [keyB = "", numberB] = second.identifier.split("-");
-  return compareText(keyA, keyB) || Number(numberA) - Number(numberB);
+  const [firstKey = "", firstNumber] = first.identifier.split("-");
+  const [secondKey = "", secondNumber] = second.identifier.split("-");
+  return compareText(firstKey, secondKey) || Number(firstNumber) - Number(secondNumber);
 }
 
 /** @param {Issue} issue */
@@ -88,7 +89,7 @@ function completedFilter(completed, now) {
   if (completed === Completed.ALL) return null;
   if (completed === Completed.NONE) return UNFINISHED;
   if (completed === Completed.CYCLE) return { or: [UNFINISHED, IN_ACTIVE_CYCLE] };
-  const since = new Date(now - PAST[completed]).toISOString();
+  const since = new Date(now - COMPLETED_PERIOD_MS[completed]).toISOString();
   return { or: [UNFINISHED, { completedAt: { gte: since } }, { canceledAt: { gte: since } }] };
 }
 
@@ -105,9 +106,11 @@ export function filters(completed, now) {
  * @param {Completed} completed
  * @param {boolean} recency
  */
-export const completedNote = (completed, recency) =>
-  [SHOWING[completed] && `Showing issues completed ${SHOWING[completed]}`, recency && "Recent first"].filter(Boolean)
+export function completedNote(completed, recency) {
+  const period = COMPLETED_PERIODS[completed];
+  return [period && `Showing issues completed ${period}`, recency && "Recent first"].filter(Boolean)
     .join(" · ");
+}
 
 // An issue without an estimate counts for its team's default
 /**

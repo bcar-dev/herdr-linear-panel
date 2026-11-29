@@ -61,20 +61,20 @@ export const leadFor = ({ hideIssueChip }) => BORDER_PX + INSET_PX + (hideIssueC
 
 /**
  * @param {Theme} theme
- * @param {import("../lib/choices.js").ChoiceSource} source
+ * @param {import("../lib/choices.js").ChoiceValue} value
  * @param {WorkflowState[]} [states]
  */
-function rowIcon(theme, source, states) {
-  switch (source.property) {
-    case Property.STATUS: return statusMark(source.state, states);
-    case Property.PRIORITY: return priorityMark(theme, source.value, true);
-    case Property.ESTIMATE: return glyph(theme, source.value === null ? "estimate-none" : "estimate");
-    case Property.ASSIGN: return source.member
-      ? face(source.member.initials ?? "", source.member.avatarBackgroundColor ?? theme.raised)
+function rowIcon(theme, value, states) {
+  switch (value.property) {
+    case Property.STATUS: return statusMark(value.state, states);
+    case Property.PRIORITY: return priorityMark(theme, value.priority, true);
+    case Property.ESTIMATE: return glyph(theme, value.estimate === null ? "estimate-none" : "estimate");
+    case Property.ASSIGN: return value.member
+      ? face(value.member.initials ?? "", value.member.avatarBackgroundColor ?? theme.raised)
       : svg(icon("no-assignee"))
         .size(FACE_SIZE_PX)
         .text_color(theme.muted);
-    default: return source.cycle ? cycleMark(source.tense, CYCLE_MARK_SIZE_PX, theme.muted)
+    default: return value.cycle ? cycleMark(value.tense, CYCLE_MARK_SIZE_PX, theme.muted)
       : svg(icon("cycle-none"))
         .size(CYCLE_MARK_SIZE_PX)
         .text_color(theme.muted);
@@ -198,11 +198,11 @@ export class Commands {
     if (this.page !== Page.ACTIONS) {
       const query = this.typed() ?? "";
       return this.rowsOf(this.page)
-        .filter((row) => row.words.toLowerCase()
+        .filter((row) => row.searchText.toLowerCase()
           .includes(query))
         .map((row) => ({ label: row.label, note: row.note, key: row.key, mark: row.mark, group: row.group,
-          title: row.title, icon: rowIcon(theme, row.source, this.teams[0]?.states),
-          run: () => (row.mark === Mark.ALL ? closeWithParent(this.props) : this.send(row.ask)) }));
+          title: row.title, icon: rowIcon(theme, row.value, this.teams[0]?.states),
+          run: () => (row.mark === Mark.ALL ? closeWithParent(this.props) : this.send(row.request)) }));
     }
     return [
       { label: "Assign to…", icon: glyph(theme, "assign"), ...propertyKey(Property.ASSIGN),

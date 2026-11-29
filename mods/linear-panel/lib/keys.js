@@ -1,6 +1,10 @@
 // What a key press means
 import { CopyWhat, KeyAction, Property } from "../enums.js";
 
+/** What a keycap shows for a modifier: a Mac's sign, or the name other systems print for Command and Option */
+export const Keycap = Object.freeze({ ALT: "Alt", COMMAND: "⌘", CTRL: "Ctrl", OPTION: "⌥", SHIFT: "⇧" });
+/** @typedef {typeof Keycap[keyof typeof Keycap]} Keycap */
+
 /** @param {KeyEvent} event */
 export const spelled = (event) => (event.modifiers.shift ? event.key.toUpperCase() : event.key);
 
@@ -29,14 +33,14 @@ export const PROPERTIES = [
   { page: Property.STATUS, label: "Status", tooltip: "Change status", key: "s", caps: ["S"], icon: "status" },
   { page: Property.PRIORITY, label: "Priority", tooltip: "Change priority", key: "p", caps: ["P"], icon: "priority-2" },
   { page: Property.ASSIGN, label: "Assignee", tooltip: "Change assignee", key: "a", caps: ["A"], icon: "assign" },
-  { page: Property.ESTIMATE, label: "Estimate", tooltip: "Change estimate", key: "E", caps: ["⇧", "E"],
+  { page: Property.ESTIMATE, label: "Estimate", tooltip: "Change estimate", key: "E", caps: [Keycap.SHIFT, "E"],
     icon: "estimate" },
-  { page: Property.CYCLE, label: "Cycle", tooltip: "Change cycle", key: "C", caps: ["⇧", "C"], icon: "cycle" },
+  { page: Property.CYCLE, label: "Cycle", tooltip: "Change cycle", key: "C", caps: [Keycap.SHIFT, "C"], icon: "cycle" },
 ];
 
 // The issue page's shortcuts outside PROPERTIES. With `command`, the command key comes before `caps`
 export const PAGE_KEYS = Object.freeze({
-  TEAM: { key: "m", shift: true, command: true, caps: ["⇧", "M"], tooltip: "Move to a different team" },
+  TEAM: { key: "m", shift: true, command: true, caps: [Keycap.SHIFT, "M"], tooltip: "Move to a different team" },
   LABELS: { key: "l", shift: false, command: false, caps: ["L"], tooltip: "Add labels" },
 });
 /** @typedef {typeof PAGE_KEYS[keyof typeof PAGE_KEYS]} PageShortcut */
@@ -74,19 +78,19 @@ export function propertyTooltip(page) {
 const propertyEntry = (page) =>
   /** @type {typeof PROPERTIES[number]} */ (PROPERTIES.find((entry) => entry.page === page));
 
-// { what, keys, held, caps }: always under the command key; caps are shown after Cmd or Ctrl. A shifted or Alt-ed
-// key is listed under every spelling a keyboard may report
+// Every copy shortcut needs the command key, which `caps` leave out: `chordCaps` adds it. `keys` lists each character
+// a keyboard may report for the key, as Shift or Option changes it
 /** @type {CopyKey[]} */
 const COPY_KEYS = [
   { what: CopyWhat.ID, keys: ["."], held: {}, caps: ["."] },
-  { what: CopyWhat.URL, keys: [",", "<"], held: { shift: true }, caps: ["⇧", ","] },
-  { what: CopyWhat.TITLE, keys: ["'", '"'], held: { shift: true }, caps: ["⇧", "'"] },
+  { what: CopyWhat.URL, keys: [",", "<"], held: { shift: true }, caps: [Keycap.SHIFT, ","] },
+  { what: CopyWhat.TITLE, keys: ["'", '"'], held: { shift: true }, caps: [Keycap.SHIFT, "'"] },
   { what: CopyWhat.LINK, keys: ["c"], held: {}, caps: ["C"] },
-  { what: CopyWhat.MARKDOWN, keys: ["m", "µ"], held: { alt: true }, caps: ["⌥", "M"] },
-  { what: CopyWhat.EVERYTHING, keys: ["c", "ç"], held: { alt: true }, caps: ["⌥", "C"] },
-  { what: CopyWhat.BRANCH, keys: [".", ">"], held: { shift: true }, caps: ["⇧", "."] },
-  { what: CopyWhat.DIFFS, keys: ["x", "≈"], held: { alt: true }, caps: ["⌥", "X"] },
-  { what: CopyWhat.PROMPT, keys: ["p", "π"], held: { alt: true }, caps: ["⌥", "P"] },
+  { what: CopyWhat.MARKDOWN, keys: ["m", "µ"], held: { alt: true }, caps: [Keycap.OPTION, "M"] },
+  { what: CopyWhat.EVERYTHING, keys: ["c", "ç"], held: { alt: true }, caps: [Keycap.OPTION, "C"] },
+  { what: CopyWhat.BRANCH, keys: [".", ">"], held: { shift: true }, caps: [Keycap.SHIFT, "."] },
+  { what: CopyWhat.DIFFS, keys: ["x", "≈"], held: { alt: true }, caps: [Keycap.OPTION, "X"] },
+  { what: CopyWhat.PROMPT, keys: ["p", "π"], held: { alt: true }, caps: [Keycap.OPTION, "P"] },
 ];
 
 // Null when the entry has no shortcut
@@ -119,7 +123,7 @@ export function panelKey(event, { mac, viewCount, hasTicked, hasLit, canCopy }) 
   }
   if (what && canCopy) return { do: KeyAction.COPY, what };
   if (!noChordModifier(modifiers)) return null;
-  // Shift+c is the cycle's key, not this one
+  // Lowercase only: Shift+C changes the cycle
   if (spelled(event) === "c") return { do: KeyAction.COMPOSE };
   if (event.key === "r") return { do: KeyAction.RELOAD };
   if (spelled(event) === "V") return { do: KeyAction.DISPLAY };
@@ -134,8 +138,8 @@ export function panelKey(event, { mac, viewCount, hasTicked, hasLit, canCopy }) 
   return null;
 }
 
-// Every character a key can arrive as, by the key its shortcut shows: Shift turns "," into "<", and Option turns "P"
-// into "π". Built from the copy shortcuts, the only ones that use Option, or Shift on a punctuation key
+// The characters each shortcut key can arrive as, by the key its keycap shows: Shift turns "," into "<", Option turns
+// "p" into "π". Only the copy shortcuts use Option, or Shift on punctuation, so they are the only source
 /** @type {Record<string, string[]>} */
 const SPELLINGS = {};
 for (const { keys, caps } of COPY_KEYS) {
@@ -143,16 +147,17 @@ for (const { keys, caps } of COPY_KEYS) {
   SPELLINGS[cap] = [...new Set([...SPELLINGS[cap] ?? [], ...keys])];
 }
 
-// A cap is a modifier's sign or name, or the key itself. `held` is the modifiers held and the last key pressed
+// Whether the key a keycap shows is down. `cap` is a Keycap or a key; `held` is the modifiers down and the last key
+// pressed
 /**
  * @param {string} cap
  * @param {{ modifiers: KeyEvent["modifiers"], key: string | null }} held
  * @param {boolean} mac
  */
 export function capHeld(cap, { modifiers, key }, mac) {
-  if (cap === "\u2318" || cap === "Ctrl") return commandDown(modifiers, mac);
-  if (cap === "\u21E7" || cap === "Shift") return modifiers.shift;
-  if (cap === "\u2325" || cap === "Alt") return modifiers.alt;
+  if (cap === Keycap.COMMAND || cap === Keycap.CTRL) return commandDown(modifiers, mac);
+  if (cap === Keycap.SHIFT) return modifiers.shift;
+  if (cap === Keycap.OPTION || cap === Keycap.ALT) return modifiers.alt;
   const lower = cap.toLowerCase();
   return key !== null && (SPELLINGS[lower] ?? [lower]).includes(key.toLowerCase());
 }

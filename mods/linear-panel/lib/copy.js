@@ -8,7 +8,7 @@ const ISO_DATE_LENGTH = 10;
 const RULE = "\n\n---\n\n";
 
 const COMMENTS_HEADING = "## Comments";
-const FIELD_JOINER = "\n\n";
+const PARAGRAPH_BREAK = "\n\n";
 
 /** @param {string} text */
 const escapeMarkdown = (text) => text.replace(/[\\`*_[\]]/g, "\\$&");
@@ -31,11 +31,11 @@ const diffLinks = (issues) => [...new Set(issues.flatMap(merges)
 /** @param {PageComment} comment */
 const commentText = (comment) => {
   const author = escapeMarkdown(comment.user?.name ?? "Someone"), day = comment.createdAt.slice(0, ISO_DATE_LENGTH);
-  return `**${author}** (${day}):${FIELD_JOINER}${comment.body.trim()}`;
+  return `**${author}** (${day}):${PARAGRAPH_BREAK}${comment.body.trim()}`;
 };
 
 /** @param {(string | undefined)[]} parts */
-const paragraphs = (parts) => parts.filter(Boolean).join(FIELD_JOINER);
+const paragraphs = (parts) => parts.filter(Boolean).join(PARAGRAPH_BREAK);
 
 /**
  * @param {CopyWhat} what
@@ -54,8 +54,9 @@ function issueText(what, issue, { description, comments = [] } = {}, tracker) {
   return paragraphs([opening, body, issue.url]);
 }
 
-// `details` holds, issue by issue, the { description, comments } of the entries that need them. Several issues give one
-// line each (Copy title adds the identifier) or one document each, with a rule between them
+// `details[nth]` holds the description and comments of `issues[nth]`, which only the Markdown, Everything and Prompt
+// entries use. Several issues give a line each, the title after its identifier, or a document each, with a rule
+// between documents
 /**
  * @param {CopyWhat} what
  * @param {Issue[]} issues

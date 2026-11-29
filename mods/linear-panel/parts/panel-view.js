@@ -9,6 +9,7 @@ import { ViewKey } from "../enums.js";
 import { NAME, openApp } from "../tracker.js";
 import { chordCaps, zoom } from "../ui.js";
 import { isDark } from "../lib/color.js";
+import { Keycap } from "../lib/keys.js";
 import { points } from "../lib/listing.js";
 import { textWidth } from "../lib/placement.js";
 import { estimateLabel } from "../lib/teams.js";
@@ -236,7 +237,7 @@ const toolbar = (panel, theme) => h_flex()
     .flex_1())
   .child(panel.iconButton(theme, { id: "new-issue", label: "Create new issue", caps: ["C"], name: "create",
     glyph: NEW_ISSUE_GLYPH_PX, action: () => panel.openers.compose() }))
-  .child(panel.iconButton(theme, { id: "display-options", label: "Show display options", caps: ["⇧", "V"],
+  .child(panel.iconButton(theme, { id: "display-options", label: "Show display options", caps: [Keycap.SHIFT, "V"],
     name: "display", action: () => panel.openers.displayOptions() }))
   .child(reloadButton(panel, theme));
 

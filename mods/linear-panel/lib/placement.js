@@ -4,8 +4,8 @@ import { Side } from "../enums.js";
 const FIT_CHARACTER_WIDTH_PX = 7, OVERFLOW_TOLERANCE_PX = 8;
 export const CONTROL_GAP_PX = 6, EDGE_MARGIN_PX = 4, SUBMENU_GAP_PX = 12, TEXT_CHARACTER_WIDTH_PX = 6;
 
-// What the text takes, reckoned from its length: the font has no widths to ask. `characterPx` is the average width of
-// one character, that of the cards' text unless the caller gives its own
+// Estimated from the length, since the runtime cannot measure text. `characterPx` is the average width of a character,
+// by default that of the cards' text
 /**
  * @param {string} text
  * @param {number} [characterPx]

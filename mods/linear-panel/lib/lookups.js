@@ -9,8 +9,8 @@ export class Asked {
   /** @type {Set<string>} */
   #keys = new Set();
 
-  // Runs `fetch` on the keys not asked yet, and answers its promise, or undefined when every key was asked. The keys
-  // of a fetch that fails are forgotten, and the failure goes on to the caller
+  // Runs `fetch` on the keys not asked yet and returns its promise, or undefined when every key was asked. A failed
+  // fetch forgets its keys and passes the failure on
   /**
    * @template T
    * @param {string[]} keys
@@ -29,7 +29,7 @@ export class Asked {
 }
 
 // The answers to lookups by id. An id is asked once, or again once its answer is older than `since`. While asked,
-// `get` answers what the last answer was, or PENDING when there was none
+// `get` returns the last answer, or PENDING when there was none
 /** @template T */
 export class Lookups {
   /** @type {Map<string, { value: T | typeof PENDING, at: number }>} */
@@ -50,7 +50,7 @@ export class Lookups {
     for (const [id, { value }] of this.#entries) yield [id, value];
   }
 
-  // Answers the promise of the fetch, which a failure leaves forgotten, or undefined when the answer is recent enough
+  // Returns the fetch's promise, or undefined when the answer is recent enough. A failed fetch forgets the id
   /**
    * @param {string} id
    * @param {() => Promise<T>} fetch

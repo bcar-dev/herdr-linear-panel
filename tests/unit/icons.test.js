@@ -5,8 +5,8 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { PRIORITIES, VIEWS, copiesFor } from "../../mods/linear-panel/config.js";
 import { PROPERTIES } from "../../mods/linear-panel/lib/keys.js";
-import { CycleTense, PIE_ICONS, cycleIcon } from "../../mods/linear-panel/lib/cycles.js";
-import { STATUS_ICONS } from "../../mods/linear-panel/lib/teams.js";
+import { CycleTense, cycleIcon } from "../../mods/linear-panel/lib/cycles.js";
+import { STARTED_ICONS, StatusIcon } from "../../mods/linear-panel/lib/teams.js";
 
 const MOD = "mods/linear-panel";
 
@@ -21,7 +21,7 @@ const sources = (directory) => readdirSync(directory, { withFileTypes: true })
 describe("the icon tables", () => {
   it("name only icons that have a file", () => {
     const names = [
-      ...Object.values(STATUS_ICONS), ...PIE_ICONS, ...PRIORITIES.map((entry) => entry.icon),
+      ...Object.values(StatusIcon), ...STARTED_ICONS, ...PRIORITIES.map((entry) => entry.icon),
       ...VIEWS.map((entry) => entry.icon), ...PROPERTIES.map((entry) => entry.icon),
       ...copiesFor(1)
         .map((entry) => entry.icon), ...Object.values(CycleTense)

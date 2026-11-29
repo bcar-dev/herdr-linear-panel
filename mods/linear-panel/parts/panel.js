@@ -11,7 +11,7 @@ import { COMPLETED, ORDERINGS, RELOAD_EVERY_MS, VIEWS, icon } from "../config.js
 import { Completed, Ordering, RequestKind, ViewKey } from "../enums.js";
 import { isMac, openPage } from "../tracker.js";
 import { focusSoon, lit, roundButton } from "../ui.js";
-import { keepSetting, readSetting } from "../lib/cache.js";
+import { readSetting, writeSetting } from "../lib/cache.js";
 import { Drag } from "../lib/drag.js";
 import { filters, groups } from "../lib/listing.js";
 import { commandDown } from "../lib/keys.js";
@@ -153,7 +153,7 @@ export class Panel {
     const { store } = this;
     const viewer = await api.issues(filters(this.display.completed, Date.now()));
     store.apply(viewer);
-    this.selection.keep(new Set(store.issues[this.view].map((issue) => issue.id)));
+    this.selection.keepOnly(new Set(store.issues[this.view].map((issue) => issue.id)));
     this.requests.settle(store.loadProjects(), "the projects", context);
     this.requests.settle(store.allLabels(), "the labels of an issue", context);
     // The issues wait for the teams never seen; the others show with what was kept, and are updated when the answer
@@ -189,10 +189,10 @@ export class Panel {
    */
   redisplay(change, context) {
     Object.assign(this.display, change);
-    keepSetting("order", this.display.by);
-    keepSetting("reversed", this.display.reversed ? "1" : "0");
-    keepSetting("recency", this.display.recency ? "1" : "0");
-    keepSetting("completed", this.display.completed);
+    writeSetting("order", this.display.by);
+    writeSetting("reversed", this.display.reversed ? "1" : "0");
+    writeSetting("recency", this.display.recency ? "1" : "0");
+    writeSetting("completed", this.display.completed);
     if (change.completed) this.loader.reload(context);
   }
 
@@ -205,7 +205,7 @@ export class Panel {
     this.selection = new Selection();
     this.highlightedId = this.hoveredControl = null;
     this.hints.clear();
-    keepSetting("view", view);
+    writeSetting("view", view);
     context.notify();
   }
 
@@ -322,14 +322,14 @@ export class Panel {
       this.folded.add(name);
       this.selection.untick(group.issues.map((issue) => issue.id));
     }
-    keepSetting("folded", JSON.stringify([...this.folded]));
+    writeSetting("folded", JSON.stringify([...this.folded]));
     context.notify();
   }
 
   /** @param {Context} context */
   switchTotals(context) {
     this.totals = this.totals === "count" ? "points" : "count";
-    keepSetting("totals", this.totals);
+    writeSetting("totals", this.totals);
     context.notify();
   }
 

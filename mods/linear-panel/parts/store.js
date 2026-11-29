@@ -4,7 +4,7 @@ import * as api from "../api.js";
 import * as channel from "../channel.js";
 import { VIEWS } from "../config.js";
 import { ViewKey } from "../enums.js";
-import { keep, recall } from "../lib/cache.js";
+import { readCache, writeCache } from "../lib/cache.js";
 import { Asked, Lookups } from "../lib/lookups.js";
 import { points } from "../lib/listing.js";
 import { merges } from "../lib/merges.js";
@@ -29,17 +29,17 @@ export class Store {
   myTeams = [];
   // Teams, projects and labels start from what the last run kept, and are asked again once in the background
   /** @type {Map<string, Team>} */
-  teams = new Map(recall(shaped("teams"), []));
+  teams = new Map(readCache(shaped("teams"), []));
   /** @type {Record<string, Member[]>} */
-  projects = recall(shaped("projects"), {});
+  projects = readCache(shaped("projects"), {});
   /** @type {Map<string, AnyLabel[]>} */
-  labels = new Map(recall(shaped("labels"), []));
+  labels = new Map(readCache(shaped("labels"), []));
   // The description and comments last read of each issue: its page opens with them, then reads again
   /** @type {Map<string, { description: string, comments: PageComment[] }>} */
   pages = new Map();
   // Unsent comment text, kept between runs, by the key of the field it was typed in (parts/comments.js)
   /** @type {Map<string, string>} */
-  drafts = new Map(recall("drafts", []));
+  drafts = new Map(readCache("drafts", []));
   /** @type {Asked} the teams, projects and labels asked since the run began or the last reload the person asked for */
   asked = new Asked();
   // An issue's stays in each status, once its status mark was pointed at
@@ -100,7 +100,7 @@ export class Store {
       .values()].map((issue) => issue.team.id))];
     return this.asked.once(ids, async (fresh) => {
       for (const team of await api.teams(fresh)) this.teams.set(team.id, team);
-      keep(shaped("teams"), [...this.teams]);
+      writeCache(shaped("teams"), [...this.teams]);
     });
   }
 
@@ -109,7 +109,7 @@ export class Store {
       .values()].flatMap((issue) => (issue.project ? [issue.project.id] : [])))];
     return this.asked.once(ids.map((id) => `${PROJECT_KEY}${id}`), async (fresh) => {
       Object.assign(this.projects, await api.projectMembers(fresh.map((key) => key.slice(PROJECT_KEY.length))));
-      keep(shaped("projects"), this.projects);
+      writeCache(shaped("projects"), this.projects);
       channel.shareProjects({ ...this.projects });
     });
   }
@@ -118,7 +118,7 @@ export class Store {
   loadLabels(team) {
     return this.asked.once([`labels:${team}`], async () => {
       this.labels.set(team, await api.labels(team));
-      keep(shaped("labels"), [...this.labels]);
+      writeCache(shaped("labels"), [...this.labels]);
     });
   }
 
@@ -129,7 +129,7 @@ export class Store {
       this.drafts.delete(key);
       if (text.trim()) this.drafts.set(key, text);
     }
-    keep("drafts", [...this.drafts].slice(-DRAFTS_KEPT));
+    writeCache("drafts", [...this.drafts].slice(-DRAFTS_KEPT));
   }
 
   // The issues query reads only a few labels per issue; after each load, an issue with more gets all of them read

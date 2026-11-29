@@ -3,8 +3,7 @@
 const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE;
 export const DAY_MS = 24 * HOUR;
 const YEAR = 365.25 * DAY_MS, MONTH = YEAR / 12;
-// Longest first. Days go up to a month ("15d", not "2w"). A month is a twelfth of a year, so twelve months never show:
-// a year starts where they would
+// Longest first, with no weeks: 15 days read "15d". A month is a twelfth of a year, so "12mo" never shows
 const SECONDS = { unit: "s", length: SECOND };
 /** @type {{ unit: string, length: number }[]} */
 const UNITS = [
@@ -12,8 +11,8 @@ const UNITS = [
   { unit: "h", length: HOUR }, { unit: "min", length: MINUTE }, SECONDS,
 ];
 
-// In the order the issue first entered each status. `spans` are oldest first; the one still running lasts until `now`
-// and is the `current` one. A status entered several times counts once
+// The time spent in each status, in the order the issue first entered them. A status entered twice adds up both
+// spans. `spans` are oldest first; the one with no end runs until `now` and makes its status `current`
 /**
  * @param {StatusSpan[]} spans
  * @param {number} now
@@ -30,7 +29,7 @@ export function timeInStatuses(spans, now) {
   return [...times.values()];
 }
 
-// Cut down to whole units (7.6 hours read "7h"): "5s", "44min", "3d"
+// In the longest unit that fits, rounded down: 7.6 hours read "7h"
 /** @param {number} ms */
 export function timeLabel(ms) {
   const age = Math.max(0, ms), { unit, length } = UNITS.find((entry) => age >= entry.length) ?? SECONDS;

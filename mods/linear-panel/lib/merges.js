@@ -10,6 +10,7 @@ export const MergeStatus = Object.freeze({
 });
 /** @typedef {typeof MergeStatus[keyof typeof MergeStatus]} MergeStatus */
 
+/** The statuses that color a merge request: one in review counts as open */
 export const MergeStanding = Object.freeze({
   CLOSED: MergeStatus.CLOSED, DRAFT: MergeStatus.DRAFT, MERGED: MergeStatus.MERGED, OPEN: MergeStatus.OPEN,
 });

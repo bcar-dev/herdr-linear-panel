@@ -9,7 +9,7 @@ import { CYCLE_BLUE, cycleMark, mergeMark, priorityColor, priorityMark, statusMa
 import { completedNote, isFinished, points } from "../lib/listing.js";
 import { chipLabel, merges, tint as tinted } from "../lib/merges.js";
 import { brighten, withAlpha } from "../lib/color.js";
-import { CycleTense, TENSES, cycleName, progressIcon, span, tense, weekdaysLeft } from "../lib/cycles.js";
+import { CycleTense, TENSE_LABELS, cycleName, dateRange, progressIcon, tense, weekdaysLeft } from "../lib/cycles.js";
 import { timeInStatuses, timeLabel } from "../lib/history.js";
 import { propertyTooltip } from "../lib/keys.js";
 import { fitWidth, textWidth } from "../lib/placement.js";
@@ -143,8 +143,9 @@ export function timeInStatus(panel, issue, theme) {
 export function cycleCard(panel, issue, cycle, theme) {
   const now = Date.now(), when = tense(cycle, panel.store.teams.get(issue.team.id)?.cycles ?? [], now),
     left = weekdaysLeft(cycle, now);
-  const facts = [TENSES[when] ?? "", when === CycleTense.CURRENT ? `${left} ${left === 1 ? "weekday" : "weekdays"} left`
-    : span(cycle)].filter(Boolean);
+  const facts = [TENSE_LABELS[when] ?? "",
+    when === CycleTense.CURRENT ? `${left} ${left === 1 ? "weekday" : "weekdays"} left` : dateRange(cycle)]
+    .filter(Boolean);
   // A cycle to come has nothing done yet: it tells the points planned in it, once the tracker has answered. "of" is
   // muted, the figures are not
   const ahead = Date.parse(cycle.startsAt) > now;
@@ -228,7 +229,7 @@ export function section(panel, group, look) {
     .mt(6)
     .rounded(Radius.CARD)
     .border_1()
-    .border_color(panel.drag.over === group.state.name ? theme.accent : theme.background)
+    .border_color(panel.drag.targetGroup === group.state.name ? theme.accent : theme.background)
     .child(heading(panel, group, theme))
     .children(rows);
 }

@@ -6,6 +6,7 @@ import { NEUTRAL_GREY, icon, priorityEntry, shipped } from "./config.js";
 import { drawnColor, isMac } from "./tracker.js";
 import { isDark, mix } from "./lib/color.js";
 import { CycleTense, cycleIcon } from "./lib/cycles.js";
+import { Keycap } from "./lib/keys.js";
 import { MergeStanding, MergeTint } from "./lib/merges.js";
 import { statusIcon } from "./lib/teams.js";
 import { Height, ICON_PX, Radius, Space, Text } from "./style.js";
@@ -61,8 +62,10 @@ export const keycaps = (theme, keys, lit = () => false) => h_flex()
     .child(key)));
 
 /** @param {string[]} keys */
-export const chordCaps = (keys) =>
-  (isMac() ? ["⌘", ...keys] : ["Ctrl", ...keys.map((key) => (key === "⌥" ? "Alt" : key))]);
+export function chordCaps(keys) {
+  if (isMac()) return [Keycap.COMMAND, ...keys];
+  return [Keycap.CTRL, ...keys.map((key) => (key === Keycap.OPTION ? Keycap.ALT : key))];
+}
 
 /**
  * @param {Theme} theme

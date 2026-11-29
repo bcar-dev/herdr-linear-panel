@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-11-29
+
+### Changed
+
+- `lib/` comments: they now say what the code can't show, in plain words, and say nothing a name already says. The
+  assignee picker's comment speaks of the signed-in user, not "me". `ChoiceRow` documents only its own fields; `Choice`
+  documents the ones they share.
+- `lib/` names say what they hold: `readCache` and `writeCache` (were `recall` and `keep`), `writeSetting`
+  (was `keepSetting`), `markFor` (was `share`), `startedIcon` and `STARTED_ICONS` (were `pieIcon` and `PIE_ICONS`),
+  `dateRange` (was the cycles' `span`), `TENSE_LABELS`, `toColumns` (was `arrange`), `errorMessage` (was `message`),
+  `Selection.keepOnly`, `Drag.targetGroup` (was `over`), and a choice row's `searchText`, `value` and `request` (were
+  `words`, `source` and `ask`).
+- The status icons are a `StatusIcon` enum, and the modifier keycaps (`⌘`, `⇧`, `⌥`, `Ctrl`, `Alt`) a `Keycap`
+  enum, instead of bare strings.
+- `choices.js` builds each property's rows in a function of its own, one field per line.
+- The version is the date of the latest entry in this changelog: 2026.11.29.
+
 ## 2026-11-28
 
 ### Added

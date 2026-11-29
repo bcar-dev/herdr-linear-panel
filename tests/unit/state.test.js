@@ -4,7 +4,7 @@ import { brighten, isDark, mix } from "../../mods/linear-panel/lib/color.js";
 import { Drag } from "../../mods/linear-panel/lib/drag.js";
 import { fitWidth, listFit, place, sideOf, textWidth, tooltipSpot } from "../../mods/linear-panel/lib/placement.js";
 import { Selection, span } from "../../mods/linear-panel/lib/selection.js";
-import { compareText, message } from "../../mods/linear-panel/lib/text.js";
+import { compareText, errorMessage } from "../../mods/linear-panel/lib/text.js";
 
 describe("span", () => {
   const shown = ["a", "b", "c", "d", "e"];
@@ -59,7 +59,7 @@ describe("Selection", () => {
   it("drops the ticks of issues that are gone", () => {
     const selection = new Selection();
     for (const id of ["a", "b", "c"]) selection.click(id, false, order);
-    selection.keep(new Set(["a", "c"]));
+    selection.keepOnly(new Set(["a", "c"]));
     assert.deepEqual(selection.list(), ["a", "c"]);
     assert.equal(selection.has("b"), false);
   });
@@ -90,10 +90,10 @@ describe("Drag", () => {
     const drag = new Drag();
     drag.press("a", start);
     assert.equal(drag.aim("Done", false), true);
-    assert.equal(drag.over, "Done");
+    assert.equal(drag.targetGroup, "Done");
     assert.equal(drag.aim("Done", false), false);
     assert.equal(drag.aim("Todo", true), true);
-    assert.equal(drag.over, null);
+    assert.equal(drag.targetGroup, null);
   });
 
   it("ignores the pointer when nothing is pressed", () => {
@@ -109,7 +109,7 @@ describe("Drag", () => {
     drag.follow({ x: 200, y: 200 }, { x: 1, y: 1 });
     drag.aim("Done", false);
     assert.equal(drag.drop(), "a");
-    assert.deepEqual([drag.pressed, drag.over, drag.ghost], [null, null, null]);
+    assert.deepEqual([drag.pressed, drag.targetGroup, drag.ghost], [null, null, null]);
   });
 
   it("survives the press that began it, and is ended by a later press elsewhere", () => {
@@ -341,7 +341,7 @@ describe("compareText", () => {
 
 describe("message", () => {
   it("is the message of an error, or the value itself", () => {
-    assert.deepEqual([message(new Error("down")), message("plain"), message(undefined)],
+    assert.deepEqual([errorMessage(new Error("down")), errorMessage("plain"), errorMessage(undefined)],
       ["down", "plain", "undefined"]);
   });
 });

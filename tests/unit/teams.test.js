@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { changeable, commonEstimates, commonMembers, commonStates, estimateLabel, estimateText, estimates, moves, share,
-  statusIcon, workflow } from "../../mods/linear-panel/lib/teams.js";
+import { changeable, commonEstimates, commonMembers, commonStates, estimateLabel, estimateText, estimates, markFor,
+  moves, startedIcon, statusIcon, workflow } from "../../mods/linear-panel/lib/teams.js";
 
 const state = (name, type, position) => ({ id: name, name, type, position });
 
@@ -42,6 +42,13 @@ describe("statusIcon", () => {
 
   it("fills half the pie when the team's states are not known", () => {
     assert.equal(statusIcon(state("In Progress", "started", 2)), "status-started-4");
+  });
+});
+
+describe("startedIcon", () => {
+  it("fills a pie by eighths, from one to seven", () => {
+    assert.deepEqual([0, 0.5, 0.75, 1].map(startedIcon),
+      ["status-started-1", "status-started-4", "status-started-6", "status-started-7"]);
   });
 });
 
@@ -128,12 +135,12 @@ describe("changeable", () => {
   });
 });
 
-describe("share", () => {
+describe("markFor", () => {
   it("says whether all, some or none of the values are that one", () => {
-    assert.equal(share([2, 2, 2], 2), "all");
-    assert.equal(share([2, 0, 2], 2), "some");
-    assert.equal(share([1, 0], 2), null);
-    assert.equal(share([null, null], null), "all");
+    assert.equal(markFor([2, 2, 2], 2), "all");
+    assert.equal(markFor([2, 0, 2], 2), "some");
+    assert.equal(markFor([1, 0], 2), null);
+    assert.equal(markFor([null, null], null), "all");
   });
 });
 

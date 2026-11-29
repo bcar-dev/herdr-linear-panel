@@ -2,7 +2,7 @@
 import { URL } from "url";
 import { CommentChange } from "./enums.js";
 import { cleanAnswer } from "./lib/sanitize.js";
-import { compareText, fingerprint, message } from "./lib/text.js";
+import { compareText, errorMessage, fingerprint } from "./lib/text.js";
 import { API, NAME, apiKey } from "./tracker.js";
 
 const ANSWER_TIMEOUT_MS = 30_000;
@@ -322,7 +322,7 @@ export async function update(ids, input) {
     } catch (error) {
       // The issues of the earlier requests did change: say so, or the failure reads as if none had
       if (!from) throw error;
-      throw new Error(`${from} of ${ids.length} issues changed, then: ${message(error)}`, { cause: error });
+      throw new Error(`${from} of ${ids.length} issues changed, then: ${errorMessage(error)}`, { cause: error });
     }
   }
 }

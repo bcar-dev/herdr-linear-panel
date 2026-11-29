@@ -2,8 +2,8 @@
 import { byTitle } from "./listing.js";
 import { commonMembers, memberName } from "./teams.js";
 
-// Nobody first, then me and whoever the issues are assigned to now, then the members of the issues' project if they
-// share one, then the members of their teams
+// "No assignee" first, then the signed-in user and the issues' current assignees, then the members of the issues'
+// shared project (`projectMembers`, empty when they share none), then the members of all their teams
 /**
  * @param {Issue[]} targets
  * @param {Team[]} teams
@@ -12,22 +12,22 @@ import { commonMembers, memberName } from "./teams.js";
  * @returns {{ member: Member | null, group: number, title?: string }[]}
  */
 export function assigneeRows(targets, teams, projectMembers, myId) {
-  const team = commonMembers(teams);
-  const self = team.find((member) => member.id === myId)
+  const teamMembers = commonMembers(teams);
+  const signedInUser = teamMembers.find((member) => member.id === myId)
     ?? targets.find((issue) => issue.assignee?.id === myId)?.assignee;
   /** @type {Map<string, Member>} */
-  const current = new Map(self ? [[self.id, self]] : []);
-  for (const { assignee } of targets) if (assignee) current.set(assignee.id, assignee);
-  const seen = new Set(current.keys());
+  const firstGroup = new Map(signedInUser ? [[signedInUser.id, signedInUser]] : []);
+  for (const { assignee } of targets) if (assignee) firstGroup.set(assignee.id, assignee);
+  const listed = new Set(firstGroup.keys());
   /** @param {Member[]} members */
-  const fresh = (members) => members.filter((member) => !seen.has(member.id) && seen.add(member.id))
+  const unlisted = (members) => members.filter((member) => !listed.has(member.id) && listed.add(member.id))
     .sort((first, second) => byTitle(memberName(first), memberName(second)));
   return [
     { member: null, group: 0 },
-    ...[...current.values()].map((member) => ({ member, group: 0 })),
-    ...fresh(projectMembers)
+    ...[...firstGroup.values()].map((member) => ({ member, group: 0 })),
+    ...unlisted(projectMembers)
       .map((member) => ({ member, group: 1, title: "Project members" })),
-    ...fresh(team)
+    ...unlisted(teamMembers)
       .map((member) => ({ member, group: 2, title: "Team members" })),
   ];
 }

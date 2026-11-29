@@ -15,8 +15,8 @@ const SLUG_FALLBACK = "branch";
 export function startState(issue, states) {
   const flow = workflow(states), started = flow.filter((candidate) => candidate.type === StateType.STARTED);
   const target = started.find((candidate) => candidate.name.toLowerCase() === IN_PROGRESS) ?? started[0];
-  const now = flow.findIndex((candidate) => candidate.id === issue.state.id);
-  return target && now >= 0 && now < flow.indexOf(target) ? target : null;
+  const currentAt = flow.findIndex((candidate) => candidate.id === issue.state.id);
+  return target && currentAt >= 0 && currentAt < flow.indexOf(target) ? target : null;
 }
 
 /** @param {string | string[] | undefined} setting */

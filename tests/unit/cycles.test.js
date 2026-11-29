@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { cycleName, cycleNote, pickable, pieIcon, progressIcon, span, tense, weekdaysLeft }
+import { cycleName, cycleNote, dateRange, pickable, progressIcon, tense, weekdaysLeft }
   from "../../mods/linear-panel/lib/cycles.js";
 
 // The days a cycle shows are those of the computer's time zone: here, the one the team's cycles start at midnight in
@@ -40,8 +40,8 @@ describe("wording", () => {
   });
 
   it("gives a cycle's first and last days, the last being the day before the midnight it ends at", () => {
-    assert.equal(span(C88), "Nov 10 - Nov 23");
-    assert.equal(span(C90), "Dec 8 - Dec 21");
+    assert.equal(dateRange(C88), "Nov 10 - Nov 23");
+    assert.equal(dateRange(C90), "Dec 8 - Dec 21");
   });
 
   it("follows the days with where the cycle stands, when Linear words that", () => {
@@ -64,12 +64,5 @@ describe("progressIcon", () => {
     assert.deepEqual([0, 0.01, 0.5, 0.7, 0.99, 1].map(progressIcon),
       ["status-unstarted", "status-started-1", "status-started-4", "status-started-6", "status-started-7",
         "status-completed"]);
-  });
-});
-
-describe("pieIcon", () => {
-  it("fills a pie by eighths, from one to seven", () => {
-    assert.deepEqual([0, 0.5, 0.75, 1].map(pieIcon),
-      ["status-started-1", "status-started-4", "status-started-6", "status-started-7"]);
   });
 });

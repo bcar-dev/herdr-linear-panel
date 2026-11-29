@@ -1,6 +1,6 @@
 // The ticked issues
 
-// Both included, whichever comes first. Only `to` when either is not shown
+// The ids from `from` to `to` in `order`, both included, whichever comes first. Only `to` when either is not in it
 /**
  * @param {string[]} order
  * @param {string} from
@@ -45,7 +45,7 @@ export class Selection {
   }
 
   /** @param {{ has(id: string): boolean }} loaded */
-  keep(loaded) {
+  keepOnly(loaded) {
     for (const id of this.#ids) if (!loaded.has(id)) this.#ids.delete(id);
   }
 }

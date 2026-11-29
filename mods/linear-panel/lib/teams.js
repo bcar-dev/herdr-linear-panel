@@ -1,7 +1,8 @@
 // What a team offers its issues (workflow states, an estimate scale, members) and what several teams have in common
 import { Mark, Property, StateType } from "../enums.js";
-import { pieIcon } from "./cycles.js";
 import { byTitle } from "./listing.js";
+
+const PIE_EIGHTHS = 8;
 
 /** @type {string[]} */
 const WORKFLOW = [
@@ -28,25 +29,41 @@ function progress(state, states) {
   return (nth + 1) / (started.length + 1);
 }
 
-// Started is a pie, drawn by pieIcon
-const UNSTARTED_ICON = "status-unstarted";
-/** @type {Record<string, string>} */
-export const STATUS_ICONS = {
-  [StateType.BACKLOG]: "status-backlog", [StateType.CANCELED]: "status-canceled",
-  [StateType.COMPLETED]: "status-completed", [StateType.DUPLICATE]: "status-duplicate",
-  [StateType.TRIAGE]: "status-triage", [StateType.UNSTARTED]: UNSTARTED_ICON,
+/** Each status type's icon, except started: a started state's icon is a pie from STARTED_ICONS */
+export const StatusIcon = Object.freeze({
+  BACKLOG: "status-backlog", CANCELED: "status-canceled", COMPLETED: "status-completed",
+  DUPLICATE: "status-duplicate", TRIAGE: "status-triage", UNSTARTED: "status-unstarted",
+});
+/** @typedef {typeof StatusIcon[keyof typeof StatusIcon]} StatusIcon */
+
+/** The started icons, a pie filled one eighth to seven eighths */
+export const STARTED_ICONS = Object.freeze([
+  "status-started-1", "status-started-2", "status-started-3", "status-started-4", "status-started-5",
+  "status-started-6", "status-started-7",
+]);
+
+/** @type {Record<string, StatusIcon>} */
+const STATUS_ICONS = {
+  [StateType.BACKLOG]: StatusIcon.BACKLOG, [StateType.CANCELED]: StatusIcon.CANCELED,
+  [StateType.COMPLETED]: StatusIcon.COMPLETED, [StateType.DUPLICATE]: StatusIcon.DUPLICATE,
+  [StateType.TRIAGE]: StatusIcon.TRIAGE, [StateType.UNSTARTED]: StatusIcon.UNSTARTED,
 };
 
-// A started state's pie is filled by eighths (status-started-1 to -7). `states` are the states of the state's team
+// The pie nearest to `fraction`, never empty or full: those are the unstarted and completed icons
+/** @param {number} fraction */
+export function startedIcon(fraction) {
+  const eighths = Math.min(PIE_EIGHTHS - 1, Math.max(1, Math.round(fraction * PIE_EIGHTHS) || 1));
+  return /** @type {string} */ (STARTED_ICONS[eighths - 1]);
+}
+
+// `states` are the team's states: a started state's place among them sets how full its pie is
 /**
  * @param {WorkflowState} state
  * @param {WorkflowState[]} states
  */
 export function statusIcon(state, states = []) {
-  if (state.type === StateType.STARTED) {
-    return pieIcon(progress(state, states));
-  }
-  return STATUS_ICONS[state.type] ?? UNSTARTED_ICON;
+  if (state.type === StateType.STARTED) return startedIcon(progress(state, states));
+  return STATUS_ICONS[state.type] ?? StatusIcon.UNSTARTED;
 }
 
 // The estimate scales: the values, and the extra ones of an extended scale. T-shirt sizes are stored as Fibonacci
@@ -89,7 +106,7 @@ export function estimateText(team, value) {
   return team?.issueEstimationType === "tShirt" ? label : `${label} ${value === 1 ? "Point" : "Points"}`;
 }
 
-// Statuses are matched by name and listed in the first team's order; people are matched by id and listed by username
+// Matched by name, in the first team's order
 /** @param {Team[]} teams */
 export const commonStates = (teams) =>
   workflow(teams[0]?.states ?? [])
@@ -97,6 +114,8 @@ export const commonStates = (teams) =>
 
 /** @param {Pick<Member, "displayName" | "name">} member */
 export const memberName = (member) => member.displayName || member.name;
+
+// Matched by id, sorted by the name the panel shows
 /** @param {Team[]} teams */
 export const commonMembers = (teams) =>
   (teams[0]?.members ?? [])
@@ -122,27 +141,29 @@ export const changeable = (teams) => [
   commonCycles(teams).length > 0 && Property.CYCLE,
 ].filter(Boolean);
 
+// Whether all, some or none (null) of `values` equal `value`
 /**
  * @param {unknown[]} values
  * @param {unknown} value
  * @returns {Choice["mark"]}
  */
-export function share(values, value) {
+export function markFor(values, value) {
   const count = values.filter((other) => other === value).length;
   return count === 0 ? null : count === values.length ? Mark.ALL : Mark.SOME;
 }
 
-// [[stateId, issue ids]]. Issues already there, or whose team has none, stay
+// The issues to move to the status named `stateName`, by each team's state of that name: [[stateId, issueIds]]. An
+// issue already there, or whose team has no such state, stays
 /**
  * @param {Issue[]} issues
  * @param {Map<string, Team>} teams
- * @param {string} name
+ * @param {string} stateName
  */
-export function moves(issues, teams, name) {
+export function moves(issues, teams, stateName) {
   /** @type {Map<string, string[]>} */
   const byState = new Map();
   for (const issue of issues) {
-    const state = teams.get(issue.team.id)?.states.find((candidate) => candidate.name === name);
+    const state = teams.get(issue.team.id)?.states.find((candidate) => candidate.name === stateName);
     if (state && state.id !== issue.state.id) byState.set(state.id, [...(byState.get(state.id) ?? []), issue.id]);
   }
   return [...byState];

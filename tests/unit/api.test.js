@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 import * as api from "../../mods/linear-panel/api.js";
 import { ask, pending } from "../../mods/linear-panel/channel.js";
-import { keep, recall } from "../../mods/linear-panel/lib/cache.js";
+import { readCache, writeCache } from "../../mods/linear-panel/lib/cache.js";
 import { composeIssue, keySetup, openPage } from "../../mods/linear-panel/tracker.js";
 import { tracker } from "../fixtures.js";
 import { host, reset } from "../host/herdr.js";
@@ -141,20 +141,20 @@ describe("what is kept between runs", () => {
   beforeEach(() => reset());
 
   it("answers the fallback for a missing, corrupt or misshapen entry", () => {
-    assert.deepEqual(recall("teams", []), []);
+    assert.deepEqual(readCache("teams", []), []);
     host.stored["cache.v1.teams"] = "{ nope";
-    assert.deepEqual(recall("teams", []), []);
+    assert.deepEqual(readCache("teams", []), []);
     host.stored["cache.v1.teams"] = '{"a":1}';
-    assert.deepEqual(recall("teams", []), []);
+    assert.deepEqual(readCache("teams", []), []);
     host.stored["cache.v1.projects"] = "[1]";
-    assert.deepEqual(recall("projects", {}), {});
-    keep("teams", [["a", 1]]);
-    assert.deepEqual(recall("teams", []), [["a", 1]]);
+    assert.deepEqual(readCache("projects", {}), {});
+    writeCache("teams", [["a", 1]]);
+    assert.deepEqual(readCache("teams", []), [["a", 1]]);
   });
 
   it("does not read what an older version kept", () => {
     host.stored["cache.teams"] = "[[1]]";
-    assert.equal(recall("teams"), null);
+    assert.equal(readCache("teams"), null);
   });
 });
 

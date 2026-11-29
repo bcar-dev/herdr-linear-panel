@@ -1,4 +1,4 @@
-// Texts: how two compare, how a message names issues and errors, and a text's fingerprint
+// Text helpers: comparing two texts, naming issues and errors in a message, and a text's fingerprint
 
 const BASE_36 = 36;
 const FNV_OFFSET = 0x811c9dc5;
@@ -24,4 +24,4 @@ export function fingerprint(text) {
 }
 
 /** @param {any} error */
-export const message = (error) => String(error?.message ?? error);
+export const errorMessage = (error) => String(error?.message ?? error);

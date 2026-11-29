@@ -13,7 +13,7 @@ import { mix } from "../lib/color.js";
 import { cycleName, tense } from "../lib/cycles.js";
 import { timeLabel } from "../lib/history.js";
 import { clipped, merges, standing } from "../lib/merges.js";
-import { arrange } from "../lib/grid.js";
+import { toColumns } from "../lib/grid.js";
 import { estimateText, memberName } from "../lib/teams.js";
 import { PAGE_KEYS, propertyTooltip } from "../lib/keys.js";
 import { textWidth } from "../lib/placement.js";
@@ -319,7 +319,7 @@ export class IssuePage {
       .w_full()
       .gap(Space.M)
       .items_start()
-      .children(arrange(lines, this.columns)
+      .children(toColumns(lines, this.columns)
         .map((column) => v_flex()
           .flex_1()
           .min_w(0)

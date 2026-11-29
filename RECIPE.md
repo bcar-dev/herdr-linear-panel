@@ -492,13 +492,13 @@ full to Herdr's console. An address nothing opens shows the toast "Could not ope
   `focusSoon`, which focus a handle at once and again after each of `FOCUS_RETRY_MS = [1, 8, 30, 120, 250]`.
 - `lib/`, the rules, with no call to Herdr, tested by node: `sanitize.js` (`cleanText`, `cleanAnswer`), `color.js`,
   `listing.js` (filters, grouping, order, totals), `teams.js` (workflow order, estimate scales, what teams share,
-  `STATUS_ICONS`, `moves` for drops), `cycles.js` (where a cycle stands, offered cycles, weekdays left, `PIE_ICONS`),
+  `StatusIcon`, `STARTED_ICONS`, `moves` for drops), `cycles.js` (where a cycle stands, offered cycles, weekdays left),
   `merges.js`, `choices.js` (the rows of a property's choices, shared by the popup and the command window),
   `assignees.js`, `labels.js`, `keys.js` (every key the panel answers, `COPY_KEYS` with each spelling a keyboard
   reports), `copy.js`, `start.js` (status rule, agent, prompt, folder name, `git worktree list` parsing),
   `placement.js` (popup and tooltip places; `fitWidth` at 7 px a character, cards at 6), `history.js` (time in
   status, units),
-  `grid.js` (`arrange`, lines in columns), `markdown.js` (heading sizes), `text.js` (`compareText`, `message`),
+  `grid.js` (`toColumns`, lines in columns), `markdown.js` (heading sizes), `text.js` (`compareText`, `errorMessage`),
   `cache.js` (kept between runs; never throws), `lookups.js` (answers asked once, or again after a load),
   `selection.js` and `drag.js` (ticks and drag as plain state).
 - `types.d.ts`: the shapes passed around, global for JSDoc. `jsconfig.json`: every strict TypeScript check, plus
