@@ -28,7 +28,7 @@ type Theme = Record<
 type OnClick = (event: ClickEvent, context: Context) => void;
 
 /** A node of the layout `layout()` of "herdr" answers, with the fields dock.js reads */
-type LayoutNode = { id?: string; children?: LayoutNode[]; hidden?: boolean; active?: string };
+interface LayoutNode { id?: string; children?: LayoutNode[]; hidden?: boolean; active?: string }
 
 // shortcut: Herdr's types leave `x` and `y` out of an element's bounds (the checker rejects, and so drops, the clause
 // `ElementBounds extends import("gpui-kit").Point`), so this block adds them back; remove it once gpui-kit.d.ts has
@@ -37,8 +37,8 @@ declare module "gpui-shell" {
   export interface ElementBounds { x: number; y: number }
 }
 
-type Point = { x: number; y: number };
-type Bounds = { x: number; y: number; width: number; height: number };
+interface Point { x: number; y: number }
+interface Bounds { x: number; y: number; width: number; height: number }
 
 /**
  * Where a popup opens (lib/placement.js), one way only: at a press (`point`) inside the panel's `frame`, or at the
@@ -54,17 +54,17 @@ type Where = { frame?: Bounds; gap?: number } & (
 );
 
 /** What a tooltip says above its label (parts/hints.js): the element, and its size, which places the tooltip */
-type TooltipBody = { element: NativeElement; width: number; height: number };
+interface TooltipBody { element: NativeElement; width: number; height: number }
 
 /** The tooltip showing (parts/hints.js). `body` draws what it says above its label, or answers null for nothing */
-type Tooltip = {
+interface Tooltip {
   id: string;
   label: string;
   caps: string[];
   side: Side;
   bounds: Bounds;
   body?: (theme: Theme) => TooltipBody | null;
-};
+}
 
 /** Where a tooltip hangs in the panel (lib/placement.js): offsets from its edges, or `center` from its left edge */
 type TooltipSpot = (
@@ -73,10 +73,10 @@ type TooltipSpot = (
   | { center: number; left?: undefined; right?: undefined }
 ) & ({ top: number; bottom?: undefined } | { bottom: number; top?: undefined });
 
-type WorkflowState = { id: string; name: string; type: string; color: Color; position: number };
+interface WorkflowState { id: string; name: string; type: StateType; color: Color; position: number }
 
 /** A cycle of a team, as its picker lists it */
-type Cycle = { id: string; number: number; name: string | null; startsAt: string; endsAt: string };
+interface Cycle { id: string; number: number; name: string | null; startsAt: string; endsAt: string }
 
 /**
  * An issue's cycle, with what its tooltip says: its description (where a team writes its capacity), the share done
@@ -88,7 +88,7 @@ type CycleTense = import("./lib/cycles.js").CycleTense;
 type MergeStatus = import("./lib/merges.js").MergeStatus;
 
 /** A merge request (GitLab) or pull request (GitHub) linked to an issue (lib/merges.js). `userLogin` is its author */
-type Merge = {
+interface Merge {
   sourceType: SourceType;
   url: string;
   number: number;
@@ -100,21 +100,21 @@ type Merge = {
   mergedAt: string | null;
   closedAt: string | null;
   userLogin: string;
-};
+}
 
 /** What a merge request's card adds once asked: its changes, and the reviewers who submitted a review */
-type MergeDetails = {
+interface MergeDetails {
   url: string;
   files: number;
   added: number;
   removed: number;
   reviewers: { name: string; approved: boolean }[];
-};
+}
 
 type MergeStanding = import("./lib/merges.js").MergeStanding;
 type MergeTint = import("./lib/merges.js").MergeTint;
 
-type Issue = {
+interface Issue {
   id: string;
   identifier: string;
   title: string;
@@ -131,10 +131,10 @@ type Issue = {
   project: { id: string; name: string } | null;
   labels: { nodes: IssueLabel[]; pageInfo?: { hasNextPage: boolean } };
   attachments: { nodes: { sourceType: Merge["sourceType"]; metadata: Omit<Merge, "sourceType"> }[] };
-};
+}
 
 /** A label: `parent` is the group it belongs to. An issue never takes a group (`isGroup`) itself, only its labels */
-type IssueLabel = { id: string; name: string; color: Color; parent: { id: string } | null };
+interface IssueLabel { id: string; name: string; color: Color; parent: { id: string } | null }
 /** A label of a team or the workspace, as the label picker lists it */
 type AnyLabel = IssueLabel & { isGroup: boolean; team: { id: string } | null };
 
@@ -142,7 +142,7 @@ type CommentAction = import("./enums.js").CommentAction;
 type CommentChange = import("./enums.js").CommentChange;
 
 /** A comment of an issue's page: a reply names the comment it answers in `parent` */
-type PageComment = {
+interface PageComment {
   id: string;
   body: string;
   createdAt: string;
@@ -151,59 +151,62 @@ type PageComment = {
   parent: { id: string } | null;
   user: Member | null;
   botActor: { name: string } | null;
-};
+}
 
-type Member = {
+interface Member {
   id: string;
   name: string;
   displayName: string;
   initials: string | null;
   avatarBackgroundColor: Color | null;
-};
+}
 
 /** A team of the loaded issues: what it offers them. `cycles` are its cycles to come, current and previous */
-type Team = {
+interface Team {
   id: string;
-  issueEstimationType: string;
+  issueEstimationType: EstimateScale;
   issueEstimationAllowZero: boolean;
   issueEstimationExtended: boolean;
   defaultIssueEstimate: number;
   states: WorkflowState[];
   members: Member[];
   cycles: Cycle[];
-};
+}
 
 /** A team the signed-in user belongs to, as the composer of a new issue needs it */
-type MyTeam = { id: string; key: string; name: string; color: Color | null; icon: string | null };
+interface MyTeam { id: string; key: string; name: string; color: Color | null; icon: string | null }
 
 /** One stay of an issue in a status, still running without `endedAt`. `state` is null for a status deleted since */
-type StatusSpan = { startedAt: string; endedAt: string | null; state: WorkflowState | null };
+interface StatusSpan { startedAt: string; endedAt: string | null; state: WorkflowState | null }
 
 /** The time an issue has spent in a status, over all its stays, and whether it is in it now (lib/history.js) */
-type StatusTime = { state: WorkflowState; ms: number; current: boolean };
+interface StatusTime { state: WorkflowState; ms: number; current: boolean }
 
 /** What some entries of the Copy menu read about an issue, beyond the issue itself */
-type IssueDetails = { description?: string | null; comments?: PageComment[] };
+interface IssueDetails { description?: string | null; comments?: PageComment[] }
 
 /** The same change on several issues, as the API's update takes it */
-type IssueUpdate = {
+interface IssueUpdate {
   stateId?: string; priority?: number; estimate?: number | null; assigneeId?: string | null; cycleId?: string | null;
   teamId?: string; title?: string; addedLabelIds?: string[]; removedLabelIds?: string[];
-};
+}
 
-/** The two views as API issue filters (lib/listing.js). A filter is the API's own object, or null for none */
+/**
+ * The two views as API issue filters (lib/listing.js). A filter is the API's own object, or null for none. A type
+ * alias, not an interface: the request takes its variables as a record, which an interface cannot pass for
+ */
 type IssueFilters = { cycle: object; all: object | null };
 
-type IssueConnection = { nodes: Issue[]; pageInfo: { hasNextPage: boolean } };
+interface IssueConnection { nodes: Issue[]; pageInfo: { hasNextPage: boolean } }
 
-type Viewer = {
+interface Viewer {
   id: string;
   initials: string | null;
   avatarBackgroundColor: Color | null;
   teams: { nodes: MyTeam[] };
   cycle: IssueConnection;
   all: IssueConnection;
-};
+}
 
 /** A team as the API answers it: its states, members and cycles each come in a page */
 type TeamAnswer = Omit<Team, "states" | "members" | "cycles"> & {
@@ -212,10 +215,10 @@ type TeamAnswer = Omit<Team, "states" | "members" | "cycles"> & {
   cycles: { nodes: Cycle[] };
 };
 
-type PageInfo = { hasNextPage: boolean; endCursor: string };
+interface PageInfo { hasNextPage: boolean; endCursor: string }
 
 /** A page of an API list. Every query asks for `pageInfo`; the tests' stand-in leaves it out of one-page answers */
-type Connection<Node> = { nodes: Node[]; pageInfo?: PageInfo };
+interface Connection<Node> { nodes: Node[]; pageInfo?: PageInfo }
 
 type CommentMutation = "commentCreate" | "commentDelete" | "commentResolve" | "commentUnresolve" | "commentUpdate";
 
@@ -248,21 +251,21 @@ type ApiData = {
 } & Partial<Record<CommentMutation, { success: boolean }>>;
 
 /** The body of an API answer */
-type ApiAnswer = { data?: ApiData; errors?: { message: string; extensions?: { code?: string } }[] };
+interface ApiAnswer { data?: ApiData; errors?: { message: string; extensions?: { code?: string } }[] }
 
 type ViewKey = import("./enums.js").ViewKey;
 
-type StatusGroup = { state: WorkflowState; issues: Issue[] };
+interface StatusGroup { state: WorkflowState; issues: Issue[] }
 
-type Display = {
+interface Display {
   by: Ordering;
   reversed: boolean;
   recency: boolean;
   completed: Completed;
-};
+}
 
 /** What every row of one drawing shares (parts/issue-list.js) */
-type Look = { theme: Theme; identifierWidth: number; estimateWidth: number; popupIssueId: string | null };
+interface Look { theme: Theme; identifierWidth: number; estimateWidth: number; popupIssueId: string | null }
 
 type Property = import("./enums.js").Property;
 type Page = import("./enums.js").Page;
@@ -271,6 +274,8 @@ type SourceType = import("./enums.js").SourceType;
 type Side = import("./enums.js").Side;
 type Ordering = import("./enums.js").Ordering;
 type Completed = import("./enums.js").Completed;
+type EstimateScale = import("./enums.js").EstimateScale;
+type StateType = import("./enums.js").StateType;
 type Mark = import("./enums.js").Mark;
 
 // The members of two enums, to name a case of a union by its member
@@ -278,10 +283,10 @@ type KeyActions = typeof import("./enums.js").KeyAction;
 type RequestKinds = typeof import("./enums.js").RequestKind;
 
 /** A copy shortcut (lib/keys.js): the entry, the spellings of its key, the modifiers held with it, the keys shown */
-type CopyKey = { what: CopyWhat; keys: string[]; held: { shift?: boolean; alt?: boolean }; caps: string[] };
+interface CopyKey { what: CopyWhat; keys: string[]; held: { shift?: boolean; alt?: boolean }; caps: string[] }
 
 /** A value of a closed set and its label, as a dropdown offers it (config.js) */
-type NamedOption<T extends string> = { id: T; label: string };
+interface NamedOption<T extends string> { id: T; label: string }
 
 /** What a key press in the panel asks for (lib/keys.js): `do`, and what that one needs */
 type KeyAsk =
@@ -294,7 +299,7 @@ type KeyAsk =
   | { do: KeyActions["COMPOSE" | "OPEN" | "RELOAD" | "DISPLAY" | "UNASSIGN" | "UNTICK"] };
 
 /** A row of the command window. `note` follows its label, dimmed */
-type Choice = {
+interface Choice {
   label: string;
   note?: string;
   icon: NativeElement;
@@ -309,7 +314,7 @@ type Choice = {
   /** The block's name, drawn above it instead of a rule */
   title?: string;
   run: () => void;
-};
+}
 
 /** Work on issues, which the panel does when a popup, a key or a drop asks for it */
 type Work =
@@ -337,14 +342,16 @@ type Ask = Work | { kind: RequestKinds["DISPLAY"]; change: Partial<Display> }
  * What the person wrote of the agent's first message (lib/start.js): the settings' prompts before and after the issue,
  * and the instructions typed in Start's field
  */
-type PromptParts = { preIssuePrompt?: string; instructions?: string; postIssuePrompt?: string };
+interface PromptParts { preIssuePrompt?: string; instructions?: string; postIssuePrompt?: string }
 
 /** A request to the panel: the ids of its issues, and `at` once it is sent, which tells it from the one before */
 type PanelRequest = Ask & { ids: string[]; at?: number };
 
 /** The issue a popup is open on, the overlay of that popup, and the id of the page's control that opened it */
-type OpenOn = { issue: string; owner: string; anchor?: string };
+interface OpenOn { issue: string; owner: string; anchor?: string }
 
+// The popups' props below are type aliases, not interfaces: Herdr takes them as a record, which an interface cannot
+// pass for
 type IssueMenuProps = {
   part: "issue-menu"; issues: Issue[]; teams: Team[]; myId: string; agentName?: string | null; frame?: Bounds;
   origin?: Point; row?: Bounds;
@@ -398,24 +405,24 @@ type PartProps = Opened<PopupProps> | { part?: "button"; overlay?: string } | Pa
  * `post_linear_issue_prompt` ends it, after the issue: each a text, or its lines. `api` is the address of a stand-in
  * for the tracker's API
  */
-type PanelProps = {
+interface PanelProps {
   part?: undefined; overlay?: undefined; agent?: string; pre_linear_issue_prompt?: string | string[];
   post_linear_issue_prompt?: string | string[]; api?: string;
   /** The old name of `pre_linear_issue_prompt`, read when that one is not given */
   start_prompt?: string | string[];
-};
+}
 
 /** An agent people can start, as Herdr lists them: its key and name in the table of programs, and how to run it */
-type Agent = { key: string; name: string; run: string[]; installed: boolean };
+interface Agent { key: string; name: string; run: string[]; installed: boolean }
 
 /** The panel, as the list it draws reads it (parts/issue-list.js) */
 type Panel = import("./parts/panel.js").Panel;
 
 /** One part of the mod. `replaced` is set by a popup that only made way for another one */
-type Part = {
+interface Part {
   render(theme: Theme, context: Context): NativeElement;
   replaced?: boolean;
   release?(): void;
-};
+}
 
 type PartClass = new (props: PartProps, context: Context) => Part;

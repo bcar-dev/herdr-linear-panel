@@ -13,8 +13,9 @@
 - Readability: names say what they hold, and each concept keeps one name: a row with a popup open is "highlighted", the
   issue page is `issuePage`, labels are "applied". Comments say only what the code can't show. Enums replace bare
   strings and numbers, and fixed colors live in `Palette`.
-- Types: no `any` is left. Each part of the panel sees only the panel members it uses, a table entry read by its own key
-  goes through `required`, and files export only what other files import.
+- Types: no `any` is left, and a state type or estimate scale must be one its enum lists. Each part of the panel sees
+  only the panel members it uses, a table entry read by its own key goes through `required`, and files export only what
+  other files import.
 - Linter: new rules catch error-prone code (`===`, braces on every body, a `default` in every `switch`, no `eval`, no
   implicit type conversion, and more), and the layout rules come from `@stylistic/eslint-plugin`. Top-level functions
   use `function`, and private members use `@private` instead of `#`.
