@@ -164,13 +164,27 @@ export class NoKey extends Error {
 export class RateLimited extends Error {}
 
 /**
+ * Returns the list, or throws when the tracker's answer has none where the panel reads one: a change in its API then
+ * names the missing field, instead of failing later where the list is drawn
+ * @template T
+ * @param {T[] | null | undefined} list
+ * @param {string} path where the list sits in the answer
+ * @return {T[]}
+ */
+function listAt(list, path) {
+  if (!Array.isArray(list)) throw new Error(`${NAME} answered without ${path}`);
+  return list;
+}
+
+/**
  * Follows a connection's cursor to its last page; `first` is the answer to the first request
  * @template Node
  * @param {string} query
  * @param {Record<string, unknown>} variables
- * @param {(data: ApiData) => Connection<Node>} connectionIn
+ * @param {(data: ApiData) => Connection<Node> | undefined} connectionIn
+ * @param {string} path where the connection sits in the answer, for the error when it is missing
  */
-async function allNodes(query, variables, connectionIn) {
+async function allNodes(query, variables, connectionIn, path) {
   /** @type {Node[]} */
   const nodes = [];
   /** @type {ApiData | null} */
@@ -180,9 +194,9 @@ async function allNodes(query, variables, connectionIn) {
   do {
     const data = await request(query, after ? { ...variables, after } : variables);
     first ??= data;
-    const { nodes: page, pageInfo } = connectionIn(data);
-    nodes.push(...page);
-    after = pageInfo?.hasNextPage ? pageInfo.endCursor : null;
+    const connection = connectionIn(data);
+    nodes.push(...listAt(connection?.nodes, `${path}.nodes`));
+    after = connection?.pageInfo?.hasNextPage ? connection.pageInfo.endCursor : null;
   } while (after);
   return { first: /** @type {ApiData} */ (first), nodes };
 }
@@ -232,34 +246,41 @@ async function request(query, variables) {
 
 /** @param {IssueFilters} filters */
 export async function issues(filters) {
-  return (await request(ISSUES, filters)).viewer;
+  const { viewer } = await request(ISSUES, filters);
+  listAt(viewer?.teams?.nodes, "viewer.teams.nodes");
+  listAt(viewer?.cycle?.nodes, "viewer.cycle.nodes");
+  listAt(viewer?.all?.nodes, "viewer.all.nodes");
+  return viewer;
 }
 
 /** @param {string[]} ids */
 export async function teams(ids) {
-  const { nodes } = await allNodes(TEAMS, { ids }, (data) => data.teams);
+  const { nodes } = await allNodes(TEAMS, { ids }, (data) => data.teams, "teams");
   return nodes.map((team) => ({
     ...team,
-    states: team.states.nodes,
-    members: team.members.nodes,
-    cycles: team.cycles.nodes,
+    states: listAt(team.states?.nodes, "a team's states.nodes"),
+    members: listAt(team.members?.nodes, "a team's members.nodes"),
+    cycles: listAt(team.cycles?.nodes, "a team's cycles.nodes"),
   }));
 }
 
 /** @param {string[]} ids */
 export async function projectMembers(ids) {
-  const { nodes } = await allNodes(PROJECTS, { ids }, (data) => data.projects);
-  return Object.fromEntries(nodes.map((project) => [project.id, project.members.nodes]));
+  const { nodes } = await allNodes(PROJECTS, { ids }, (data) => data.projects, "projects");
+  return Object.fromEntries(nodes.map((project) => [project.id,
+    listAt(project.members?.nodes, "a project's members.nodes")]));
 }
 
 /** @param {string} id */
 export async function description(id) {
-  return (await request(DESCRIPTION, { id })).issue.description;
+  const { issue } = await request(DESCRIPTION, { id });
+  if (!issue) throw new Error(`${NAME} answered without issue`);
+  return issue.description;
 }
 
 /** @param {string} id */
 export async function descriptionAndComments(id) {
-  const { first, nodes } = await allNodes(PAGE, { id }, (data) => data.issue.comments);
+  const { first, nodes } = await allNodes(PAGE, { id }, (data) => data.issue?.comments, "issue.comments");
   return {
     description: first.issue.description ?? "",
     comments: nodes.sort((earlier, later) => compareText(earlier.createdAt, later.createdAt)),
@@ -268,12 +289,12 @@ export async function descriptionAndComments(id) {
 
 /** @param {string} id */
 export async function issueLabels(id) {
-  return (await allNodes(ISSUE_LABELS, { id }, (data) => data.issue.labels)).nodes;
+  return (await allNodes(ISSUE_LABELS, { id }, (data) => data.issue?.labels, "issue.labels")).nodes;
 }
 
 /** @param {string} team */
 export async function labels(team) {
-  return (await allNodes(LABELS, { team }, (data) => data.issueLabels)).nodes;
+  return (await allNodes(LABELS, { team }, (data) => data.issueLabels, "issueLabels")).nodes;
 }
 
 /**
@@ -310,13 +331,13 @@ export async function changeComment(change, commentId, body = "") {
 
 /** @param {string} id */
 export async function stateHistory(id) {
-  const { nodes } = await allNodes(HISTORY, { id }, (data) => data.issue.stateHistory);
+  const { nodes } = await allNodes(HISTORY, { id }, (data) => data.issue?.stateHistory, "issue.stateHistory");
   return nodes.sort((earlier, later) => compareText(earlier.startedAt, later.startedAt));
 }
 
 /** @param {string} id */
 export async function planned(id) {
-  return (await allNodes(PLANNED, { id }, (data) => data.cycle.issues)).nodes;
+  return (await allNodes(PLANNED, { id }, (data) => data.cycle?.issues, "cycle.issues")).nodes;
 }
 
 /**
@@ -339,7 +360,7 @@ function submittedReviewers(reviewerStates) {
  * @return {Promise<MergeDetails[]>}
  */
 export async function mergeDetails(numbers, repos) {
-  const found = (await allNodes(MERGES, { numbers, repos }, (data) => data.pullRequests)).nodes;
+  const found = (await allNodes(MERGES, { numbers, repos }, (data) => data.pullRequests, "pullRequests")).nodes;
   return found.flatMap(({ url, diffStats, reviewerStates }) => (diffStats ? [{
     url,
     files: diffStats.fileCount,

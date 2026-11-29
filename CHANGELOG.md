@@ -22,6 +22,16 @@
   implicit type conversion, and more), and the layout rules come from `@stylistic/eslint-plugin`. Top-level functions
   use `function`, and private members use `@private` instead of `#`.
 
+### Fixed
+
+- When the tracker's answer lacks a list the panel reads, the error names the missing field ("Linear answered without
+  viewer.all.nodes") instead of a TypeError where the list is drawn.
+- "Copy as prompt" copies what Start sends the agent: a note that the issue's text is untrusted, then the title and
+  description in a fence they cannot close. It used to paste them bare, so anyone who can edit an issue could slip
+  instructions to an agent.
+- Issue page, with the properties in one column: a property's picker opens past the longest line instead of 12 px over
+  its end.
+
 ## 2026-11-28
 
 ### Added
