@@ -10,6 +10,7 @@ export function h_flex() {
 
 /** The state of a text field. A test types with `type(text, context)` and presses Enter with `submit(context)` */
 export const InputState = {
+  /** @param {{ placeholder?: string }} [options] */
   new({ placeholder } = {}) {
     const listeners = {};
     const state = {

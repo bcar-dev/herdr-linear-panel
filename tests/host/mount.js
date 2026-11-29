@@ -7,7 +7,8 @@ import Mod from "../../mods/linear-panel/main.js";
  * timers, which do not run by themselves, with `elapse()` and `tick()`
  */
 export function fakeContext() {
-  const context = {
+  // A stand-in has the members the mod calls, not every member of Herdr's context
+  const context = /** @type {FakeContext} */ (/** @type {unknown} */ ({
     notified: 0,
     stopped: false,
     clipboard: null,
@@ -59,7 +60,7 @@ export function fakeContext() {
         }
       }
     },
-  };
+  }));
   return context;
 }
 
@@ -68,6 +69,8 @@ export function fakeContext() {
  * element. `view` is there for `view.close()`, which Herdr calls when the copy goes, and for the tests that read or set
  * `view.part` directly. Herdr answers `props()` with the props of the running copy. `draw()`, the context and an event
  * sent to the root element (which remembers its copy, elements.js) set them first; reading `view.part` does not
+ * @param {unknown} [props]
+ * @return {Mounted}
  */
 export function mount(props) {
   const context = fakeContext();
@@ -84,7 +87,8 @@ export function mount(props) {
     Object.assign(root.$, { copy: props ?? null });
     return root;
   });
-  return { view, context, draw };
+  // A test reads the part its props picked, whichever it is
+  return { view: /** @type {Mounted["view"]} */ (/** @type {unknown} */ (view)), context, draw };
 }
 
 /**

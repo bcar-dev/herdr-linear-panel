@@ -3,7 +3,7 @@ import { find, hover, icons, press, send, text, walk } from "../host/elements.js
 import { host } from "../host/herdr.js";
 import { ask } from "../../mods/linear-panel/channel.js";
 import { mountOverlay } from "../host/mount.js";
-import { at, settled, startPanel } from "../fixtures.js";
+import { at, partial, settled, startPanel } from "../fixtures.js";
 import assert from "node:assert/strict";
 import { CHIP_PX, CHOICES_CHROME_PX, REQUESTS_KEY, ROW_PX, SPIN_MS, clickOn, enter, identifiers, row,
   updates } from "./panel-helpers.js";
@@ -99,7 +99,9 @@ describe("requests from the popups", () => {
 
   it("copies everything with the comments", async () => {
     const panel = await startPanel();
-    panel.server.comments = [{ body: "Seen it too", createdAt: "2026-11-21T10:00:00.000Z", user: { name: "Ada" } }];
+    panel.server.comments = partial([
+      { body: "Seen it too", createdAt: "2026-11-21T10:00:00.000Z", user: { name: "Ada" } },
+    ]);
     ask({ ids: ["back-1"], kind: "copy", what: "everything" });
     panel.draw();
     await panel.context.idle();
@@ -125,7 +127,7 @@ describe("requests from the popups", () => {
     ask({ ids: ["back-2"], kind: "open" });
     panel.draw();
     await panel.context.idle();
-    ask({ ids: [], kind: "compose", team: { key: "WEB", name: "Website" } });
+    ask({ ids: [], kind: "compose", team: partial({ key: "WEB", name: "Website" }) });
     panel.draw();
     await settled();
     assert.deepEqual(host.ran.slice(-2).map((ran) => ran.args[0]),

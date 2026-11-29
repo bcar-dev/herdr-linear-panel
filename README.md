@@ -152,7 +152,8 @@ taking any new release (`pnpm-workspace.yaml`).
 ```sh
 pnpm install        # once: TypeScript and ESLint, for the two checks below
 pnpm test           # unit tests, and every part driven in a stand-in for Herdr
-pnpm run typecheck  # the strict TypeScript check; needs gpui-kit.d.ts, which Herdr writes into the mod's folder
+pnpm run typecheck  # the strict TypeScript check of the mod, then a lighter check of every test file; needs
+                    # gpui-kit.d.ts, which Herdr writes into the mod's folder
 pnpm run lint       # ESLint: its recommended rules, two-space indent, one call per line in a chain of three or
                     # more, braces around every loop body, top-level functions declared with `function`, `@private`
                     # instead of `#`, and names spelled out (no single letters, no `cx` for a context)
@@ -194,9 +195,11 @@ tests/
   parts/        tests of the parts: clicks, keys, drags
 ```
 
-CI runs the linter, the type check and the tests on every push to `main` and every pull request
-(`.github/workflows/test.yml`). Dependabot proposes updates of the actions and the dev dependencies once a week,
-none younger than ten days (`.github/dependabot.yml`). CI has no Herdr, so it uses the copy of Herdr's
+CI runs the linter, the type check, `pnpm audit` and the tests on every push to `main` and every pull request
+(`.github/workflows/test.yml`). The tests fail there when the mod's coverage drops under 95 % of its lines, or 90 % of
+its branches or functions. A second job loads the mod in a real Herdr on Linux; it may not pass on a runner without a
+GPU, so it does not fail the run. Dependabot proposes updates of the actions and the dev dependencies once a week,
+none younger than ten days (`.github/dependabot.yml`). The first job has no Herdr, so it uses the copy of Herdr's
 `gpui-kit.d.ts` in `vendor/herdr/`, taken from Herdr 0.1.18. After a Herdr update, refresh it:
 `cp mods/linear-panel/gpui-kit.d.ts vendor/herdr/`.
 

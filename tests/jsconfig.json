@@ -1,0 +1,29 @@
+{
+  "// why": [
+    "The tests' type check: every test file, against the mod's types and the stand-ins' (types.d.ts).",
+    "`strict` is off, which TypeScript 7 turns on by default: a test's callbacks need no annotation, and a test may",
+    "read a field it knows is set without proving it. Wrong names, arities and types still fail. The mod's own files",
+    "come in through the tests' imports, and keep their strict check in mods/linear-panel/jsconfig.json.",
+    "`lib` is ES2024, the language of the Node that runs the tests; the mod targets Herdr's ES2022."
+  ],
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "lib": [
+      "ES2024"
+    ],
+    "types": [
+      "node"
+    ],
+    "checkJs": true,
+    "noEmit": true,
+    "maxNodeModuleJsDepth": 0,
+    "strict": false
+  },
+  "include": [
+    "**/*.js",
+    "types.d.ts",
+    "../mods/linear-panel/types.d.ts",
+    "../mods/linear-panel/gpui-kit.d.ts"
+  ]
+}

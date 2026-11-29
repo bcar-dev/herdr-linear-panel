@@ -24,7 +24,24 @@ jobs:
       - run: cp vendor/herdr/gpui-kit.d.ts mods/linear-panel/
       - run: pnpm lint
       - run: pnpm run typecheck
-      # The stand-in for Herdr refuses the element methods this file does not list
-      - run: pnpm test
+      - run: pnpm audit --audit-level high
+      # The tests, failing when the mod's coverage drops under these floors. The stand-in for Herdr refuses the element
+      # methods this file does not list
+      - run: >-
+          node --import ./tests/host/register.js --test --experimental-test-coverage
+          --test-coverage-include="mods/**" --test-coverage-lines=95 --test-coverage-branches=90
+          --test-coverage-functions=90 "tests/**/*.test.js"
         env:
           HERDR_APP_HOME: ${{ github.workspace }}/vendor/herdr
+
+  # Loads the mod in a real Herdr, which the stand-in cannot replace. Herdr's install script takes its latest release,
+  # and a runner has no GPU, so this job may not pass yet and does not fail the run
+  herdr-check:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Herdr's window needs X11's keyboard library and a Vulkan driver, here Mesa's software one
+      - run: sudo apt-get update && sudo apt-get install -y xvfb libxkbcommon-x11-0 libvulkan1 mesa-vulkan-drivers
+      - run: curl -fsSL https://releases.herdr.dev/app/install.sh | sh
+      - run: xvfb-run -a "$HOME/.local/bin/herdr-app" check mods/linear-panel

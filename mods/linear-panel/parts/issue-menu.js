@@ -80,6 +80,7 @@ export class IssueMenu {
     /**
      * Without the entry's bounds, the page opens at the pointer
      * @param {Bounds} [bounds]
+     * @return {Where}
      */
     const besideEntry = (bounds) => (bounds ? { beside: bounds, frame: this.frame, gap: 0 } : { frame: this.frame });
     /**

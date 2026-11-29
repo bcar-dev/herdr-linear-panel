@@ -4,7 +4,7 @@ import { host } from "../host/herdr.js";
 import { ask } from "../../mods/linear-panel/channel.js";
 import { mountOverlay } from "../host/mount.js";
 import { Store } from "../../mods/linear-panel/parts/store.js";
-import { FRAME, at, clickRow, startPanel } from "../fixtures.js";
+import { FRAME, at, clickRow, partial, startPanel } from "../fixtures.js";
 import assert from "node:assert/strict";
 import { fixLogin, slideIn, openFixLoginPage, clickOn } from "./issue-page-helpers.js";
 import { enter } from "./panel-helpers.js";
@@ -362,8 +362,10 @@ describe("the properties in a grid", () => {
     .map((node) => node.$.children.map((child) => child.$.id)
       .filter((id) => propertyLines.includes(id)));
 
-  for (const [columns, expected] of [[1, [propertyLines]], [2, [propertyLines.slice(0, 3), propertyLines.slice(3)]],
-    [3, [propertyLines.slice(0, 2), propertyLines.slice(2, 4), propertyLines.slice(4)]]]) {
+  /** @type {[number, string[][]][]} */
+  const layouts = [[1, [propertyLines]], [2, [propertyLines.slice(0, 3), propertyLines.slice(3)]],
+    [3, [propertyLines.slice(0, 2), propertyLines.slice(2, 4), propertyLines.slice(4)]]];
+  for (const [columns, expected] of layouts) {
     it(`sets the six properties in ${columns} column${columns > 1 ? "s" : ""}`, async () => {
       const panel = await openFixLoginPage();
       panel.view.part.issuePage.columns = columns;
@@ -595,7 +597,7 @@ describe("a list the tracker answers a page at a time", () => {
   it("is read to its last page", async () => {
     const { labels } = await import("../../mods/linear-panel/api.js");
     const panel = await openFixLoginPage();
-    panel.server.labels = ["a", "b", "c", "d", "e"].map((id) => ({ id, name: id }));
+    panel.server.labels = partial(["a", "b", "c", "d", "e"].map((id) => ({ id, name: id })));
     panel.server.labelsPerPage = 2;
     assert.deepEqual((await labels("team-back")).map((label) => label.id), ["a", "b", "c", "d", "e"]);
   });

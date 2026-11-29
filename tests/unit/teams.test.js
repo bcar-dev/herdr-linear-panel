@@ -1,10 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { partial } from "../fixtures.js";
 import { changeable, commonEstimates, commonMembers, commonStates, estimateLabel, estimateText, markFor, moves,
   startedIcon, statusIcon, workflow } from "../../mods/linear-panel/lib/teams.js";
 
+/**
+ * @param {string} name
+ * @param {StateType} type
+ * @param {number} position
+ * @return {WorkflowState}
+ */
 function state(name, type, position) {
-  return { id: name, name, type, position };
+  return partial({ id: name, name, type, position });
 }
 
 describe("workflow", () => {
@@ -25,7 +32,7 @@ describe("statusIcon", () => {
 
   it("has one icon per type, and the plain circle for a type it does not know", () => {
     const types = ["triage", "backlog", "unstarted", "completed", "canceled", "duplicate", "novel"];
-    assert.deepEqual(types.map((type) => statusIcon({ type })), [
+    assert.deepEqual(types.map((type) => statusIcon(partial({ type }))), [
       "status-triage", "status-backlog", "status-unstarted", "status-completed", "status-canceled", "status-duplicate",
       "status-unstarted",
     ]);
@@ -56,38 +63,40 @@ describe("startedIcon", () => {
 
 describe("commonEstimates of one team", () => {
   it("offers the team's scale, with zero and the extended values when the team allows them", () => {
-    assert.deepEqual(commonEstimates([{ issueEstimationType: "fibonacci", issueEstimationAllowZero: true,
-      issueEstimationExtended: true }]), [0, 1, 2, 3, 5, 8, 13, 21]);
-    assert.deepEqual(commonEstimates([{ issueEstimationType: "exponential" }]), [1, 2, 4, 8, 16]);
+    assert.deepEqual(commonEstimates([partial({ issueEstimationType: "fibonacci", issueEstimationAllowZero: true,
+      issueEstimationExtended: true })]), [0, 1, 2, 3, 5, 8, 13, 21]);
+    assert.deepEqual(commonEstimates([partial({ issueEstimationType: "exponential" })]), [1, 2, 4, 8, 16]);
   });
 
   it("offers nothing when the team does not estimate", () => {
-    assert.deepEqual(commonEstimates([{ issueEstimationType: "notUsed" }]), []);
+    assert.deepEqual(commonEstimates([partial({ issueEstimationType: "notUsed" })]), []);
   });
 });
 
 describe("estimateLabel", () => {
   it("words a T-shirt estimate as its size and any other as its number", () => {
-    assert.equal(estimateLabel({ issueEstimationType: "tShirt" }, 5), "L");
-    assert.equal(estimateLabel({ issueEstimationType: "fibonacci" }, 5), "5");
-    assert.equal(estimateLabel({ issueEstimationType: "fibonacci" }, 0), "0");
+    assert.equal(estimateLabel(partial({ issueEstimationType: "tShirt" }), 5), "L");
+    assert.equal(estimateLabel(partial({ issueEstimationType: "fibonacci" }), 5), "5");
+    assert.equal(estimateLabel(partial({ issueEstimationType: "fibonacci" }), 0), "0");
   });
 
   it("is null for no estimate", () => {
-    assert.equal(estimateLabel({ issueEstimationType: "fibonacci" }, null), null);
+    assert.equal(estimateLabel(partial({ issueEstimationType: "fibonacci" }), null), null);
     assert.equal(estimateLabel(undefined, undefined), null);
   });
 });
 
 describe("what several teams have in common", () => {
-  const backend = {
+  /** @type {Team} */
+  const backend = partial({
     states: [state("Done", "completed", 3), state("Todo", "unstarted", 1), state("In QA", "started", 2)],
     members: [{ id: "u2", name: "zoe" }, { id: "u1", name: "Adam" }, { id: "u3", name: "Bob" }],
-  };
-  const frontend = {
+  });
+  /** @type {Team} */
+  const frontend = partial({
     states: [state("Todo", "unstarted", 5), state("Done", "completed", 9), state("Design", "started", 6)],
     members: [{ id: "u1", name: "Adam" }, { id: "u2", name: "zoe" }],
-  };
+  });
 
   it("keeps the statuses every team has, by name, in the first team's workflow order", () => {
     assert.deepEqual(commonStates([backend, frontend]).map((status) => status.name), ["Todo", "Done"]);
@@ -98,37 +107,45 @@ describe("what several teams have in common", () => {
   it("keeps the members of every team, ordered by username", () => {
     assert.deepEqual(commonMembers([backend, frontend]).map((member) => member.name), ["Adam", "zoe"]);
     assert.deepEqual(commonMembers([backend]).map((member) => member.name), ["Adam", "Bob", "zoe"]);
-    const team = { members: [{ id: "a", name: "Zed Young", displayName: "al" },
-      { id: "b", name: "Amy Adams", displayName: "zoe" }] };
+    /** @type {Team} */
+    const team = partial({ members: [{ id: "a", name: "Zed Young", displayName: "al" },
+      { id: "b", name: "Amy Adams", displayName: "zoe" }] });
     assert.deepEqual(commonMembers([team]).map((member) => member.displayName), ["al", "zoe"]);
   });
 
   it("keeps the estimates every scale offers", () => {
-    const fibonacci = { issueEstimationType: "fibonacci", issueEstimationExtended: true };
+    /** @type {Team} */
+    const fibonacci = partial({ issueEstimationType: "fibonacci", issueEstimationExtended: true });
     assert.deepEqual(commonEstimates([fibonacci,
-      { issueEstimationType: "exponential", issueEstimationAllowZero: true }]), [1, 2, 8]);
-    assert.deepEqual(commonEstimates([{ issueEstimationType: "fibonacci" }]), [1, 2, 3, 5, 8]);
-    assert.deepEqual(commonEstimates([{ issueEstimationType: "fibonacci" }, { issueEstimationType: "notUsed" }]), []);
+      partial({ issueEstimationType: "exponential", issueEstimationAllowZero: true })]), [1, 2, 8]);
+    assert.deepEqual(commonEstimates([partial({ issueEstimationType: "fibonacci" })]), [1, 2, 3, 5, 8]);
+    assert.deepEqual(commonEstimates([partial({ issueEstimationType: "fibonacci" }),
+      partial({ issueEstimationType: "notUsed" })]), []);
     assert.deepEqual(commonEstimates([]), []);
   });
 });
 
 describe("changeable", () => {
   const members = [{ id: "u1", name: "Adam" }];
-  const estimating = { issueEstimationType: "fibonacci", states: [state("Todo", "unstarted", 1)], members };
-  const plain = { issueEstimationType: "notUsed", states: [state("Todo", "unstarted", 1)], members };
+  /** @type {Team} */
+  const estimating = partial({ issueEstimationType: "fibonacci", states: [state("Todo", "unstarted", 1)], members });
+  /** @type {Team} */
+  const plain = partial({ issueEstimationType: "notUsed", states: [state("Todo", "unstarted", 1)], members });
 
   it("lists what the issues of these teams can be given together", () => {
     assert.deepEqual(changeable([estimating]), ["status", "priority", "assign", "estimate"]);
     assert.deepEqual(changeable([estimating, plain]), ["status", "priority", "assign"]);
     assert.deepEqual(changeable([plain,
-      { ...plain, states: [state("Doing", "started", 2)], members: [{ id: "u9", name: "Zed" }] }]), ["priority"]);
+      partial({ ...plain, states: [state("Doing", "started", 2)], members: [{ id: "u9", name: "Zed" }] })]),
+    ["priority"]);
   });
 
   it("offers a cycle to the issues of one team with cycles only: a cycle belongs to its team", () => {
-    const cycling = { ...plain, cycles: [{ id: "c1" }] };
+    /** @type {Team} */
+    const cycling = partial({ ...plain, cycles: [{ id: "c1" }] });
     assert.deepEqual(changeable([cycling]), ["status", "priority", "assign", "cycle"]);
-    assert.deepEqual(changeable([cycling, { ...cycling, cycles: [{ id: "c2" }] }]), ["status", "priority", "assign"]);
+    assert.deepEqual(changeable([cycling, partial({ ...cycling, cycles: [{ id: "c2" }] })]),
+      ["status", "priority", "assign"]);
   });
 
   it("leaves only the priority when no team is known", () => {
@@ -146,12 +163,14 @@ describe("markFor", () => {
 });
 
 describe("moves", () => {
-  const teams = new Map([
+  /** @type {Map<string, Team>} */
+  const teams = new Map(partial([
     ["back", { states: [{ id: "back-todo", name: "Todo" }, { id: "back-doing", name: "In Progress" }] }],
     ["front", { states: [{ id: "front-todo", name: "Todo" }, { id: "front-doing", name: "In Progress" }] }],
     ["design", { states: [{ id: "design-todo", name: "Todo" }] }],
-  ]);
-  const issue = (id, team, stateId) => ({ id, team: { id: team }, state: { id: stateId } });
+  ]));
+  /** @type {(id: string, team: string, stateId: string) => Issue} */
+  const issue = (id, team, stateId) => partial({ id, team: { id: team }, state: { id: stateId } });
 
   it("sends each issue to its own team's status of that name", () => {
     const issues = [
@@ -167,8 +186,10 @@ describe("moves", () => {
 });
 
 describe("estimateText", () => {
-  const fibonacci = { issueEstimationType: "fibonacci" };
-  const shirts = { issueEstimationType: "tShirt" };
+  /** @type {Team} */
+  const fibonacci = partial({ issueEstimationType: "fibonacci" });
+  /** @type {Team} */
+  const shirts = partial({ issueEstimationType: "tShirt" });
 
   it("words a number of points as a picker and a property line do, one point in the singular", () => {
     assert.deepEqual([0, 1, 3, 21].map((value) => estimateText(fibonacci, value)),

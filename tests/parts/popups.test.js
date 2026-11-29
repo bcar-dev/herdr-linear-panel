@@ -11,7 +11,10 @@ import { CHIP_PX, CHOICES_CHROME_PX, FIRST_CHOICE_LEAD_PX, ROW_PX, RULE_PX } fro
 import { FRAME_CHROME_PX } from "../../mods/linear-panel/parts/menu.js";
 
 const [fixLogin, auditLog, , landingPage] = sampleIssues();
-/** Returns what a popup asked of the panel, without the time it asked */
+/**
+ * Returns what a popup asked of the panel, without the time it asked
+ * @return {RequestFields}
+ */
 function asked() {
   const { at: _at, ...request } = latestRequest() ?? {};
   return request;
@@ -706,9 +709,11 @@ describe("a popup list that matches nothing", () => {
 describe("a group's page of labels", () => {
   it("is as tall as its few labels and as wide as the longest, with no empty room", async () => {
     const { openLabels } = await import("../../mods/linear-panel/popups.js");
+    /** @type {(name: string) => AnyLabel} */
+    const inGroup = (name) => ({ id: name, name, color: "#fff", isGroup: false, parent: { id: "g" }, team: null });
+    /** @type {AnyLabel[]} */
     const labels = [{ id: "g", name: "G", color: "#fff", isGroup: true, parent: null, team: null },
-      ...["Discovery", "Spec", "Timebox"].map((name) => ({ id: name, name, color: "#fff", isGroup: false,
-        parent: { id: "g" }, team: null }))];
+      ...["Discovery", "Spec", "Timebox"].map(inGroup)];
     openLabels(fixLogin, labels, [], { beside: MENU_ENTRY, frame: FRAME },
       { group: "g", parent: "picker" });
     const page = host.overlays.at(-1);
@@ -718,9 +723,12 @@ describe("a group's page of labels", () => {
   });
 
   it("scrolls, with its rows inside a list of its own", () => {
+    /** @type {(_: unknown, nth: number) => AnyLabel} */
+    const inGroup = (_, nth) => ({ id: `c${nth}`, name: `Label ${nth}`, color: "#fff", isGroup: false,
+      parent: { id: "g" }, team: null });
+    /** @type {AnyLabel[]} */
     const labels = [{ id: "g", name: "G", color: "#fff", isGroup: true, parent: null, team: null },
-      ...Array.from({ length: 14 }, (_, nth) => ({ id: `c${nth}`, name: `Label ${nth}`, color: "#fff",
-        isGroup: false, parent: { id: "g" }, team: null }))];
+      ...Array.from({ length: 14 }, inGroup)];
     const page = mount({ part: "labels", issue: fixLogin, labels, frequent: [], group: "g", parent: "picker",
       list: 310, overlay: "page" });
     assert.deepEqual([find(page.draw(), "label-list").$.style.overflow_y_scroll,
@@ -731,8 +739,10 @@ describe("a group's page of labels", () => {
 describe("a long list at the pointer", () => {
   it("shows as many choices, or labels, as the panel holds, and scrolls past them", async () => {
     const { openChoices, openLabels } = await import("../../mods/linear-panel/popups.js");
+    /** @type {WorkflowState[]} */
     const states = Array.from({ length: 50 }, (_, nth) =>
       ({ id: `s${nth}`, name: `State ${nth}`, type: "unstarted", color: "#ffffff", position: nth }));
+    /** @type {AnyLabel[]} */
     const labels = Array.from({ length: 80 }, (_, nth) =>
       ({ id: `l${nth}`, name: `Label ${nth}`, color: "#ffffff", isGroup: false, parent: null, team: null }));
     const where = { point: { x: 950, y: 100 }, frame: FRAME };
@@ -748,6 +758,7 @@ describe("a long list at the pointer", () => {
 describe("a long page of choices beside a menu", () => {
   it("shows every choice the panel has room for, and scrolls only past that room", async () => {
     const { openChoices } = await import("../../mods/linear-panel/popups.js");
+    /** @type {WorkflowState[]} */
     const states = Array.from({ length: 50 }, (_, nth) =>
       ({ id: `s${nth}`, name: `State ${nth}`, type: "unstarted", color: "#ffffff", position: nth }));
     for (const height of [2000, 700]) {

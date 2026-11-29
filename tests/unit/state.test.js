@@ -5,6 +5,7 @@ import { Drag } from "../../mods/linear-panel/lib/drag.js";
 import { fitWidth, listFit, place, sideOf, textWidth, tooltipSpot } from "../../mods/linear-panel/lib/placement.js";
 import { Selection } from "../../mods/linear-panel/lib/selection.js";
 import { compareText, errorMessage } from "../../mods/linear-panel/lib/text.js";
+import { partial } from "../fixtures.js";
 
 describe("Selection", () => {
   const order = ["a", "b", "c", "d"];
@@ -140,7 +141,7 @@ describe("isDark", () => {
   });
 
   it("treats what is not a color as dark", () => {
-    assert.equal(isDark("theme.chrome"), true);
+    assert.equal(isDark(partial("theme.chrome")), true);
   });
 });
 
@@ -159,7 +160,7 @@ describe("brighten", () => {
   });
 
   it("leaves alone what is not such a color", () => {
-    assert.equal(brighten("red", 0.5), "red");
+    assert.equal(brighten(partial("red"), 0.5), "red");
     assert.equal(brighten("#369", 0.5), "#369");
   });
 });
@@ -215,7 +216,8 @@ describe("place beside, narrow", () => {
   });
 
   it("never flips to the left: it is pulled back inside the panel's right edge instead", () => {
-    const { x } = place({ beside: { x: 1010, y: 200, width: 160, height: 24 }, frame, narrow: true }, 240, 300);
+    const beside = { x: 1010, y: 200, width: 160, height: 24 };
+    const { x } = /** @type {Point} */ (place({ beside, frame, narrow: true }, 240, 300));
     assert.equal(x, 1000 + 316 - 240 - 4);
   });
 });
@@ -294,7 +296,7 @@ describe("mix", () => {
   });
 
   it("gives back the first color when one is not a hex color", () => {
-    assert.equal(mix("#102030", "theme", 0.5), "#102030");
+    assert.equal(mix("#102030", partial("theme"), 0.5), "#102030");
   });
 });
 
@@ -339,7 +341,8 @@ describe("place above", () => {
   it("puts the popup's bottom edge a little over the control, inside the panel", () => {
     const frame = { x: 0, y: 0, width: 400, height: 700 };
     assert.deepEqual(place({ above: { x: 50, y: 500, width: 30, height: 20 }, frame }, 200, 300), { x: 50, y: 194 });
-    assert.equal(place({ above: { x: 50, y: 100, width: 30, height: 20 }, frame }, 200, 300).y, 0);
+    const high = /** @type {Point} */ (place({ above: { x: 50, y: 100, width: 30, height: 20 }, frame }, 200, 300));
+    assert.equal(high.y, 0);
   });
 });
 

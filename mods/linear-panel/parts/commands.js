@@ -90,7 +90,7 @@ function rowIcon(theme, value, states) {
       : svg(icon("no-assignee"))
         .size(FACE_SIZE_PX)
         .text_color(theme.muted);
-    default: return value.cycle ? cycleMark(value.tense, CYCLE_MARK_SIZE_PX, theme.muted)
+    default: return "tense" in value ? cycleMark(value.tense, CYCLE_MARK_SIZE_PX, theme.muted)
       : svg(icon("cycle-none"))
         .size(CYCLE_MARK_SIZE_PX)
         .text_color(theme.muted);

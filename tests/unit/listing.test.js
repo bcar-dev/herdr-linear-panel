@@ -1,17 +1,31 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { byTitle, completedNote, filters, groups, isFinished, points } from "../../mods/linear-panel/lib/listing.js";
+import { partial } from "../fixtures.js";
 
+/**
+ * @param {string} name
+ * @param {StateType} type
+ * @param {number} position
+ * @return {WorkflowState}
+ */
 function state(name, type, position) {
-  return { id: name, name, type, position };
+  return partial({ id: name, name, type, position });
 }
 const backlog = state("Backlog", "backlog", 0);
 const todo = state("Todo", "unstarted", 1);
 const doing = state("In Progress", "started", 2);
 const review = state("In Review", "started", 3);
 const done = state("Done", "completed", 4);
+/**
+ * @param {string} identifier
+ * @param {number} priority
+ * @param {WorkflowState} status
+ * @param {string} [title]
+ * @return {Issue}
+ */
 function issue(identifier, priority, status, title = identifier) {
-  return { identifier, priority, state: status, title };
+  return partial({ identifier, priority, state: status, title });
 }
 function statusNames(list) {
   return list.map((group) => group.state.name);
@@ -52,7 +66,7 @@ describe("groups", () => {
 
   it("puts finished groups after the open ones, and an unknown ordering falls back to priority", () => {
     const more = [...sample, issue("BACK-1", 2, done), issue("BACK-3", 4, backlog)];
-    assert.deepEqual(statusNames(groups(more, { by: "nonsense" })),
+    assert.deepEqual(statusNames(groups(more, partial({ by: "nonsense" }))),
       ["In Review", "In Progress", "Todo", "Backlog", "Done"]);
   });
 
@@ -126,8 +140,10 @@ describe("completedNote", () => {
 
 describe("points", () => {
   it("counts an issue without an estimate for its team's default", () => {
-    const teams = new Map([["back", { defaultIssueEstimate: 1 }], ["front", { defaultIssueEstimate: 0 }]]);
-    const sized = (team, estimate) => ({ team: { id: team }, estimate });
+    /** @type {Map<string, Team>} */
+    const teams = new Map(partial([["back", { defaultIssueEstimate: 1 }], ["front", { defaultIssueEstimate: 0 }]]));
+    /** @type {(team: string, estimate: number | null) => Pick<Issue, "estimate" | "team">} */
+    const sized = (team, estimate) => partial({ team: { id: team }, estimate });
     assert.equal(points([sized("back", 8), sized("back", null), sized("front", null), sized("front", 2),
       sized("gone", null)], teams), 11);
   });
@@ -136,6 +152,6 @@ describe("points", () => {
 describe("isFinished", () => {
   it("is true of completed, canceled and duplicate issues", () => {
     assert.deepEqual(["completed", "canceled", "duplicate", "started", "backlog"]
-      .map((type) => isFinished({ state: { type } })), [true, true, true, false, false]);
+      .map((type) => isFinished(partial({ state: { type } }))), [true, true, true, false, false]);
   });
 });

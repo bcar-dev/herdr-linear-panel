@@ -4,7 +4,7 @@ import * as api from "../../mods/linear-panel/api.js";
 import { ask, latestRequest } from "../../mods/linear-panel/channel.js";
 import { readCache, writeCache } from "../../mods/linear-panel/lib/cache.js";
 import { composeIssue, keySetup, openPage } from "../../mods/linear-panel/tracker.js";
-import { tracker } from "../fixtures.js";
+import { partial, tracker } from "../fixtures.js";
 import { host, reset } from "../host/herdr.js";
 
 /** Starts a fresh app whose fetch is the fake tracker's, or `fetch` when given */
@@ -125,7 +125,7 @@ describe("the tracker's pages", () => {
     assert.deepEqual(host.ran.map((ran) => [ran.command, ran.args[0]]),
       [["open", "linear://linear.app/team/BACK/cycle/12"]]);
     host.ran.length = 0;
-    await composeIssue({ key: "A/B?" });
+    await composeIssue(partial({ key: "A/B?" }));
     assert.equal(host.ran[0].args[0], "linear://linear.app/team/A%2FB%3F/new?assignee=me");
   });
 

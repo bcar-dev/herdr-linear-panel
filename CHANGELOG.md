@@ -21,6 +21,9 @@
 - Linter: new rules catch error-prone code (`===`, braces on every body, a `default` in every `switch`, no `eval`, no
   implicit type conversion, and more), and the layout rules come from `@stylistic/eslint-plugin`. Top-level functions
   use `function`, and private members use `@private` instead of `#`.
+- Tests and CI: `pnpm run typecheck` also checks the tests, against typed stand-ins for Herdr. CI runs `pnpm audit` and
+  fails when coverage drops under 95 % of lines or 90 % of branches or functions. A second job, allowed to fail, loads
+  the mod in Herdr on Linux with `herdr-app check`.
 - Docs: `RECIPE.md` is rewritten from the current code, and the version is 2026.11.29.
 
 ### Fixed
