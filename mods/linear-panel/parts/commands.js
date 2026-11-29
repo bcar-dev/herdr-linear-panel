@@ -306,7 +306,10 @@ export class Commands {
   #line(theme, row, nth) {
     return pillRow(theme, `command-${nth}`, Height.MENU_ROW, { hoverable: false })
       .rounded(Radius.ROW)
-      .when(nth === this.litRow, (element) => element.bg(theme.selected))
+      .role("list_box_option")
+      .aria_selected(row.mark === Mark.ALL)
+      .when(nth === this.litRow, (element) => element.bg(theme.selected)
+        .aria_active_descendant())
       .on_mouse_move((_event, context) => { if (this.litRow !== nth) { this.litRow = nth; context.notify(); } })
       .on_click((_event, context) => { row.run(); context.notify(); })
       .child(div()
@@ -403,6 +406,7 @@ export class Commands {
         .min_h(0);
     return boxed(theme, v_flex()
       .id("commands")
+      .role("dialog")
       .track_focus(this.handle)
       .w_full()
       .when(!this.asPopup, (element) => element.h_full())

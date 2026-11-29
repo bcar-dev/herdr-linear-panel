@@ -19,7 +19,7 @@ import { textWidth } from "../lib/placement.js";
 import { cycleCard, timeInStatus } from "./issue-list.js";
 import { Comments, NEW_THREAD } from "./comments.js";
 import { markdownView } from "./markdown-view.js";
-import { mergeCardOf } from "./merge-card.js";
+import { mergeCard, mergeCardOf } from "./merge-card.js";
 import { Height, ICON_PX, Palette, Radius, Space, Text } from "../style.js";
 
 /** @typedef {import("gpui-base").TextareaState} Field */
@@ -85,6 +85,8 @@ export class IssuePage {
   // The widest property line, in pixels before zoom. Set by `properties`
   widestLinePx = 0;
   diffsOpen = false;
+  /** Whether the page shows inline what the status, cycle and merge request tooltips tell (the D key) */
+  detailsOpen = false;
   columns = PROPERTY_COLUMNS;
   lastSavedTitle = "";
   /** @type {Map<string, { bounds: Bounds, scrolled: number }>} */ notedBounds = new Map();
@@ -145,6 +147,50 @@ export class IssuePage {
       () => { this.lastSavedTitle = ""; });
   }
 
+  /**
+   * Shows or hides the details: the time in each status, the cycle's capacity and the merge requests' changes, which
+   * the pointer otherwise reaches only through tooltips. Showing them asks the tracker for what is not loaded yet
+   * @param {Context} context
+   */
+  toggleDetails(context) {
+    this.detailsOpen = !this.detailsOpen;
+    const issue = this.current();
+    const { cycle } = issue;
+    if (this.detailsOpen) {
+      this.panel.loadStatusHistory(issue, context);
+      if (merges(issue).length) this.panel.loadMergeDetails(issue, context);
+      if (cycle && Date.parse(cycle.startsAt) > Date.now()) this.panel.loadPlannedPoints(cycle, context);
+    }
+    context.notify();
+  }
+
+  /**
+   * The tooltips' cards, each in a box of its own, under a heading
+   * @param {Theme} theme
+   * @param {Issue} issue
+   */
+  details(theme, issue) {
+    if (!this.detailsOpen) return [];
+    const cards = [
+      timeInStatus(this.panel, issue, theme),
+      ...(issue.cycle ? [cycleCard(this.panel, issue, issue.cycle, theme)] : []),
+      ...(merges(issue).length ? [mergeCard(this.panel, issue, theme)] : []),
+    ];
+    return [this.heading(theme, "Details"), ...cards.map((card, nth) => div()
+      .id(`page-detail-${nth}`)
+      .mb(Space.M)
+      .px(Space.L)
+      .flex_none()
+      .rounded(Radius.CARD)
+      .border_1()
+      .border_color(theme.border)
+      .text_size(Text.SMALL)
+      .child(card ? card.element : div()
+        .py(Space.M)
+        .text_color(theme.dim)
+        .child("Loading…")))];
+  }
+
   release() {
     this.comments.release();
     this.title.release();
@@ -185,6 +231,7 @@ export class IssuePage {
       .flex_none()
       .pt(14)
       .pb(5)
+      .role("heading")
       .text_size(Text.SMALL)
       .text_color(theme.muted)
       .child(text);
@@ -208,6 +255,7 @@ export class IssuePage {
       body: tooltip.body,
       side: this.tooltipSide(),
       id: lineId,
+      name: `${tooltip.label}, ${label}`,
       hover: (hovered, context) => { if (hovered) tooltip.entered?.(context); },
     }) : base;
     return this.panel.control(row, action)
@@ -690,7 +738,8 @@ export class IssuePage {
    */
   render(theme, width, close) {
     const issue = this.current();
-    const layoutKey = [Boolean(this.panel.requests.failureMessage), this.diffsOpen, merges(issue).length, zoom(),
+    const layoutKey = [Boolean(this.panel.requests.failureMessage), this.diffsOpen, this.detailsOpen,
+      merges(issue).length, zoom(),
       issue.labels.nodes.map((label) => label.id).join()].join("|");
     if (layoutKey !== this.layoutKey) {
       this.layoutKey = layoutKey;
@@ -741,6 +790,7 @@ export class IssuePage {
         .children(this.diffs(theme, issue))
         .children(this.properties(theme, issue))
         .children(this.labels(theme, issue))
+        .children(this.details(theme, issue))
         .child(div()
           .h(1)
           .mt(14)

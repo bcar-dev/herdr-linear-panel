@@ -87,6 +87,7 @@ one you reached with the arrow keys. Keys that act on a single issue act on that
 | `Cmd+K` | Open the command window on the selected issues |
 | `Esc` | Clear the selection, or close the issue's page |
 | `L` | Change the open issue's labels |
+| `D` | Show or hide the open issue's details: time in each status, the cycle's capacity, the merge requests' changes |
 | `Cmd+Shift+M` | Move the open issue to another team |
 
 The copy shortcuts match Linear's. They copy the selected issues, or else the highlighted one:

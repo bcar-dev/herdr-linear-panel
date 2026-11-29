@@ -182,15 +182,15 @@ export class LabelPicker {
     if (group) {
       const found = this.query.trim() ? matching(this.scope(), this.query) : this.scope();
       const rows = found.map((label) => this.row(theme, label, labels, false));
-      if (!standalone) return frame(theme, "label-group", this.handle).child(list.children(rows));
-      return frame(theme, "label-group", this.handle)
+      if (!standalone) return frame(theme, "label-group", this.handle, "list_box").child(list.children(rows));
+      return frame(theme, "label-group", this.handle, "list_box")
         .child(searchRow(theme, this.input))
         .child(rule(theme))
         .child(list.children(rows));
     }
     const found = this.query.trim() ? matching(labels, this.query) : null;
     const worn = wornRows(labels, this.worn());
-    return frame(theme, "label-picker", this.handle)
+    return frame(theme, "label-picker", this.handle, "list_box")
       .on_mouse_move(this.pages.noteMenuBounds)
       .on_size_change((_size, context) => this.pages.followZoom(context))
       .child(searchRow(theme, this.input, PAGE_KEYS.LABELS.caps))

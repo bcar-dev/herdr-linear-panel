@@ -9,6 +9,8 @@ type FocusHandle = import("gpui-kit").FocusHandle;
 type ClickEvent = import("gpui-kit").ClickEvent;
 type KeyEvent = import("gpui-kit").KeyEvent;
 type MouseButtonEvent = import("gpui-kit").MouseButtonEvent;
+/** What a screen reader announces an element as */
+type Role = import("gpui-kit").Role;
 
 /** A color as Herdr's style methods take it: "#rrggbb" or "#rrggbbaa" */
 type Color = import("gpui-kit").Color;

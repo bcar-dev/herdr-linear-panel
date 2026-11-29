@@ -3,7 +3,7 @@
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { herdrIcon, icon } from "../config.js";
-import { MERGE_COLORS, face } from "../ui.js";
+import { MERGE_COLORS, MERGE_ICONS, face } from "../ui.js";
 import { MergeStanding, initials, merges, reference, reviewedBy, standing, statusAge } from "../lib/merges.js";
 import { PENDING } from "../lib/lookups.js";
 import { textWidth } from "../lib/placement.js";
@@ -29,12 +29,6 @@ const TITLE_BESIDE_PX = 48;
 const TITLE_INDENT_PX = 22;
 const TITLE_WRAP_MARGIN_PX = 60;
 
-/** @type {Record<MergeStanding, string>} */
-const STANDING_ICONS = {
-  [MergeStanding.CLOSED]: "git-pull-request-closed", [MergeStanding.DRAFT]: "git-pull-request-draft",
-  [MergeStanding.MERGED]: "git-merge", [MergeStanding.OPEN]: "git-pull-request",
-};
-
 /** @param {Merge} merge */
 function standingMark(merge) {
   const mergeStanding = standing(merge);
@@ -43,7 +37,7 @@ function standingMark(merge) {
     .flex_none()
     .flex()
     .items_center()
-    .child(svg(icon(STANDING_ICONS[mergeStanding]))
+    .child(svg(icon(MERGE_ICONS[mergeStanding]))
       .size(ICON_PX)
       .text_color(MERGE_COLORS[mergeStanding]));
 }

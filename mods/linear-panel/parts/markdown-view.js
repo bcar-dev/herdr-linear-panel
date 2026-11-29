@@ -34,6 +34,7 @@ export function markdownView(id, markdown, selectable = false) {
         return div()
           .pt(index === 0 ? 0 : HEADING_GAP_TOP_PX)
           .pb(HEADING_GAP_BOTTOM_PX)
+          .role("heading")
           .child(textView(key, text)
             .text_size(HEADING_SIZES_PX[/** @type {keyof typeof HEADING_SIZES_PX} */ (level)])
             .font_bold());

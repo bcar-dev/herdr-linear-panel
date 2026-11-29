@@ -92,17 +92,18 @@ export class Hints {
    * The element needs an id. Pass `id` to tell tooltips apart when several controls share a label. `body(theme)`
    * draws more above the label, or returns null for nothing. Under a body, an empty label leaves the tooltip to the
    * body alone. An element takes one hover handler and the tooltip needs it, so the tooltip's handler runs `hover` for
-   * the element's own use
+   * the element's own use. A screen reader announces `name`, by default the label: a tooltip reaches the pointer only
    * @param {NativeElement} element
    * @param {string} label
    * @param {{
    *   caps?: string[], side?: Tooltip["side"], id?: string, body?: Tooltip["body"],
-   *   hover?: (hovered: boolean, context: Context) => void,
+   *   hover?: (hovered: boolean, context: Context) => void, name?: string,
    * }} options
    */
-  on(element, label, { caps = [], side = Side.BELOW, id = label, body, hover } = {}) {
+  on(element, label, { caps = [], side = Side.BELOW, id = label, body, hover, name = label } = {}) {
     this.#drawnIds.add(id);
     return element
+      .when(name !== "", (named) => named.accessibility_label(name))
       .on_mouse_down("left", (_event, context) => this.#press(id, context))
       .on_mouse_move((event, context) => {
         if (this.#pressed === id || this.tooltip?.id === id || this.#waiting?.id === id) return;

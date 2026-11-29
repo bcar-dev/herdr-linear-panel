@@ -25,10 +25,12 @@ export const boxed = (theme, element) => element.rounded(Radius.BOX)
  * @param {Theme} theme
  * @param {string} id
  * @param {FocusHandle} handle
+ * @param {Role} [role] a menu of actions, a list box of choices, or a dialog
  */
-export const frame = (theme, id, handle) =>
+export const frame = (theme, id, handle, role = "menu") =>
   boxed(theme, v_flex()
     .id(id)
+    .role(role)
     .track_focus(handle)
     .w_full()
     .min_h(0)
@@ -45,6 +47,8 @@ export const frame = (theme, id, handle) =>
 export const item = (theme, id, label, action, isTicked) =>
   pillRow(theme, `item-${id}`, Height.MENU_ROW)
     .rounded(Radius.ROW)
+    .role("list_box_option")
+    .aria_selected(Boolean(isTicked))
     .text_color(theme.foreground)
     .on_click(action)
     .child(h_flex()
@@ -69,6 +73,7 @@ export const item = (theme, id, label, action, isTicked) =>
 export const entry = (theme, id, icon, label, { caps, arrow, lit } = {}) =>
   pillRow(theme, `entry-${id}`, Height.MENU_ROW, { hoverable: lit === undefined })
     .rounded(Radius.ROW)
+    .role("menu_item")
     .text_color(theme.foreground)
     .when(Boolean(lit), (element) => element.bg(theme.selected))
     .child(div()

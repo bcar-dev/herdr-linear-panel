@@ -27,6 +27,8 @@ export function detailKey(panel, page, event, context) {
     panel.openers.pickByKey(issue, property);
   } else if (!isTyping && shortcut === PAGE_KEYS.LABELS) {
     panel.openers.chooseLabelsByKey(issue, context);
+  } else if (!isTyping && shortcut === PAGE_KEYS.DETAILS) {
+    page.toggleDetails(context);
   } else return;
   context.stop_propagation();
 }

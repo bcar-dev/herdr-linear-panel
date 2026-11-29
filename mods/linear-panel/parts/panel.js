@@ -346,12 +346,14 @@ export class Panel {
   /**
    * Makes an element a control of its own: a press on it gives the panel the keyboard, notes where it was pressed
    * (`pressedBounds`, where the popups it opens go), is not the start of a drag, and ends one left hanging by a release
-   * outside the panel. `action(context, event)` runs on a click
+   * outside the panel. `action(context, event)` runs on a click. `role` is what a screen reader announces it as
    * @param {NativeElement} element
    * @param {(context: Context, event: ClickEvent) => void} action
+   * @param {Role} [role]
    */
-  control(element, action) {
+  control(element, action, role = "button") {
     return element
+      .role(role)
       .on_mouse_down("left",
         (event, context) => {
           context.stop_propagation();
