@@ -6,7 +6,7 @@ const OVERFLOW_TOLERANCE_PX = 8;
 export const CONTROL_GAP_PX = 6;
 export const EDGE_MARGIN_PX = 4;
 export const SUBMENU_GAP_PX = 12;
-export const TEXT_CHARACTER_WIDTH_PX = 6;
+const TEXT_CHARACTER_WIDTH_PX = 6;
 
 /**
  * Estimated from the length, since the runtime cannot measure text. `characterPx` is the average width of a character,

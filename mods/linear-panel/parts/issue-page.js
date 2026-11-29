@@ -22,6 +22,12 @@ import { markdownView } from "./markdown-view.js";
 import { mergeCard, mergeCardOf } from "./merge-card.js";
 import { Height, ICON_PX, Palette, Radius, Space, Text } from "../style.js";
 
+/**
+ * The parts of the panel the issue page uses; the type check rejects any other
+ * @typedef {Pick<Panel, "control" | "handle" | "hints" | "hoverControl" | "hoveredControl" | "iconButton"
+ *   | "loadMergeDetails" | "loadPlannedPoints" | "loadStatusHistory" | "openers" | "requests" | "store">} PagePanel
+ */
+
 /** @typedef {import("gpui-base").TextareaState} Field */
 
 const ADD_LABEL_BUTTON_ID = "page-add-label";
@@ -94,7 +100,7 @@ export class IssuePage {
   scroll = ScrollHandle.new();
 
   /**
-   * @param {Panel} panel
+   * @param {PagePanel} panel
    * @param {Issue} issue
    * @param {Context} context
    */

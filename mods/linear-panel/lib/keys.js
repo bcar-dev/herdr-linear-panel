@@ -1,5 +1,6 @@
 // What a key press means
 import { CopyWhat, KeyAction, Property } from "../enums.js";
+import { required } from "./required.js";
 
 /** What a keycap shows for a modifier: a Mac's sign, or the name other systems print for Command and Option */
 export const Keycap = Object.freeze({ ALT: "Alt", COMMAND: "⌘", CTRL: "Ctrl", OPTION: "⌥", SHIFT: "⇧" });
@@ -80,8 +81,7 @@ export function propertyTooltip(page) {
 }
 
 /** @param {Property} page */
-const propertyEntry = (page) =>
-  /** @type {typeof PROPERTIES[number]} */ (PROPERTIES.find((entry) => entry.page === page));
+const propertyEntry = (page) => required(PROPERTIES.find((entry) => entry.page === page), `the property "${page}"`);
 
 /**
  * Every copy shortcut needs the command key, which `caps` leave out: `chordCaps` adds it. `keys` lists each character
@@ -157,7 +157,7 @@ export function panelKey(event, { mac, viewCount, hasTicked, hasLit, canCopy }) 
  */
 const SPELLINGS = {};
 for (const { keys, caps } of COPY_KEYS) {
-  const cap = /** @type {string} */ (caps.at(-1)).toLowerCase();
+  const cap = required(caps.at(-1), "a copy shortcut's key").toLowerCase();
   SPELLINGS[cap] = [...new Set([...SPELLINGS[cap] ?? [], ...keys])];
 }
 

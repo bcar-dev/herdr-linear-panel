@@ -154,7 +154,7 @@ describe("what is kept between runs", () => {
 
   it("does not read what an older version kept", () => {
     host.stored["cache.teams"] = "[[1]]";
-    assert.equal(readCache("teams"), null);
+    assert.deepEqual(readCache("teams", []), []);
   });
 });
 

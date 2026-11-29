@@ -50,8 +50,11 @@ const choice = (row) => ({
   searchText: row.searchText ?? [row.label, row.note].filter(Boolean).join(" "),
 });
 
-/** @param {IssueUpdate} input */
-const update = (input) => /** @type {Ask} */ ({ kind: RequestKind.UPDATE, input });
+/**
+ * @param {IssueUpdate} input
+ * @return {Ask}
+ */
+const update = (input) => ({ kind: RequestKind.UPDATE, input });
 
 /** @param {ChoiceContext} context */
 function statusRows({ targets, teams }) {

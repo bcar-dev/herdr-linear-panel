@@ -6,7 +6,7 @@
  * @param {string} from
  * @param {string} to
  */
-export function span(order, from, to) {
+function span(order, from, to) {
   const fromAt = order.indexOf(from);
   const toAt = order.indexOf(to);
   return fromAt < 0 || toAt < 0 ? [to] : order.slice(Math.min(fromAt, toAt), Math.max(fromAt, toAt) + 1);

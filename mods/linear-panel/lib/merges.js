@@ -26,7 +26,7 @@ export const MergeTint = Object.freeze({ ...MergeStanding, MIXED: "mixed" });
  * @param {Issue} issue
  */
 export const merges = (issue) => issue.attachments.nodes.filter(({ metadata }) => typeof metadata.number === "number")
-  .map(({ sourceType, metadata }) => /** @type {Merge} */ ({ ...metadata, sourceType }));
+  .map(({ sourceType, metadata }) => ({ ...metadata, sourceType }));
 
 /** @type {MergeStatus[]} */
 const STANDING_STATUSES = [MergeStatus.MERGED, MergeStatus.CLOSED, MergeStatus.DRAFT];

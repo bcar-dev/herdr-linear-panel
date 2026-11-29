@@ -20,7 +20,7 @@ const PROSE_FIELDS = ["body", "description"];
  * @param {string} text
  * @param {boolean} [keepBreaks] newlines and tabs stay, for prose; else each becomes a space
  */
-export function cleanText(text, keepBreaks = false) {
+function cleanText(text, keepBreaks = false) {
   const withoutSequences = text.replace(STRING_SEQUENCE, "")
     .replace(CSI_SEQUENCE, "")
     .replace(OTHER_ESCAPE, "");
@@ -31,16 +31,18 @@ export function cleanText(text, keepBreaks = false) {
 }
 
 /**
- * Every string of an answer, however deep, cleaned
- * @param {any} value
+ * Every string of an answer, however deep, cleaned. The answer keeps its shape, so it keeps its type
+ * @template T
+ * @param {T} value
  * @param {string} [field] the name the value has in its parent
- * @return {any}
+ * @return {T}
  */
 export function cleanAnswer(value, field = "") {
-  if (typeof value === "string") return cleanText(value, PROSE_FIELDS.includes(field));
-  if (Array.isArray(value)) return value.map((item) => cleanAnswer(item, field));
+  if (typeof value === "string") return /** @type {T} */ (cleanText(value, PROSE_FIELDS.includes(field)));
+  if (Array.isArray(value)) return /** @type {T} */ (value.map((item) => cleanAnswer(item, field)));
   if (value && typeof value === "object") {
-    return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, cleanAnswer(item, name)]));
+    return /** @type {T} */ (Object.fromEntries(Object.entries(value)
+      .map(([name, item]) => [name, cleanAnswer(item, name)])));
   }
   return value;
 }

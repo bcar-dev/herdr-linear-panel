@@ -1,6 +1,7 @@
 // The mod's name, its option lists, and the sizes and timings that several files share
 import { Completed, CopyWhat, Ordering, ViewKey } from "./enums.js";
 import { copyCaps } from "./lib/keys.js";
+import { required } from "./lib/required.js";
 
 /**
  * The name of this mod's folder under Herdr's home, which addresses its files and overlays: rename the folder with it
@@ -160,13 +161,14 @@ const COPIES = [
 export const PAGE_COPY_ORDER = [CopyWhat.URL, CopyWhat.ID, CopyWhat.BRANCH, CopyWhat.PROMPT];
 
 export const pageCopies = () => PAGE_COPY_ORDER.map((what) => {
-  const { icon: name, pageLabel } = /** @type {typeof COPIES[number]} */ (COPIES.find((entry) => entry.what === what));
-  return { what, icon: name, label: /** @type {string} */ (pageLabel), keys: copyCaps(what) };
+  const { icon: name, pageLabel } = required(COPIES.find((entry) => entry.what === what), `the copy entry "${what}"`);
+  return { what, icon: name, label: required(pageLabel, `the page label of "${what}"`), keys: copyCaps(what) };
 });
 
 /** @param {number} count */
 export const copiesFor = (count) => COPIES.flatMap(({ what, icon: name, label, labelMany, done, doneMany }) => {
   const shownLabel = count === 1 ? label : labelMany;
-  const toast = count === 1 ? done : /** @type {string} */ (doneMany);
-  return shownLabel ? [{ what, icon: name, label: shownLabel, done: toast, keys: copyCaps(what) }] : [];
+  if (!shownLabel) return [];
+  const toast = count === 1 ? done : required(doneMany, `the toast of "${what}" for several issues`);
+  return [{ what, icon: name, label: shownLabel, done: toast, keys: copyCaps(what) }];
 });

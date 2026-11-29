@@ -16,6 +16,13 @@ import { estimateLabel } from "../lib/teams.js";
 import { brightenOnHover, carriedIssue, section } from "./issue-list.js";
 import { Height, ICON_PX, Radius, Space, Text } from "../style.js";
 
+/**
+ * The parts of the panel its drawing reads; the type check rejects any other
+ * @typedef {import("./issue-list.js").ListPanel & Pick<Panel, "closeDetail" | "detail" | "frame" | "iconButton" | "key"
+ *   | "loader" | "pageHasKeyboard" | "pointer" | "refresh" | "requests" | "retaking" | "scroll" | "setup" | "show"
+ *   | "ticked" | "view">} DrawnPanel
+ */
+
 const CLEAR_BUTTON_GLYPH_PX = 13;
 const CLEAR_BUTTON_SIZE_PX = 28;
 const COLUMN_CHARACTER_WIDTH_PX = 7;
@@ -33,7 +40,7 @@ const widest = (texts) => textWidth(
   texts.reduce((longest, text) => (text.length > longest.length ? text : longest), ""), COLUMN_CHARACTER_WIDTH_PX);
 
 /**
- * @param {Panel} panel
+ * @param {DrawnPanel} panel
  * @param {Theme} theme
  */
 function reloadButton(panel, theme) {
@@ -47,7 +54,7 @@ function reloadButton(panel, theme) {
 }
 
 /**
- * @param {Panel} panel
+ * @param {DrawnPanel} panel
  * @param {Theme} theme
  */
 function header(panel, theme) {
@@ -87,7 +94,7 @@ function header(panel, theme) {
 /**
  * The pill sits in a strip of its own under the list, so a click on it never reaches a row behind. The strip stays,
  * flat while nothing is ticked: Herdr animates its height, and the pill, hung from its top, rises from below
- * @param {Panel} panel
+ * @param {DrawnPanel} panel
  * @param {Theme} theme
  */
 function island(panel, theme) {
@@ -167,7 +174,7 @@ function island(panel, theme) {
 }
 
 /**
- * @param {Panel} panel
+ * @param {DrawnPanel} panel
  * @param {Theme} theme
  * @param {import("./issue-page.js").IssuePage} page
  */
@@ -185,7 +192,7 @@ const issueCount = (count, hasMore) => (hasMore ? `${count}+ issues` : `${count}
 /**
  * The total of the view, in the mode the groups' totals are in: the number of issues, or their estimates. Like
  * theirs, it brightens under the pointer, and a click switches the mode of all of them
- * @param {Panel} panel
+ * @param {DrawnPanel} panel
  * @param {Theme} theme
  * @param {Issue[]} issues
  */
@@ -220,7 +227,7 @@ const note = (text, color) => div()
   .child(text);
 
 /**
- * @param {Panel} panel
+ * @param {DrawnPanel} panel
  * @param {Theme} theme
  * @param {typeof VIEWS[number]} entry
  * @param {number} nth
@@ -253,7 +260,7 @@ function pill(panel, theme, { id: view, label, icon: name }, nth) {
 }
 
 /**
- * @param {Panel} panel
+ * @param {DrawnPanel} panel
  * @param {Theme} theme
  */
 const toolbar = (panel, theme) => h_flex()
@@ -284,7 +291,7 @@ const toolbar = (panel, theme) => h_flex()
   .child(reloadButton(panel, theme));
 
 /**
- * @param {Panel} panel
+ * @param {DrawnPanel} panel
  * @param {Theme} theme
  * @param {StatusGroup[]} sections
  */
@@ -344,7 +351,7 @@ const spinner = (theme) => div()
       .spin(SPINNER_TURN_MS)));
 
 /**
- * @param {Panel} panel
+ * @param {DrawnPanel} panel
  * @param {Theme} theme
  * @param {StatusGroup[]} sections
  */
