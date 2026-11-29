@@ -268,9 +268,9 @@ function dialog(width, height, props) {
  * @param {(Where & { point: Point }) | undefined} where
  */
 export function openDisplayOptions(display, where) {
-  return popup(DISPLAY_WIDTH_PX, DISPLAY_HEIGHT_PX,
-    where && { ...where, point: { x: where.point.x - DISPLAY_WIDTH_PX * zoom(), y: where.point.y } },
-    { part: "display", display });
+  /** @type {Where | undefined} */
+  const at = where && { frame: where.frame, point: { x: where.point.x - DISPLAY_WIDTH_PX * zoom(), y: where.point.y } };
+  return popup(DISPLAY_WIDTH_PX, DISPLAY_HEIGHT_PX, at, { part: "display", display });
 }
 
 /**

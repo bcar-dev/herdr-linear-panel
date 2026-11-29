@@ -43,8 +43,8 @@ function styled(restyle) {
   const style = {};
   const recorder = new Proxy({}, {
     get: (_target, name) => (value = true) => {
-      refuseUnknown("style", name);
-      style[name] = value;
+      refuseUnknown("style", String(name));
+      style[String(name)] = value;
       return recorder;
     },
   });
@@ -75,6 +75,9 @@ function record(node, proxy, name, values) {
 /**
  * Returns an element of that kind ("div", "svg", ...). `proxy.$` is what it recorded: { kind, args, id, children,
  * handlers, style, hover, focus }
+ * @param {string} kind
+ * @param {...unknown} args
+ * @return {NativeElement}
  */
 export function element(kind, ...args) {
   const node = { kind, args, id: null, children: [], handlers: {}, style: {}, hover: null, focus: null };
@@ -89,7 +92,8 @@ export function element(kind, ...args) {
       };
     },
   });
-  return proxy;
+  // The proxy answers every element method Herdr has, and records it
+  return /** @type {NativeElement} */ (/** @type {unknown} */ (proxy));
 }
 
 export function* walk(node) {

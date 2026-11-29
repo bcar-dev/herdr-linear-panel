@@ -1,10 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { partial } from "../fixtures.js";
 import { PAGE_KEYS, PROPERTIES, capHeld, commandDown, copyCaps, copyShortcut, noChordModifier, pageShortcut, panelKey,
   propertyKey, typedKey } from "../../mods/linear-panel/lib/keys.js";
 
+/**
+ * Returns the event of a key pressed with the modifiers `held`
+ * @param {string} key
+ * @param {Partial<KeyEvent["modifiers"]>} [held]
+ * @return {KeyEvent}
+ */
 function press(key, held = {}) {
-  return { key, modifiers: { platform: false, control: false, shift: false, alt: false, ...held } };
+  return partial({ key, modifiers: { platform: false, control: false, shift: false, alt: false, ...held } });
 }
 
 describe("typedKey", () => {

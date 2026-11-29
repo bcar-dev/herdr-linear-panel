@@ -11,7 +11,8 @@ function loader() {
   let loads = 0;
   const subject = new Loader(() => {
     loads++;
-    return new Promise((resolve, reject) => running.push((failure) => (failure ? reject(failure) : resolve())));
+    return /** @type {Promise<void>} */ (new Promise((resolve, reject) =>
+      running.push((failure) => (failure ? reject(failure) : resolve()))));
   });
   const finish = async (failure) => {
     running.shift()(failure);

@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { partial } from "../fixtures.js";
 import { chipLabel, clipped, initials, merges, reference, reviewedBy, standing, statusAge, tint }
   from "../../mods/linear-panel/lib/merges.js";
 
 const NOW = Date.parse("2026-11-24T10:00:00.000Z");
+/**
+ * @param {MergeStatus} status
+ * @param {Partial<Merge>} [more]
+ * @return {Merge}
+ */
 function merge(status, more = {}) {
   return {
     sourceType: "gitlab", url: "https://gitlab.com/worklife-io/nuxt-frontend/-/merge_requests/3463", number: 3463,
@@ -17,19 +23,22 @@ const PHOENIX = merge("open", { sourceType: "github", url: "https://github.com/W
 describe("merges", () => {
   it("reads each attachment's merge request, with where it comes from", () => {
     const { sourceType, ...metadata } = merge("merged");
-    assert.deepEqual(merges({ attachments: { nodes: [{ sourceType, metadata }] } }), [merge("merged")]);
+    assert.deepEqual(merges(partial({ attachments: { nodes: [{ sourceType, metadata }] } })), [merge("merged")]);
   });
 
   it("leaves out an attachment that is not a merge request: one with no number", () => {
     const { sourceType, ...metadata } = merge("merged");
     const commit = { sourceType: "github", metadata: { url: "https://github.com/WorklifeCare/phoenix/commit/1a2b" } };
-    assert.deepEqual(merges({ attachments: { nodes: [commit, { sourceType, metadata }] } }), [merge("merged")]);
+    const issue = partial({ attachments: { nodes: [commit, { sourceType, metadata }] } });
+    assert.deepEqual(merges(issue), [merge("merged")]);
   });
 });
 
 describe("standing", () => {
   it("tells merged, closed and draft apart, and treats anything else as open", () => {
-    assert.deepEqual(["merged", "closed", "open", "inReview", "draft"].map((status) => standing(merge(status))),
+    /** @type {MergeStatus[]} */
+    const statuses = ["merged", "closed", "open", "inReview", "draft"];
+    assert.deepEqual(statuses.map((status) => standing(merge(status))),
       ["merged", "closed", "open", "open", "draft"]);
   });
 });

@@ -9,6 +9,7 @@ export const COMMENTS = [
   { id: "c2", body: "Same here", createdAt: "2026-11-21T11:00:00.000Z", parent: { id: "c1" }, botActor: null,
     url: "u2", resolvedAt: null, user: null },
 ];
+/** @type {AnyLabel[]} */
 export const LABELS = [
   { id: "l-okr", name: "OKR", color: "#f2c94c", isGroup: false, parent: null, team: null },
   { id: "l-type", name: "Ticket type", color: "#f2c94c", isGroup: true, parent: null, team: { id: "team-back" } },

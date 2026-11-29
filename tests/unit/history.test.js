@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { timeInStatuses, timeLabel } from "../../mods/linear-panel/lib/history.js";
+import { partial } from "../fixtures.js";
 
-const TRIAGE = { id: "triage", name: "Triage" };
-const DOING = { id: "doing", name: "In Progress" };
-const REVIEW = { id: "review", name: "Code Review" };
+/** @type {WorkflowState} */
+const TRIAGE = partial({ id: "triage", name: "Triage" });
+/** @type {WorkflowState} */
+const DOING = partial({ id: "doing", name: "In Progress" });
+/** @type {WorkflowState} */
+const REVIEW = partial({ id: "review", name: "Code Review" });
 function at(time) {
   return `2026-11-19T${time}.000Z`;
 }

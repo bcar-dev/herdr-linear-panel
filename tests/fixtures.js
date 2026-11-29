@@ -3,10 +3,19 @@ import { find, send } from "./host/elements.js";
 import { host, reset } from "./host/herdr.js";
 import { mount } from "./host/mount.js";
 
+/**
+ * @param {string} id
+ * @param {string} name
+ * @param {StateType} type
+ * @param {number} position
+ * @return {WorkflowState}
+ */
 function state(id, name, type, position) {
   return { id, name, type, position, color: `#${type}` };
 }
+/** @type {Member} */
 const ADA = { id: "ada", name: "Ada Lovelace", displayName: "ada", initials: "AL", avatarBackgroundColor: null };
+/** @type {Member} */
 const ME = { id: "me", name: "Me Myself", displayName: "me", initials: "MM", avatarBackgroundColor: "#123456" };
 
 /** Two-week cycles around the time the tests run: 12 is the current one, 11 the previous, 13 and 14 to come */
@@ -26,7 +35,23 @@ export const CURRENT_CYCLE = {
 };
 export const NEXT_CYCLE = { ...CYCLES[2], description: null, progress: 0, scopeHistory: [] };
 
-/** A team that estimates in Fibonacci points and has cycles, and one that does neither */
+/**
+ * Returns `value` as the type the code under test takes, though it holds only the fields that code reads, so the test
+ * shows what matters to it
+ * @template T
+ * @param {unknown} value
+ * @return {T}
+ */
+export function partial(value) {
+  return /** @type {T} */ (value);
+}
+
+/** @typedef {Team & Pick<MyTeam, "key" | "name">} SampleTeam */
+
+/**
+ * A team that estimates in Fibonacci points and has cycles, and one that does neither
+ * @type {SampleTeam}
+ */
 export const BACK = {
   id: "team-back", key: "BACK", name: "Backend",
   issueEstimationType: "fibonacci", issueEstimationAllowZero: false, issueEstimationExtended: false,
@@ -39,6 +64,7 @@ export const BACK = {
   members: [ME, ADA],
   cycles: CYCLES,
 };
+/** @type {SampleTeam} */
 export const WEB = {
   id: "team-web", key: "WEB", name: "Website",
   issueEstimationType: "notUsed", issueEstimationAllowZero: false, issueEstimationExtended: false,
@@ -49,18 +75,35 @@ export const WEB = {
   cycles: [],
 };
 
+/**
+ * Returns an issue of the team, in its state of that name, with `more` over the defaults
+ * @param {string} identifier
+ * @param {string} title
+ * @param {SampleTeam} team
+ * @param {string} stateName
+ * @param {Partial<Issue>} [more]
+ * @return {Issue}
+ */
 export function issue(identifier, title, team, stateName, more = {}) {
   const id = identifier.toLowerCase();
   return {
     id, identifier, title, url: `https://tracker.test/issue/${identifier}`, priority: 0, estimate: null,
     branchName: `me/${id}`, completedAt: null, canceledAt: null,
     state: team.states.find((status) => status.name === stateName), cycle: null,
-    team: { id: team.id, key: team.key, name: team.name, color: "#b45f45" },
+    team: { id: team.id, key: team.key, name: team.name, color: "#b45f45", icon: null },
     assignee: null, project: null, labels: { nodes: [] }, attachments: { nodes: [] }, ...more,
   };
 }
 
-/** Returns a merge request linked to an issue, as the tracker's attachment holds it. `repo` is "owner/name" */
+/**
+ * Returns a merge request linked to an issue, as the tracker's attachment holds it. `repo` is "owner/name"
+ * @param {SourceType} sourceType
+ * @param {string} repo
+ * @param {number} number
+ * @param {MergeStatus} status
+ * @param {Partial<Merge>} [more]
+ * @return {Issue["attachments"]["nodes"][number]}
+ */
 export function mergeRequest(sourceType, repo, number, status, more = {}) {
   const [repoLogin, repoName] = repo.split("/");
   const url = sourceType === "gitlab" ? `https://gitlab.com/${repo}/-/merge_requests/${number}`
@@ -70,7 +113,12 @@ export function mergeRequest(sourceType, repo, number, status, more = {}) {
     closedAt: status === "closed" ? "2026-11-22T10:00:00.000Z" : null, userLogin: "benjamin.carlier", ...more } };
 }
 
-/** Returns one pull request as the tracker's pull requests query returns it: 6 files, +41 -4, approved by koromyslo */
+/**
+ * Returns one pull request as the tracker's pull requests query returns it: 6 files, +41 -4, approved by koromyslo
+ * @param {string} url
+ * @param {Partial<ApiData["pullRequests"]["nodes"][number]>} [more]
+ * @return {ApiData["pullRequests"]["nodes"][number]}
+ */
 export function pullRequestDetails(url, more = {}) {
   return { url, diffStats: { fileCount: 6, additions: 41, deletions: 4 },
     reviewerStates: [{ lastSubmittedDecision: "approved", reviewer: { displayName: "koromyslo" } }], ...more };
@@ -93,19 +141,22 @@ const REQUEST_KINDS = [
   ["botActor", "page"], ["issueLabels", "labels"], ["commentCreate", "comment"], ["commentUpdate", "comment-change"],
   ["commentDelete", "comment-delete"], ["commentUnresolve", "comment-unresolve"], ["commentResolve", "comment-resolve"],
   ["pullRequests", "merges"], ["issueBatchUpdate", "update"], ["cycle(id", "planned"], ["viewer", "issues"],
-  ["teams(", "teams"], ["stateHistory", "history"], ["{ labels(", "issue-labels"],
+  ["teams(", "teams"], ["stateHistory", "history"], ["{ labels(", "issue-labels"], ["projects(", "projects"],
 ];
 
 /**
  * Returns a fake tracker: `fetch` and `exec` for the fake app, the `issues` it holds (an update changes them), and what
  * it was `asked`, as { kind, variables, url, authorization }. Set `key` to "" for a computer with no API key, `error`
  * to make every request fail with that message, `more` for an API that has more issues than its page. For the pull
- * requests it describes, set `details` on the returned server
+ * requests it describes, set `details` on the returned server. `projectMembers` lists each project's members by its id
+ * @param {TrackerOptions} [options]
+ * @return {FakeServer}
  */
 export function tracker({ issues = sampleIssues(), teams = [BACK, WEB], myTeams = [BACK, WEB], key = "test-key",
-  error = null, more = false } = {}) {
+  error = null, more = false, projectMembers = {} } = {}) {
+  /** @type {FakeServer} */
   const server = { issues, asked: [], key, error, more, history: [], details: [],
-    comments: [], labels: [] };
+    comments: [], labels: [], projectMembers };
   const page = (nodes) => ({ nodes, pageInfo: { hasNextPage: server.more } });
   const answers = {
     issues: () => ({
@@ -139,6 +190,9 @@ export function tracker({ issues = sampleIssues(), teams = [BACK, WEB], myTeams 
     "comment-unresolve": () => ({ commentUnresolve: { success: true } }),
     history: () => ({ issue: { stateHistory: { nodes: server.history } } }),
     "issue-labels": ({ id }) => ({ issue: { labels: { nodes: server.allLabels?.[id] ?? [] } } }),
+    projects: ({ ids }) => ({
+      projects: { nodes: ids.map((id) => ({ id, members: { nodes: server.projectMembers[id] ?? [] } })) },
+    }),
     merges: () => ({ pullRequests: { nodes: server.details } }),
     planned: ({ id }) => ({ cycle: { issues: { nodes: server.issues.filter((issue) => issue.cycle?.id === id)
       .map(({ estimate, team }) => ({ estimate, team })) } } }),
@@ -196,6 +250,8 @@ export function settled() {
  * Starts the panel in a fresh fake app, with a fake tracker behind it. With `load` (the default) the panel has drawn
  * once and its first load has ended. `git(args, options)` answers the git commands, `settings` are the person's (the
  * props of the panel's block in their layout), `app` overrides the fake app, and the rest goes to tracker()
+ * @param {StartOptions} [options]
+ * @return {Promise<Mounted & { server: FakeServer }>}
  */
 export async function startPanel({ load = true, app = {}, git, settings, stored, ...given } = {}) {
   const server = tracker(given);

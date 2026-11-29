@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { pillRow, priorityColor, roundButton } from "../../mods/linear-panel/ui.js";
+import { partial } from "../fixtures.js";
 
-const theme = { hover: "theme.hover" };
+/** @type {Theme} */
+const theme = partial({ hover: "theme.hover" });
 
 describe("pillRow", () => {
   it("is a line that lights up under the pointer, with the corners of a pill", () => {
@@ -33,8 +35,10 @@ describe("roundButton", () => {
 
 describe("priorityColor", () => {
   it("draws urgent in orange, darker on a light theme so that it keeps 3:1 against it, and the rest muted", () => {
-    const dark = { background: "#011627", muted: "#5f7e97" };
-    const light = { background: "#ffffff", muted: "#888888" };
+    /** @type {Theme} */
+    const dark = partial({ background: "#011627", muted: "#5f7e97" });
+    /** @type {Theme} */
+    const light = partial({ background: "#ffffff", muted: "#888888" });
     assert.equal(priorityColor(dark, 1, false), "#f2793a");
     assert.equal(priorityColor(light, 1, false), "#cc5f27");
     assert.equal(priorityColor(light, 1, true), "#888888");

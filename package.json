@@ -12,7 +12,7 @@
   "scripts": {
     "test": "node --import ./tests/host/register.js --test \"tests/**/*.test.js\"",
     "check": "herdr-app check mods/linear-panel",
-    "typecheck": "tsc -p mods/linear-panel/jsconfig.json",
+    "typecheck": "tsc -p mods/linear-panel/jsconfig.json && tsc -p tests/jsconfig.json",
     "lint": "eslint .",
     "link": "ln -s \"$PWD/mods/linear-panel\" \"${HERDR_APP_HOME:-$HOME/.config/herdr-app}/mods/linear-panel\"",
     "reload": "touch -h \"${HERDR_APP_HOME:-$HOME/.config/herdr-app}/mods/linear-panel\"",
@@ -21,6 +21,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@stylistic/eslint-plugin": "^6.0.1",
+    "@types/node": "^26.6.6",
     "eslint": "^10.15.0",
     "typescript": "7.0.2"
   }

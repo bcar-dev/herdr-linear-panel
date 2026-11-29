@@ -1,13 +1,27 @@
 import { describe, it } from "node:test";
 import { click, find, icons, press, text, texts } from "../host/elements.js";
 import { host } from "../host/herdr.js";
-import { ask } from "../../mods/linear-panel/channel.js";
+import { ask, projectMembersOf } from "../../mods/linear-panel/channel.js";
 import { CACHE_SHAPE } from "../../mods/linear-panel/api.js";
-import { clickRow, sampleIssues, settled, startPanel, tracker } from "../fixtures.js";
+import { BACK, CURRENT_CYCLE, clickRow, issue, sampleIssues, settled, startPanel, tracker } from "../fixtures.js";
 import assert from "node:assert/strict";
 import { identifiers, clickOn, startWithoutKey } from "./panel-helpers.js";
 
 describe("loading", () => {
+  it("asks once for the members of the loaded issues' projects, and shares them with the assignee picker", async () => {
+    const project = { id: "project-login", name: "Login" };
+    const zoe = { id: "zoe", name: "Zoe Zed", displayName: "zoe", initials: "ZZ", avatarBackgroundColor: null };
+    const issues = ["BACK-1", "BACK-2"].map((identifier) =>
+      issue(identifier, "Fix login", BACK, "Todo", { cycle: CURRENT_CYCLE, project }));
+    const panel = await startPanel({ issues, projectMembers: { [project.id]: [zoe] } });
+    assert.deepEqual(panel.server.asked.filter((request) => request.kind === "projects")
+      .map((request) => request.variables.ids), [[project.id]]);
+    assert.deepEqual(projectMembersOf(issues), [zoe]);
+    clickOn(panel, "reload");
+    await panel.context.idle();
+    assert.equal(panel.server.kinds().filter((kind) => kind === "projects").length, 2);
+  });
+
   it("asks the address the settings name instead of the tracker's API, for a demo or a test", async () => {
     const local = await startPanel({ settings: { api: "http://localhost:4747/graphql" } });
     assert.deepEqual([...new Set(local.server.asked.map((request) => request.url))], ["http://localhost:4747/graphql"]);
