@@ -1,5 +1,5 @@
 // What a team offers its issues (workflow states, an estimate scale, members) and what several teams have in common
-import { Mark, Property, StateType } from "../enums.js";
+import { EstimateScale, Mark, Property, StateType } from "../enums.js";
 import { byTitle } from "./listing.js";
 import { required } from "./required.js";
 
@@ -73,13 +73,13 @@ export function statusIcon(state, states = []) {
 /**
  * The estimate scales: the values, and the extra ones of an extended scale. T-shirt sizes are stored as Fibonacci
  * points
- * @type {Record<string, { values: number[], extended: number[] }>}
+ * @type {Partial<Record<EstimateScale, { values: number[], extended: number[] }>>}
  */
 const SCALES = {
-  fibonacci: { values: [1, 2, 3, 5, 8], extended: [13, 21] },
-  exponential: { values: [1, 2, 4, 8, 16], extended: [32, 64] },
-  linear: { values: [1, 2, 3, 4, 5], extended: [6, 7] },
-  tShirt: { values: [1, 2, 3, 5, 8], extended: [13, 21] },
+  [EstimateScale.FIBONACCI]: { values: [1, 2, 3, 5, 8], extended: [13, 21] },
+  [EstimateScale.EXPONENTIAL]: { values: [1, 2, 4, 8, 16], extended: [32, 64] },
+  [EstimateScale.LINEAR]: { values: [1, 2, 3, 4, 5], extended: [6, 7] },
+  [EstimateScale.T_SHIRT]: { values: [1, 2, 3, 5, 8], extended: [13, 21] },
 };
 /** @type {Record<number, string>} */
 const SHIRTS = { 1: "XS", 2: "S", 3: "M", 5: "L", 8: "XL", 13: "XXL", 21: "XXXL" };
@@ -98,7 +98,7 @@ function estimates(team) {
  */
 export function estimateLabel(team, value) {
   if (value === null || value === undefined) return null;
-  return (team?.issueEstimationType === "tShirt" && SHIRTS[value]) || String(value);
+  return (team?.issueEstimationType === EstimateScale.T_SHIRT && SHIRTS[value]) || String(value);
 }
 
 /**
@@ -109,7 +109,7 @@ export function estimateLabel(team, value) {
 export function estimateText(team, value) {
   const label = estimateLabel(team, value);
   if (label === null) return "No estimate";
-  return team?.issueEstimationType === "tShirt" ? label : `${label} ${value === 1 ? "Point" : "Points"}`;
+  return team?.issueEstimationType === EstimateScale.T_SHIRT ? label : `${label} ${value === 1 ? "Point" : "Points"}`;
 }
 
 /**

@@ -21,6 +21,12 @@ export const CopyWhat = Object.freeze({
 });
 /** @typedef {typeof CopyWhat[keyof typeof CopyWhat]} CopyWhat */
 
+/** How a team estimates its issues, as the tracker names the scale */
+export const EstimateScale = Object.freeze({
+  EXPONENTIAL: "exponential", FIBONACCI: "fibonacci", LINEAR: "linear", NOT_USED: "notUsed", T_SHIRT: "tShirt",
+});
+/** @typedef {typeof EstimateScale[keyof typeof EstimateScale]} EstimateScale */
+
 export const KeyAction = Object.freeze({
   CHOOSE: "choose", COMMANDS: "commands", COMPOSE: "compose", COPY: "copy", DISPLAY: "display", MOVE: "move",
   OPEN: "open", RELOAD: "reload", TICK: "tick", UNASSIGN: "unassign", UNTICK: "untick", VIEW: "view",
