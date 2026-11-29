@@ -10,6 +10,8 @@
 
 ### Changed
 
+- Start finds the repository and the branch's checkout first (`focusedFolder`, `checkoutsIn`, `checkoutOf`), then moves
+  the issue and opens the space. A folder with no checkout in git's list now fails before the description loads.
 - Readability: names say what they hold, and each concept keeps one name: a row with a popup open is "highlighted", the
   issue page is `issuePage`, labels are "applied". Comments say only what the code can't show. Enums replace bare
   strings and numbers, and fixed colors live in `Palette`.

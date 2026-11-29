@@ -6,7 +6,7 @@ import { CopyWhat } from "./enums.js";
 import { NAME } from "./tracker.js";
 import { copyText } from "./lib/copy.js";
 import { required } from "./lib/required.js";
-import { issuesName } from "./lib/text.js";
+import { errorMessage, issuesName } from "./lib/text.js";
 import { firstMessage, slug, startState, worktrees } from "./lib/start.js";
 
 const DEFAULT_WORKTREES = "~/.herdr/worktrees";
@@ -47,7 +47,7 @@ async function worktreesFolder() {
   try {
     settings = JSON.parse((await readTextFile(file)) ?? "{}");
   } catch (error) {
-    throw new Error(`Start cannot read ${file}: ${error instanceof Error ? error.message : error}`, { cause: error });
+    throw new Error(`Start cannot read ${file}: ${errorMessage(error)}`, { cause: error });
   }
   const directory = (settings.worktrees?.directory ?? DEFAULT_WORKTREES).replace(/^~(?=\/|$)/, home())
     .replace(/\/+$/, "");
@@ -57,7 +57,56 @@ async function worktreesFolder() {
   return directory;
 }
 
+/** @typedef {(args: string[], timeout?: number) => ReturnType<typeof exec>} Git */
+
+/** Returns the folder of the focused pane, else of the active space: Start runs git there */
+function focusedFolder() {
+  const space = spaces().find((candidate) => candidate.active);
+  const pane = focused();
+  if (space?.machine) throw new Error("Start only works in a space on this computer");
+  return panes().find((listed) => listed.pane === pane?.pane)?.cwd || pane?.cwd || space?.folder;
+}
+
 /**
+ * Returns the repository's checkouts, the main one first. It forgets checkouts deleted by hand first: they stay
+ * registered, and would be reused as if they were there
+ * @param {Git} git
+ * @param {string | undefined} folder
+ */
+async function checkoutsIn(git, folder) {
+  if (folder) await git(["worktree", "prune"]);
+  const listed = folder ? await git(["worktree", "list", "--porcelain"]) : null;
+  const checkouts = listed?.code === 0 ? worktrees(listed.stdout) : [];
+  if (!checkouts.length) throw new Error("Start needs the focused pane to be in a git repository");
+  return checkouts;
+}
+
+/**
+ * Returns the folder of the branch's checkout, adding a worktree for it under Herdr's worktrees folder when it has none
+ * @param {Git} git
+ * @param {{ path: string, branch: string | null }[]} checkouts
+ * @param {string} branch
+ */
+async function checkoutOf(git, checkouts, branch) {
+  const existing = checkouts.find((checkout) => checkout.branch === branch)?.path;
+  if (existing) return existing;
+  // The branch name comes from the tracker, and git reads a leading dash as an option
+  if (branch.startsWith("-") || (await git(["check-ref-format", "--branch", branch])).code !== 0) {
+    throw new Error(`Start cannot use "${branch}" as a git branch name`);
+  }
+  const repository = required(checkouts[0], "the main checkout").path.split("/")
+    .pop();
+  const path = `${await worktreesFolder()}/${repository}/${slug(branch)}`;
+  const exists = (await git(["show-ref", "--verify", "--quiet", `refs/heads/${branch}`])).code === 0;
+  const added = await git(exists ? ["worktree", "add", path, branch]
+    : ["worktree", "add", "-b", branch, path, "HEAD"], WORKTREE_ADD_TIMEOUT_MS);
+  if (added.code !== 0) throw new Error((added.stderr || added.stdout).trim() || "git worktree add failed");
+  return path;
+}
+
+/**
+ * Starts work on the issue: checks its branch out in a worktree, moves it to its first started state, and opens a
+ * space there running the agent with the issue as its first message
  * @param {Issue} issue
  * @param {WorkflowState[]} states
  * @param {Agent | null} agent
@@ -65,38 +114,12 @@ async function worktreesFolder() {
  */
 export async function start(issue, states, agent, parts) {
   if (!agent) throw new Error("No agent to start: install one, or name one in the panel's settings");
-  const space = spaces().find((candidate) => candidate.active);
-  const pane = focused();
-  if (space?.machine) throw new Error("Start only works in a space on this computer");
-  const cwd = panes()
-    .find((listed) => listed.pane === pane?.pane)?.cwd || pane?.cwd || space?.folder;
-  /** @param {string[]} args */
-  const git = (args, timeout = GIT_TIMEOUT_MS) => exec("git", args, { cwd, timeout });
-  // Checkouts deleted by hand stay registered and would be reused as if they were there: forget them first
-  if (cwd) await git(["worktree", "prune"]);
-  const worktreeList = cwd ? await git(["worktree", "list", "--porcelain"]) : null;
-  if (!worktreeList || worktreeList.code !== 0) {
-    throw new Error("Start needs the focused pane to be in a git repository");
-  }
+  const folder = focusedFolder();
+  /** @type {Git} */
+  const git = (args, timeout = GIT_TIMEOUT_MS) => exec("git", args, { cwd: folder, timeout });
+  const checkouts = await checkoutsIn(git, folder);
   const description = await api.description(issue.id);
-  const checkouts = worktrees(worktreeList.stdout);
-  const branch = issue.branchName;
-  const [mainCheckout] = checkouts;
-  if (!mainCheckout) throw new Error("Start needs the focused pane to be in a git repository");
-  let path = checkouts.find((checkout) => checkout.branch === branch)?.path;
-  if (!path) {
-    // The branch name comes from the tracker, and git reads a leading dash as an option
-    if (branch.startsWith("-") || (await git(["check-ref-format", "--branch", branch])).code !== 0) {
-      throw new Error(`Start cannot use "${branch}" as a git branch name`);
-    }
-    const repository = mainCheckout.path.split("/")
-      .pop();
-    path = `${await worktreesFolder()}/${repository}/${slug(branch)}`;
-    const exists = (await git(["show-ref", "--verify", "--quiet", `refs/heads/${branch}`])).code === 0;
-    const added = await git(exists ? ["worktree", "add", path, branch]
-      : ["worktree", "add", "-b", branch, path, "HEAD"], WORKTREE_ADD_TIMEOUT_MS);
-    if (added.code !== 0) throw new Error((added.stderr || added.stdout).trim() || "git worktree add failed");
-  }
+  const path = await checkoutOf(git, checkouts, issue.branchName);
   const state = startState(issue, states);
   if (state) await api.update([issue.id], { stateId: state.id });
   const task = firstMessage({ ...issue, description }, NAME, parts);
