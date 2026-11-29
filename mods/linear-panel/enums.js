@@ -6,6 +6,10 @@ export const CommentChange = Object.freeze({
 });
 /** @typedef {typeof CommentChange[keyof typeof CommentChange]} CommentChange */
 
+/** What a comment's menu asks of the issue page itself, besides a CommentChange the tracker applies */
+export const CommentAction = Object.freeze({ CONFIRM_DELETE: "confirm-delete", START_EDIT: "start-edit" });
+/** @typedef {typeof CommentAction[keyof typeof CommentAction]} CommentAction */
+
 export const Completed = Object.freeze({
   ALL: "all", CYCLE: "cycle", DAY: "day", MONTH: "month", NONE: "none", WEEK: "week",
 });
@@ -57,6 +61,10 @@ export const StateType = Object.freeze({
   TRIAGE: "triage", UNSTARTED: "unstarted",
 });
 /** @typedef {typeof StateType[keyof typeof StateType]} StateType */
+
+/** What every group's figure shows: its issue count or its estimate points */
+export const Totals = Object.freeze({ COUNT: "count", POINTS: "points" });
+/** @typedef {typeof Totals[keyof typeof Totals]} Totals */
 
 export const ViewKey = Object.freeze({ ALL: "all", CYCLE: "cycle" });
 /** @typedef {typeof ViewKey[keyof typeof ViewKey]} ViewKey */

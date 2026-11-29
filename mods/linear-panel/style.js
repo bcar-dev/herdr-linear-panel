@@ -42,5 +42,6 @@ export const Palette = Object.freeze({
  * @return {Theme}
  */
 export const withPurposes = (colors) => Object.assign(Object.create(colors), {
-  danger: colors.ansi1, success: colors.done,
+  danger: colors.ansi1,
+  success: colors.done,
 });

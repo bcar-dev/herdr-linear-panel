@@ -1,6 +1,6 @@
-// The panel: my issues by view, grouped by status, and everything that can be done to them from here. It holds what
-// is shown and answers the clicks and keys; panel-view.js draws it, and requests.js does the work. The popups (see
-// popups.js) only ask for it, through channel.js
+// The panel: the signed-in user's issues by view, grouped by status, and what can be done to them. It holds what is
+// shown and answers the clicks and keys; panel-view.js draws it, and requests.js runs the changes. The popups
+// (popups.js) send their requests through channel.js
 import { svg } from "gpui-kit";
 import { ScrollHandle } from "gpui-base";
 import * as api from "../api.js";
@@ -8,9 +8,9 @@ import * as channel from "../channel.js";
 import * as dock from "../dock.js";
 import { checking, knownAgents } from "herdr";
 import { COMPLETED, ORDERINGS, RELOAD_EVERY_MS, VIEWS, icon } from "../config.js";
-import { Completed, Ordering, RequestKind, ViewKey } from "../enums.js";
+import { Completed, Ordering, RequestKind, Totals, ViewKey } from "../enums.js";
 import { isMac, openPage } from "../tracker.js";
-import { focusSoon, lit, roundButton } from "../ui.js";
+import { focusSoon, litColor, roundButton } from "../ui.js";
 import { readSetting, writeSetting } from "../lib/cache.js";
 import { Drag } from "../lib/drag.js";
 import { filters, groups } from "../lib/listing.js";
@@ -26,12 +26,15 @@ import { detailKey, listKey } from "./panel-keys.js";
 import { Requests } from "./requests.js";
 import { Setup } from "./setup.js";
 import { Store } from "./store.js";
-import { Height } from "../style.js";
+import { Height, ICON_PX } from "../style.js";
 
 const DETAIL_APPEAR_DELAY_MS = 30;
 const DETAIL_RELEASE_DELAY_MS = SLIDE_MS + 60;
 const DETAIL_SETTLE_DELAY_MS = SLIDE_MS + 40;
-const ICON_BUTTON_GLYPH_PX = 14;
+
+/** How a setting stores a boolean */
+const Flag = Object.freeze({ OFF: "0", ON: "1" });
+/** @typedef {typeof Flag[keyof typeof Flag]} Flag */
 
 /**
  * The stored value when it is the id of one of the options
@@ -45,16 +48,16 @@ const stored = (name, options) => options.find(({ id }) => id === readSetting(na
 function storedNames(name) {
   try {
     const names = JSON.parse(readSetting(name) ?? "[]");
-    return Array.isArray(names) ? names.filter((name) => typeof name === "string") : [];
+    return Array.isArray(names) ? names.filter((entry) => typeof entry === "string") : [];
   } catch {
     return [];
   }
 }
 
 export class Panel {
-  /** @type {Agent[]} the programs people can start, as Herdr knows them. Asked once: Herdr asks a shell for them */
+  /** @type {Agent[]} the programs the user can start. Read once: Herdr asks a shell for them */
   agents = [];
-  /** @type {Bounds | undefined} the panel's bounds in the window, as the pointer last told */
+  /** @type {Bounds | undefined} the panel's bounds in the window, as of the last pointer move */
   frame;
   /** @type {IssuePage | null} */
   detail = null;
@@ -82,15 +85,15 @@ export class Panel {
   constructor(settings, context) {
     this.settings = settings;
     this.requests = new Requests(this);
-    api.use(settings.api, (ms) => new Promise((resolve) => context.timer.after(ms, () => resolve())));
+    api.configure(settings.api, (ms) => new Promise((resolve) => context.timer.after(ms, () => resolve())));
     this.view = stored("view", VIEWS) ?? ViewKey.CYCLE;
     this.display = {
       by: stored("order", ORDERINGS) ?? Ordering.PRIORITY,
-      reversed: readSetting("reversed") === "1",
-      recency: readSetting("recency") !== "0",
+      reversed: readSetting("reversed") === Flag.ON,
+      recency: readSetting("recency") !== Flag.OFF,
       completed: stored("completed", COMPLETED) ?? Completed.WEEK,
     };
-    this.totals = readSetting("totals") === "count" ? "count" : "points";
+    this.totals = readSetting("totals") === Totals.COUNT ? Totals.COUNT : Totals.POINTS;
     this.folded = new Set(storedNames("folded"));
     this.store = new Store();
     this.openers = new Openers(this);
@@ -100,7 +103,7 @@ export class Panel {
     this.setup = new Setup();
     this.handle = context.focus_handle();
     channel.reset();
-    this.keyboardAt = channel.givenBack();
+    this.keyboardAt = channel.keyboardGivenBackAt();
     // `herdr-app check` draws the panel once and ends: work started now would outlive it
     if (checking()) return;
     context.spawn(async (context) => {
@@ -126,7 +129,7 @@ export class Panel {
   }
 
   ticked() {
-    const loaded = this.store.index();
+    const loaded = this.store.issuesById();
     return this.selection.list()
       .flatMap((id) => loaded.get(id) ?? []);
   }
@@ -143,8 +146,8 @@ export class Panel {
   }
 
   /**
-   * A reload the person asked for (R, the reload button) also reads again what the panel otherwise reads once a run:
-   * the teams, projects and labels
+   * A reload the user asks for (R or the reload button) also reloads what the panel otherwise loads once per run: the
+   * teams, projects and labels
    * @param {Context} context
    */
   refresh(context) {
@@ -159,10 +162,10 @@ export class Panel {
     store.apply(viewer);
     this.selection.keepOnly(new Set(store.issues[this.view].map((issue) => issue.id)));
     this.requests.settle(store.loadProjects(), "the projects", context);
-    this.requests.settle(store.allLabels(), "the labels of an issue", context);
-    // The issues wait for the teams never seen; the others show with what was kept, and are updated when the answer
+    this.requests.settle(store.loadAllIssueLabels(), "the labels of an issue", context);
+    // Issues wait for a team never loaded before. Otherwise they show with the cached teams, updated when the answer
     // comes
-    const unseen = store.unseenTeams();
+    const unseen = store.hasUnseenTeams();
     const teams = store.loadTeams();
     if (!teams) return;
     if (unseen) return teams;
@@ -177,7 +180,7 @@ export class Panel {
    * @param {Context} context
    */
   retake(context) {
-    const at = channel.givenBack();
+    const at = channel.keyboardGivenBackAt();
     if (!at || at === this.keyboardAt) return;
     this.keyboardAt = at;
     this.retaking = true;
@@ -197,8 +200,8 @@ export class Panel {
   redisplay(change, context) {
     Object.assign(this.display, change);
     writeSetting("order", this.display.by);
-    writeSetting("reversed", this.display.reversed ? "1" : "0");
-    writeSetting("recency", this.display.recency ? "1" : "0");
+    writeSetting("reversed", this.display.reversed ? Flag.ON : Flag.OFF);
+    writeSetting("recency", this.display.recency ? Flag.ON : Flag.OFF);
     writeSetting("completed", this.display.completed);
     if (change.completed) this.loader.reload(context);
   }
@@ -232,11 +235,11 @@ export class Panel {
 
   /**
    * @param {Issue} issue
-   * @param {boolean} on
+   * @param {boolean} hovered
    * @param {Context} context
    */
-  hover(issue, on, context) {
-    const highlightedId = on ? issue.id : this.highlightedId === issue.id ? null : this.highlightedId;
+  hover(issue, hovered, context) {
+    const highlightedId = hovered ? issue.id : this.highlightedId === issue.id ? null : this.highlightedId;
     if (highlightedId === this.highlightedId) return;
     this.highlightedId = highlightedId;
     context.notify();
@@ -272,18 +275,18 @@ export class Panel {
 
   /**
    * @param {string} id
-   * @param {boolean} on
+   * @param {boolean} hovered
    * @param {Context} context
    */
-  hoverControl(id, on, context) {
-    const hoveredControl = on ? id : this.hoveredControl === id ? null : this.hoveredControl;
+  hoverControl(id, hovered, context) {
+    const hoveredControl = hovered ? id : this.hoveredControl === id ? null : this.hoveredControl;
     if (hoveredControl === this.hoveredControl) return;
     this.hoveredControl = hoveredControl;
     context.notify();
   }
 
   /**
-   * The tooltip of an issue's status mark tells its stays in each status
+   * The status mark's tooltip shows how long the issue stayed in each status
    * @param {Issue} issue
    * @param {Context} context
    */
@@ -292,7 +295,7 @@ export class Panel {
   }
 
   /**
-   * The tooltip of a cycle to come tells the points planned in it
+   * An upcoming cycle's tooltip shows the points planned in it
    * @param {Cycle} cycle
    * @param {Context} context
    */
@@ -301,7 +304,7 @@ export class Panel {
   }
 
   /**
-   * The tooltip of an issue's merge requests tells what they changed and who reviewed them
+   * The merge requests' tooltip shows what they changed and who reviewed them
    * @param {Issue} issue
    * @param {Context} context
    */
@@ -312,11 +315,11 @@ export class Panel {
 
   /**
    * Until the labels arrive, a press that wants the label picker only asks for them and opens nothing
-   * @param {string} team
+   * @param {string} teamId
    * @param {Context} context
    */
-  loadLabels(team, context) {
-    this.requests.settle(this.store.loadLabels(team), "the labels", context);
+  loadLabels(teamId, context) {
+    this.requests.settle(this.store.loadLabels(teamId), "the labels", context);
   }
 
   /**
@@ -335,7 +338,7 @@ export class Panel {
 
   /** @param {Context} context */
   switchTotals(context) {
-    this.totals = this.totals === "count" ? "points" : "count";
+    this.totals = this.totals === Totals.COUNT ? Totals.POINTS : Totals.COUNT;
     writeSetting("totals", this.totals);
     context.notify();
   }
@@ -368,14 +371,14 @@ export class Panel {
    */
   aim(group, context) {
     if (this.drag.pressed === null) return;
-    const isOwnGroup = this.store.index()
+    const isOwnGroup = this.store.issuesById()
       .get(this.drag.pressed)?.state.name === group.state.name;
     if (this.drag.aim(group.state.name, isOwnGroup)) context.notify();
   }
 
   /**
-   * A release on a row. Where the press began, before the pointer carried anything, it ends a click, which opens the
-   * issue's page in the panel, or with the command key held, in the tracker. Otherwise it is a drop
+   * A release on a row. On the pressed row, before anything was carried, it ends a click: it opens the issue's page, or
+   * the issue in the tracker with the command key held. Otherwise it is a drop
    * @param {Issue} issue
    * @param {StatusGroup} group
    * @param {Context} context
@@ -441,7 +444,7 @@ export class Panel {
    */
   drop(group, context) {
     const pressed = this.drag.drop();
-    const loaded = this.store.index();
+    const loaded = this.store.issuesById();
     context.notify();
     if (pressed === null) return;
     const dragged = this.selection.has(pressed) ? this.selection.list() : [pressed];
@@ -451,22 +454,23 @@ export class Panel {
 
   /**
    * A round button with an icon, a tooltip and a click. Under the pointer the icon goes brighter and the circle around
-   * it stays as it is. A hover style does not recolor an icon, which takes its color when it is described, so the panel
-   * notes which button is under the pointer (`hoveredControl`)
+   * it stays as it is. A hover style does not recolor an icon, whose color is set when the element is built, so the
+   * panel notes which button is under the pointer (`hoveredControl`)
    * @param {Theme} theme
    * @param {{ id: string, name: string, label: string, action: (context: Context) => void, caps?: string[],
-   *   glyph?: number, size?: number, bordered?: boolean, side?: Tooltip["side"] }} button
+   *   glyphPx?: number, size?: number, bordered?: boolean, side?: Tooltip["side"] }} button
    */
-  iconButton(theme, { id, name, label, action, caps = [], glyph = ICON_BUTTON_GLYPH_PX,
+  iconButton(theme, { id, name, label, action, caps = [], glyphPx = ICON_PX,
     size = Height.ICON_BUTTON, bordered = true, side }) {
     const circle = roundButton(id, size)
       .when(bordered, (element) => element.border_1()
         .border_color(theme.border));
-    const hover = (/** @type {boolean} */ on, /** @type {Context} */ context) => this.hoverControl(id, on, context);
+    const hover = (/** @type {boolean} */ hovered, /** @type {Context} */ context) =>
+      this.hoverControl(id, hovered, context);
     return this.control(this.hints.on(circle, label, { caps, side, id, hover }), action)
       .child(svg(icon(name))
-        .size(glyph)
-        .text_color(lit(theme, this.hoveredControl === id || channel.litAnchor() === id)));
+        .size(glyphPx)
+        .text_color(litColor(theme, this.hoveredControl === id || channel.litAnchor() === id)));
   }
 
   /**
@@ -478,7 +482,7 @@ export class Panel {
     // A popup open over the panel takes the pointer: no tooltip stays up or comes up meanwhile, since the control it
     // hangs from is never told the pointer left
     if (channel.popups().length) this.hints.clear();
-    this.requests.serveAsked(context);
+    this.requests.serveRequests(context);
     this.retake(context);
     const sections = this.sections();
     this.visibleIds = sections.filter((group) => !this.folded.has(group.state.name))

@@ -48,13 +48,13 @@ describe("the loader", () => {
 
   it("keeps the spinner of a change while a quiet load ends, and stops it once the change ends", async () => {
     const { subject, context, finish } = loader();
-    subject.begin();
+    subject.beginChange();
     subject.reloadQuietly(context);
     await finish();
     context.elapse();
     assert.ok(subject.spinning);
-    subject.end();
-    subject.unspin(context);
+    subject.endChange();
+    subject.stopSpinner(context);
     context.elapse();
     assert.ok(!subject.spinning);
   });

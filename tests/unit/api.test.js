@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 import * as api from "../../mods/linear-panel/api.js";
-import { ask, pending } from "../../mods/linear-panel/channel.js";
+import { ask, latestRequest } from "../../mods/linear-panel/channel.js";
 import { readCache, writeCache } from "../../mods/linear-panel/lib/cache.js";
 import { composeIssue, keySetup, openPage } from "../../mods/linear-panel/tracker.js";
 import { tracker } from "../fixtures.js";
@@ -11,24 +11,24 @@ import { host, reset } from "../host/herdr.js";
 function connect(fetch) {
   const server = tracker();
   reset({ exec: server.exec, fetch: fetch ?? server.fetch });
-  api.use(undefined);
+  api.configure(undefined);
   return server;
 }
 
-const shells = () => host.ran.filter((ran) => ran.command === "sh").length;
+const shellRunCount = () => host.ran.filter((ran) => ran.command === "sh").length;
 
 describe("the address of the API", () => {
-  it("takes https anywhere, and http only on this computer", () => {
+  it("accepts https anywhere, and http only on the local machine", () => {
     for (const address of ["https://api.linear.app/graphql", "http://localhost:4747/graphql",
       "http://127.0.0.1/graphql", "http://[::1]:4747/graphql"]) assert.equal(api.checkedEndpoint(address), address);
   });
 
-  it("refuses the rest, before the key goes anywhere", async () => {
+  it("refuses any other address before the key is sent", async () => {
     for (const address of ["http://example.com/graphql", "ftp://localhost/x", "not an address"]) {
       assert.throws(() => api.checkedEndpoint(address), /must be an https address/);
     }
     const server = connect();
-    api.use("http://example.com/graphql");
+    api.configure("http://example.com/graphql");
     await assert.rejects(() => api.description("back-1"), /must be an https address/);
     assert.deepEqual(server.asked, []);
   });
@@ -41,15 +41,15 @@ describe("the API key", () => {
     connect(async (url, options) => ({ ...(await server.fetch(url, options)), status }));
     await api.description("back-1");
     await api.description("back-1");
-    assert.equal(shells(), 1);
+    assert.equal(shellRunCount(), 1);
     status = 401;
     await api.description("back-1");
     status = 200;
     await api.description("back-1");
-    assert.equal(shells(), 2);
+    assert.equal(shellRunCount(), 2);
   });
 
-  it("is not kept when there is none", async () => {
+  it("is read again when none was set", async () => {
     const server = connect();
     server.key = "";
     await assert.rejects(() => api.description("back-1"), api.NoKey);
@@ -73,14 +73,14 @@ describe("requests", () => {
       { nodes: [{ id: "b", states: { nodes: [] }, members: { nodes: [] }, cycles: { nodes: [] } }],
         pageInfo: { hasNextPage: false, endCursor: "end" } },
     ];
-    const afters = [];
+    const cursors = [];
     connect(async (_url, options) => {
       const { variables } = JSON.parse(options.body);
-      afters.push(variables.after);
+      cursors.push(variables.after);
       return { status: 200, json: async () => ({ data: { teams: pages[variables.after ? 1 : 0] } }) };
     });
     assert.deepEqual((await api.teams(["a", "b"])).map((team) => team.id), ["a", "b"]);
-    assert.deepEqual(afters, [undefined, "next"]);
+    assert.deepEqual(cursors, [undefined, "next"]);
   });
 
   it("update says how many issues changed when a later request fails", async () => {
@@ -104,7 +104,7 @@ describe("requests", () => {
     assert.deepEqual((await api.issueLabels("back-1")).map((label) => label.id), ["l1"]);
   });
 
-  it("changeComment says so when the field of its own mutation is not a success", async () => {
+  it("changeComment fails unless the field of its own mutation reports success", async () => {
     connect(async () => ({ status: 200, json: async () => ({ data: { commentResolve: { success: false } } }) }));
     await assert.rejects(() => api.changeComment("resolve", "c1"), /refused/);
     connect(async () => ({ status: 200, json: async () => ({ data: { commentUpdate: { success: true } } }) }));
@@ -125,7 +125,7 @@ describe("the tracker's pages", () => {
     assert.equal(host.ran[0].args[0], "linear://linear.app/team/A%2FB%3F/new?assignee=me");
   });
 
-  it("says so when nothing opens the page", async () => {
+  it("notifies when nothing opens the page", async () => {
     reset({ exec: () => ({ code: 1 }) });
     assert.equal(await openPage("https://linear.app/x"), false);
     assert.match(host.notes[0].title, /^Could not open https:\/\/linear\.app\/x/);
@@ -140,7 +140,7 @@ describe("the tracker's pages", () => {
 describe("what is kept between runs", () => {
   beforeEach(() => reset());
 
-  it("answers the fallback for a missing, corrupt or misshapen entry", () => {
+  it("returns the fallback for a missing, corrupt or misshapen entry", () => {
     assert.deepEqual(readCache("teams", []), []);
     host.stored["cache.v1.teams"] = "{ nope";
     assert.deepEqual(readCache("teams", []), []);
@@ -163,8 +163,8 @@ describe("requests of the panel's popups", () => {
 
   it("two asks within one millisecond are told apart", () => {
     ask({ ids: ["a"], kind: "open" });
-    const first = pending().at;
+    const first = latestRequest().at;
     ask({ ids: ["b"], kind: "open" });
-    assert.ok(pending().at > first);
+    assert.ok(latestRequest().at > first);
   });
 });

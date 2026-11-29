@@ -38,7 +38,7 @@ describe("the icon tables", () => {
     assert.deepEqual(files.filter((name) => !code.includes(`"${name}"`)), []);
   });
 
-  // The tick, chevrons, spinner and terminal come from the mod Herdr ships for its own chrome (config.js `shipped`).
+  // The tick, chevrons, spinner and terminal come from the mod Herdr ships for its own chrome (config.js `herdrIcon`).
   // Without Herdr installed, as in CI, there is nothing to look in
   it("borrow only icons that Herdr ships", (testContext) => {
     const home = process.env.HERDR_APP_HOME ?? join(homedir(), ".config", "herdr-app");
@@ -46,7 +46,7 @@ describe("the icon tables", () => {
     if (!existsSync(folder)) return testContext.skip("Herdr is not installed here");
     const borrowed = [...new Set(sources(MOD)
       .join("\n")
-      .matchAll(/shipped\("([\w-]+)"\)/g)
+      .matchAll(/herdrIcon\("([\w-]+)"\)/g)
       .map((match) => match[1]))];
     assert.ok(borrowed.length);
     assert.deepEqual(borrowed.filter((name) => !existsSync(join(folder, `${name}.svg`))), []);

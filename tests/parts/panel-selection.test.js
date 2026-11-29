@@ -18,17 +18,17 @@ describe("ticking", () => {
 
   it("shows a row's box only under the pointer or when it is ticked, and never moves the row for it", async () => {
     const panel = await startPanel();
-    const hidden = (id) => find(panel.draw(), `tick-${id}`).$.style.invisible === true;
-    assert.deepEqual([hidden("back-1"), hidden("back-2")], [true, true]);
+    const isHidden = (id) => find(panel.draw(), `tick-${id}`).$.style.invisible === true;
+    assert.deepEqual([isHidden("back-1"), isHidden("back-2")], [true, true]);
     hover(row(panel.draw(), "back-1"), true, panel.context);
-    assert.deepEqual([hidden("back-1"), hidden("back-2")], [false, true]);
+    assert.deepEqual([isHidden("back-1"), isHidden("back-2")], [false, true]);
     // Shown, the box is outlined in gray, in the accent only under the pointer itself, and filled once ticked
     const box = find(panel.draw(), "tick-back-1").$;
     assert.deepEqual([box.style.border_color, box.hover, box.style.bg],
       ["theme.input", { border_color: "theme.accent" }, "theme.background"]);
     clickOn(panel, "tick-back-1");
     hover(row(panel.draw(), "back-1"), false, panel.context);
-    assert.deepEqual([hidden("back-1"), hidden("back-2")], [false, true]);
+    assert.deepEqual([isHidden("back-1"), isHidden("back-2")], [false, true]);
   });
 
   it("ticks and unticks the issue under the pointer on x", async () => {
@@ -64,13 +64,13 @@ describe("ticking", () => {
   it("names the box and its key while the pointer is on it, one box at a time", async () => {
     const panel = await startPanel();
     enter(panel);
-    const bounds = (y) => ({ ...at(915, y), bounds: { x: 908, y, width: 14, height: 14 } });
+    const moveAt = (y) => ({ ...at(915, y), bounds: { x: 908, y, width: 14, height: 14 } });
     const root = panel.draw();
-    send(root, find(root, "tick-back-1"), "on_mouse_move", bounds(150), panel.context);
+    send(root, find(root, "tick-back-1"), "on_mouse_move", moveAt(150), panel.context);
     panel.context.elapse();
     assert.match(text(panel.draw()), /Select issue X$/);
     hover(find(root, "tick-back-1"), false, panel.context);
-    send(root, find(root, "tick-back-2"), "on_mouse_move", bounds(220), panel.context);
+    send(root, find(root, "tick-back-2"), "on_mouse_move", moveAt(220), panel.context);
     panel.context.elapse();
     // The fake app handed the box's bounds to the panel as its own. Told its own again, it can place the tooltip
     enter(panel);
@@ -80,8 +80,10 @@ describe("ticking", () => {
   it("draws ticked rows that follow each other as one block, square where they meet", async () => {
     const panel = await startPanel({ app: { stored: { view: "all" } } });
     clickOn(panel, "tick-back-2");
-    const corners = (id) => { const { rounded_t, rounded_b } = row(panel.draw(), id).$.style; return [rounded_t,
-      rounded_b]; };
+    const corners = (id) => {
+      const { rounded_t, rounded_b } = row(panel.draw(), id).$.style;
+      return [rounded_t, rounded_b];
+    };
     assert.deepEqual([corners("back-2"), corners("web-7")], [[7, 7], [7, 7]]);
     clickOn(panel, "tick-web-7");
     assert.deepEqual([corners("back-2"), corners("web-7"), corners("back-1")], [[7, 0], [0, 7], [7, 7]]);

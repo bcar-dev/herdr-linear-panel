@@ -117,7 +117,7 @@ describe("keys", () => {
     assert.deepEqual(panel.server.kinds(), ["issues", "teams", "issues", "teams"]);
   });
 
-  it("asks which team a new issue is for on c, among my teams", async () => {
+  it("asks which team a new issue is for on c, among the signed-in user's teams", async () => {
     const panel = await startPanel();
     press(panel.draw(), "c", panel.context);
     const [picker] = host.overlays;
@@ -127,7 +127,7 @@ describe("keys", () => {
     assert.deepEqual([picker.width, picker.height, picker.at], [200, 100, "pointer"]);
   });
 
-  it("opens the tracker's composer at once when I have one team", async () => {
+  it("opens the tracker's composer at once when the signed-in user has one team", async () => {
     const panel = await startPanel({ myTeams: [WEB] });
     clickOn(panel, "new-issue");
     assert.deepEqual(host.ran.at(-1).args, ["linear://linear.app/team/WEB/new?assignee=me"]);

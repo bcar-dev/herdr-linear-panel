@@ -2,6 +2,8 @@
 import { layout, run, shared, setShared } from "herdr";
 import { SLOT } from "./tracker.js";
 
+/** The side panels that ship with Herdr, which the list starts from */
+const DEFAULT_PANELS = ["files", "changes"];
 const PANEL = "panel";
 const PANELS = "workspace.panels";
 const STACK = "panel-body";
@@ -35,6 +37,6 @@ export const hide = () => run("layout.hide", { id: PANEL });
 
 /** The tab bar restores a space's side panel only when that panel is in this list */
 export function register() {
-  const panels = /** @type {string[]} */ (shared(PANELS)) ?? ["files", "changes"];
+  const panels = /** @type {string[]} */ (shared(PANELS)) ?? DEFAULT_PANELS;
   if (!panels.includes(SLOT)) setShared(PANELS, [...panels, SLOT]);
 }

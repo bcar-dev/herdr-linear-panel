@@ -2,8 +2,8 @@
 // Drawing only. What the list shows is read from the panel; every press, release and click is handed back to it
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { icon, priorityEntry, shipped } from "../config.js";
-import { Property, StateType } from "../enums.js";
+import { Priority, herdrIcon, icon, priorityEntry } from "../config.js";
+import { Property, StateType, Totals } from "../enums.js";
 import { drawnColor, openCycle, openLink } from "../tracker.js";
 import { cycleMark, mergeMark, priorityColor, priorityMark, statusMark, zoom } from "../ui.js";
 import { completedNote, isFinished, points } from "../lib/listing.js";
@@ -17,7 +17,6 @@ import { mergeCard } from "./merge-card.js";
 import { estimateLabel, statusIcon } from "../lib/teams.js";
 import { Height, ICON_PX, Palette, Radius, Space, Text } from "../style.js";
 
-const ABOUT_HEIGHT_PX = 20;
 const CARRIED_OPACITY = 0.5;
 const CYCLE_CARD_HEIGHT_PX = 76;
 const CYCLE_CARD_MAX_WIDTH_PX = 320;
@@ -25,8 +24,8 @@ const CYCLE_CARD_PADDING_PX = 12;
 const CYCLE_CARD_ROW_HEIGHT_PX = 22;
 const CYCLE_FACT_GAP_PX = 16;
 const CYCLE_FIGURE_GAP_PX = 4;
-const CYCLE_ICON_PX = 14;
 const CYCLE_TITLE_INDENT_PX = 22;
+const DESCRIPTION_LINE_HEIGHT_PX = 20;
 const FOLD_BUTTON_HEIGHT_PX = 18;
 const FOLD_BUTTON_WIDTH_PX = 15;
 const GHOST_MAX_WIDTH_PX = 320;
@@ -35,35 +34,37 @@ const GHOST_OFFSET_Y_PX = 10;
 const PERCENT = 100;
 const ROW_MARK_PX = 13;
 /**
- * The least target WCAG 2.2 asks. A negative margin would win back the width, but in a group sized by its content Herdr
- * then lays the group out as if it were empty, and the title draws over the identifier
+ * The smallest target size WCAG 2.2 asks for. A negative margin would win back the width, but in a group sized by its
+ * content Herdr then lays the group out as if it were empty, and the title draws over the identifier
  */
 const STATUS_BUTTON_PX = 24;
 const STATUS_HOVER_BRIGHTNESS = 0.32;
 const STATUS_TIP_HEIGHT_PX = 36;
+/** Beside a status's name: its icon, the time and the gaps between them */
 const STATUS_TIP_LABEL_REST_PX = 64;
 const STATUS_TIP_MAX_WIDTH_PX = 260;
 const STATUS_TIP_MIN_WIDTH_PX = 170;
 const STATUS_TIP_ROW_HEIGHT_PX = 24;
 const TICKED_ALPHA = 0.2;
 const TICKED_HOVER_ALPHA = 0.3;
+/** Muted between the done percentage and the scope, which stand out */
+const WORD_BEFORE_SCOPE = "of";
 
 /**
- * Colors a small mark and brightens it under the pointer. A hover style would not do: it recolors text, but an icon
- * takes its color when it is described. So the panel notes which mark is under the pointer (`hoveredControl`) and
- * draws again
+ * Colors a small mark and brightens it under the pointer. A hover style recolors text but not an icon, whose color is
+ * set when the element is built, so the panel notes the mark under the pointer (`hoveredControl`) and draws again
  * @param {Panel} panel
  * @param {NativeElement} mark
  * @param {string} id
  * @param {Color} color
- * @param {Color} bright
+ * @param {Color} hoveredColor
  * @param {{
  *   popupOpen?: boolean, tooltip?: { label: string, caps: string[], body?: Tooltip["body"] },
  *   entered?: (context: Context) => void,
  * }} options
  */
-export function warming(panel, mark, id, color, bright, { popupOpen = false, tooltip, entered } = {}) {
-  const colored = mark.id(id).text_color(panel.hoveredControl === id && !popupOpen ? bright : color);
+export function brightenOnHover(panel, mark, id, color, hoveredColor, { popupOpen = false, tooltip, entered } = {}) {
+  const colored = mark.id(id).text_color(panel.hoveredControl === id && !popupOpen ? hoveredColor : color);
   /** @type {(hovered: boolean, context: Context) => void} */
   const hover = (hovered, context) => {
     panel.hoverControl(id, hovered, context);
@@ -77,9 +78,9 @@ export function warming(panel, mark, id, color, bright, { popupOpen = false, too
  * @param {Panel} panel
  * @param {Theme} theme
  * @param {string} id
- * @param {Parameters<typeof warming>[5]} options
+ * @param {Parameters<typeof brightenOnHover>[5]} options
  */
-const chip = (panel, theme, id, options) => warming(panel,
+const chip = (panel, theme, id, options) => brightenOnHover(panel,
   h_flex()
     .h(20)
     .px(6)
@@ -93,7 +94,7 @@ const chip = (panel, theme, id, options) => warming(panel,
   id, theme.muted, theme.foreground, options);
 
 /**
- * Answers the element with its size, which places the tooltip, or null until the tracker has answered
+ * Returns the element and its size, which places the tooltip, or null until the tracker answers
  * @param {Panel} panel
  * @param {Issue} issue
  * @param {Theme} theme
@@ -104,7 +105,6 @@ export function timeInStatus(panel, issue, theme) {
   const states = panel.store.teams.get(issue.team.id)?.states;
   if (!spans) return null;
   const times = timeInStatuses(spans, Date.now());
-  // Beside a status's name: its icon, the time and the gaps between them
   const width = fitWidth(times.map(({ state }) => state.name), STATUS_TIP_LABEL_REST_PX, STATUS_TIP_MIN_WIDTH_PX,
     STATUS_TIP_MAX_WIDTH_PX);
   const card = v_flex()
@@ -145,21 +145,21 @@ export function timeInStatus(panel, issue, theme) {
  */
 export function cycleCard(panel, issue, cycle, theme) {
   const now = Date.now();
-  const when = tense(cycle, panel.store.teams.get(issue.team.id)?.cycles ?? [], now);
-  const left = weekdaysLeft(cycle, now);
-  const facts = [TENSE_LABELS[when] ?? "",
-    when === CycleTense.CURRENT ? `${left} ${left === 1 ? "weekday" : "weekdays"} left` : dateRange(cycle)]
-    .filter(Boolean);
-  // A cycle to come has nothing done yet: it tells the points planned in it, once the tracker has answered. "of" is
-  // muted, the figures are not
-  const ahead = Date.parse(cycle.startsAt) > now;
-  const figures = ahead ? [String(panel.store.plannedPointsByCycleId.get(cycle.id) ?? "…")]
-    : [`${Math.round(cycle.progress * PERCENT)}%`, "of", String(cycle.scopeHistory.at(-1) ?? 0)];
-  const about = cycle.description?.split("\n")[0]?.trim() ?? "";
-  const last = CYCLE_ICON_PX + figures.reduce((sum, figure) => sum + CYCLE_FIGURE_GAP_PX + textWidth(figure), 0)
+  const cycleTense = tense(cycle, panel.store.teams.get(issue.team.id)?.cycles ?? [], now);
+  const daysLeft = weekdaysLeft(cycle, now);
+  const timeFact = cycleTense === CycleTense.CURRENT
+    ? `${daysLeft} ${daysLeft === 1 ? "weekday" : "weekdays"} left` : dateRange(cycle);
+  const facts = [TENSE_LABELS[cycleTense] ?? "", timeFact].filter(Boolean);
+  // An upcoming cycle has nothing done yet: it shows the points planned in it, once the tracker answers
+  const isUpcoming = Date.parse(cycle.startsAt) > now;
+  const figures = isUpcoming ? [String(panel.store.plannedPointsByCycleId.get(cycle.id) ?? "…")]
+    : [`${Math.round(cycle.progress * PERCENT)}%`, WORD_BEFORE_SCOPE, String(cycle.scopeHistory.at(-1) ?? 0)];
+  const name = cycleName(cycle);
+  const descriptionLine = cycle.description?.split("\n")[0]?.trim() ?? "";
+  const lastRowWidth = ICON_PX + figures.reduce((sum, figure) => sum + CYCLE_FIGURE_GAP_PX + textWidth(figure), 0)
     + facts.reduce((sum, fact) => sum + CYCLE_FACT_GAP_PX + textWidth(fact), 0);
-  const width = Math.ceil(Math.min(CYCLE_CARD_MAX_WIDTH_PX,
-    CYCLE_CARD_PADDING_PX + Math.max(CYCLE_TITLE_INDENT_PX + textWidth(cycleName(cycle)), textWidth(about), last)));
+  const width = Math.ceil(Math.min(CYCLE_CARD_MAX_WIDTH_PX, CYCLE_CARD_PADDING_PX
+    + Math.max(CYCLE_TITLE_INDENT_PX + textWidth(name), textWidth(descriptionLine), lastRowWidth)));
   const card = v_flex()
     .w(width)
     .px(6)
@@ -170,18 +170,18 @@ export function cycleCard(panel, issue, cycle, theme) {
       .flex_none()
       .gap(Space.M)
       .items_center()
-      .child(cycleMark(when, CYCLE_ICON_PX, theme.muted))
+      .child(cycleMark(cycleTense, ICON_PX, theme.muted))
       .child(div()
         .flex_1()
         .min_w(0)
         .truncate()
-        .child(cycleName(cycle))))
-    .children(about ? [div()
-      .h(ABOUT_HEIGHT_PX)
+        .child(name)))
+    .children(descriptionLine ? [div()
+      .h(DESCRIPTION_LINE_HEIGHT_PX)
       .flex_none()
       .truncate()
       .text_color(theme.muted)
-      .child(about)] : [])
+      .child(descriptionLine)] : [])
     .child(div()
       .h(1)
       .my(7)
@@ -196,23 +196,19 @@ export function cycleCard(panel, issue, cycle, theme) {
         .flex_none()
         .gap(Space.XS)
         .items_center()
-        .child(ahead ? svg(icon("estimate"))
+        .child(svg(icon(isUpcoming ? "estimate" : progressIcon(cycle.progress)))
           .size(ICON_PX)
           .flex_none()
-          .text_color(theme.muted)
-        : svg(icon(progressIcon(cycle.progress)))
-          .size(ICON_PX)
-          .flex_none()
-          .text_color(Palette.CYCLE_BLUE))
+          .text_color(isUpcoming ? theme.muted : Palette.CYCLE_BLUE))
         .children(figures.map((figure) => div()
           .flex_none()
-          .when(figure === "of",
+          .when(figure === WORD_BEFORE_SCOPE,
             (element) => element.text_color(theme.muted))
           .child(figure))))
       .children(facts.map((fact) => div()
         .flex_none()
         .child(fact))));
-  return { element: card, width, height: CYCLE_CARD_HEIGHT_PX + (about ? ABOUT_HEIGHT_PX : 0) };
+  return { element: card, width, height: CYCLE_CARD_HEIGHT_PX + (descriptionLine ? DESCRIPTION_LINE_HEIGHT_PX : 0) };
 }
 
 /**
@@ -239,16 +235,17 @@ export function section(panel, group, look) {
 }
 
 /**
- * The figure is switched for every group by a click on any: estimate points (with the triangle) or issue count
+ * The figure is the group's estimate points (with the estimate icon) or its issue count. A click on any group's figure
+ * switches every group
  * @param {Panel} panel
  * @param {StatusGroup} group
  * @param {Theme} theme
  */
 function heading(panel, group, theme) {
-  const counting = panel.totals === "count";
+  const counting = panel.totals === Totals.COUNT;
   const note = group.state.type === StateType.COMPLETED
     ? completedNote(panel.display.completed, panel.display.recency) : "";
-  const figure = warming(panel, h_flex()
+  const figure = brightenOnHover(panel, h_flex()
     .h(22)
     .px(5)
     .flex_none()
@@ -257,7 +254,7 @@ function heading(panel, group, theme) {
     .rounded(Radius.CHIP)
     .cursor_pointer(),
   `total-${group.state.id}`, theme.muted, theme.foreground);
-  const arrow = warming(panel, div()
+  const arrow = brightenOnHover(panel, div()
     .w(FOLD_BUTTON_WIDTH_PX)
     .h(FOLD_BUTTON_HEIGHT_PX)
     .flex_none()
@@ -312,7 +309,7 @@ function tickBox(panel, issue, theme, popupOpen) {
   const shows = ticked || (!popupOpen && panel.highlightedId === issue.id);
   const box = div()
     .id(`tick-${issue.id}`)
-    .size(14)
+    .size(ICON_PX)
     .flex_none()
     .flex()
     .items_center()
@@ -328,7 +325,7 @@ function tickBox(panel, issue, theme, popupOpen) {
   // targets smaller than 24 px when no other target is that close
   return panel.control(hinted, (context, event) => panel.tick(issue, event.modifiers.shift, context))
     .mr(Space.XXS)
-    .when(ticked, (element) => element.child(svg(shipped("check"))
+    .when(ticked, (element) => element.child(svg(herdrIcon("check"))
       .size(10)
       .text_color(theme.accent_foreground)));
 }
@@ -341,17 +338,17 @@ function tickBox(panel, issue, theme, popupOpen) {
  */
 function priorityControl(panel, issue, theme, popupOpen) {
   const finished = isFinished(issue);
-  const urgent = issue.priority === 1 && !finished;
-  const plain = priorityColor(theme, issue.priority, finished);
-  const urgency = warming(panel, div()
-    .size(14)
+  const urgent = issue.priority === Priority.URGENT && !finished;
+  const color = priorityColor(theme, issue.priority, finished);
+  const box = brightenOnHover(panel, div()
+    .size(ICON_PX)
     .flex_none()
     .flex()
     .items_center()
     .justify_center(),
-  `priority-${issue.id}`, plain, urgent ? plain : theme.foreground,
+  `priority-${issue.id}`, color, urgent ? color : theme.foreground,
   { popupOpen, tooltip: propertyTooltip(Property.PRIORITY) });
-  return panel.control(urgency, () => panel.openers.pick(issue, Property.PRIORITY))
+  return panel.control(box, () => panel.openers.pick(issue, Property.PRIORITY))
     .child(svg(icon(priorityEntry(issue.priority).icon))
       .size(ICON_PX));
 }
@@ -365,7 +362,7 @@ function priorityControl(panel, issue, theme, popupOpen) {
  */
 function statusControl(panel, issue, theme, popupOpen, team) {
   const stateColor = drawnColor(issue.state.color);
-  const status = warming(panel, div()
+  const box = brightenOnHover(panel, div()
     .size(STATUS_BUTTON_PX)
     .flex_none()
     .flex()
@@ -379,7 +376,7 @@ function statusControl(panel, issue, theme, popupOpen, team) {
     },
     entered: (context) => panel.loadStatusHistory(issue, context),
   });
-  return panel.control(status, () => panel.openers.pick(issue, Property.STATUS))
+  return panel.control(box, () => panel.openers.pick(issue, Property.STATUS))
     .child(svg(icon(statusIcon(issue.state, team?.states)))
       .size(ICON_PX));
 }
@@ -396,7 +393,7 @@ function chips(panel, issue, theme, popupOpen, team, estimateWidth) {
   const estimate = estimateLabel(team, issue.estimate);
   const { cycle } = issue;
   const linked = merges(issue);
-  const size = warming(panel, h_flex()
+  const estimateChip = brightenOnHover(panel, h_flex()
     .h(20)
     .pr(4)
     .gap(Space.XS)
@@ -406,12 +403,12 @@ function chips(panel, issue, theme, popupOpen, team, estimateWidth) {
     .text_size(Text.CAPTION),
   `estimate-${issue.id}`, theme.muted, theme.foreground,
   { popupOpen, tooltip: propertyTooltip(Property.ESTIMATE) });
-  const term = cycle && chip(panel, theme, `cycle-${issue.id}`, {
+  const cycleChip = cycle && chip(panel, theme, `cycle-${issue.id}`, {
     popupOpen,
     tooltip: { label: "", caps: [], body: (theme) => cycleCard(panel, issue, cycle, theme) },
     entered: (context) => { if (Date.parse(cycle.startsAt) > Date.now()) panel.loadPlannedPoints(cycle, context); },
   });
-  const requests = linked.length > 0 && chip(panel, theme, `merges-${issue.id}`, {
+  const mergesChip = linked.length > 0 && chip(panel, theme, `merges-${issue.id}`, {
     popupOpen,
     tooltip: { label: "", caps: [], body: (theme) => mergeCard(panel, issue, theme) },
     entered: (context) => panel.loadMergeDetails(issue, context),
@@ -420,11 +417,11 @@ function chips(panel, issue, theme, popupOpen, team, estimateWidth) {
     .flex_none()
     .gap(Space.XS)
     .items_center()
-    .children(requests ? [panel.control(requests, () => { for (const merge of linked) openLink(merge.url); })
+    .children(mergesChip ? [panel.control(mergesChip, () => { for (const merge of linked) openLink(merge.url); })
       .on_mouse_down("right", (_event, context) => context.stop_propagation())
       .child(mergeMark(tinted(linked), ROW_MARK_PX))
       .child(chipLabel(linked))] : [])
-    .children(term && cycle ? [panel.control(term, () => openCycle(issue, cycle))
+    .children(cycleChip && cycle ? [panel.control(cycleChip, () => openCycle(issue, cycle))
       .on_mouse_down("right", (event, context) => {
         context.stop_propagation();
         panel.handle.focus();
@@ -432,7 +429,7 @@ function chips(panel, issue, theme, popupOpen, team, estimateWidth) {
       })
       .child(cycleMark(tense(cycle, team?.cycles ?? [], Date.now()), ROW_MARK_PX))
       .child(String(cycle.number))] : [])
-    .children(estimate === null ? [] : [panel.control(size, () => panel.openers.pick(issue, Property.ESTIMATE))
+    .children(estimate === null ? [] : [panel.control(estimateChip, () => panel.openers.pick(issue, Property.ESTIMATE))
       .child(div()
         .w(ROW_MARK_PX)
         .flex_none()
@@ -460,7 +457,8 @@ function row(panel, issue, group, { theme, identifierWidth, estimateWidth, popup
   const ticked = selection.has(issue.id);
   const popupOpen = popupIssueId !== null;
   const { pressed } = drag;
-  const carried = drag.isCarrying() && pressed !== null && (pressed === issue.id || (ticked && selection.has(pressed)));
+  const isCarried = drag.isCarrying() && pressed !== null
+    && (pressed === issue.id || (ticked && selection.has(pressed)));
   return h_flex()
     .id(`issue-${issue.id}`)
     .h(Height.ROW)
@@ -477,7 +475,7 @@ function row(panel, issue, group, { theme, identifierWidth, estimateWidth, popup
     // style
     .when(!popupOpen && panel.highlightedId === issue.id,
       (element) => element.bg(ticked ? withAlpha(theme.accent, TICKED_HOVER_ALPHA) : theme.hover))
-    .when(carried, (element) => element.opacity(CARRIED_OPACITY))
+    .when(isCarried, (element) => element.opacity(CARRIED_OPACITY))
     .on_hover((hovered, context) => panel.hover(issue, hovered, context))
     .on_mouse_down("left", (event) => drag.press(issue.id, event.position))
     .on_mouse_move((_event, context) => {
@@ -511,16 +509,16 @@ function row(panel, issue, group, { theme, identifierWidth, estimateWidth, popup
 }
 
 /**
- * It sits beside the pointer, not under it: the group beneath must still get the release
+ * The carried issue sits beside the pointer, not under it: the group beneath must still get the release
  * @param {Panel} panel
  * @param {Theme} theme
  */
-export function carried(panel, theme) {
+export function carriedIssue(panel, theme) {
   const { selection } = panel;
   const { pressed, ghost } = panel.drag;
   // Both are set while an issue is carried, which is when this is drawn
   if (pressed === null || ghost === null) return div();
-  const issue = panel.store.index()
+  const issue = panel.store.issuesById()
     .get(pressed);
   if (!issue) return div();
   const others = selection.has(pressed) ? selection.count() - 1 : 0;

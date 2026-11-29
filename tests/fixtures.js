@@ -10,10 +10,9 @@ const ME = { id: "me", name: "Me Myself", displayName: "me", initials: "MM", ava
 /** Two-week cycles around the time the tests run: 12 is the current one, 11 the previous, 13 and 14 to come */
 const WEEK = 7 * 86_400_000;
 const NOW = Date.now();
-const cycle = (number, starts) => ({ id: `cycle-${number}`, number, name: null,
-  startsAt: new Date(NOW + starts * WEEK)
-    .toISOString(), endsAt: new Date(NOW + (starts + 2) * WEEK)
-    .toISOString() });
+const weeksFromNow = (weeks) => new Date(NOW + weeks * WEEK).toISOString();
+const cycle = (number, startWeek) => ({ id: `cycle-${number}`, number, name: null,
+  startsAt: weeksFromNow(startWeek), endsAt: weeksFromNow(startWeek + 2) });
 const CYCLES = [cycle(11, -3), cycle(12, -1), cycle(13, 1), cycle(14, 3)];
 /** In the shape an issue carries it */
 export const CURRENT_CYCLE = {
@@ -56,7 +55,7 @@ export function issue(identifier, title, team, stateName, more = {}) {
 }
 
 /** A merge request linked to an issue, as the tracker's attachment holds it. `repo` is "owner/name" */
-export function mr(sourceType, repo, number, status, more = {}) {
+export function mergeRequest(sourceType, repo, number, status, more = {}) {
   const [repoLogin, repoName] = repo.split("/");
   const url = sourceType === "gitlab" ? `https://gitlab.com/${repo}/-/merge_requests/${number}`
     : `https://github.com/${repo}/pull/${number}`;
@@ -65,8 +64,8 @@ export function mr(sourceType, repo, number, status, more = {}) {
     closedAt: status === "closed" ? "2026-11-22T10:00:00.000Z" : null, userLogin: "benjamin.carlier", ...more } };
 }
 
-/** What the tracker's pull requests answer tells of one: 6 files, +41 -4, approved by koromyslo */
-export const detail = (url, more = {}) => ({ url, diffStats: { fileCount: 6, additions: 41, deletions: 4 },
+/** One pull request as the tracker's pull requests query returns it: 6 files, +41 -4, approved by koromyslo */
+export const pullRequestDetails = (url, more = {}) => ({ url, diffStats: { fileCount: 6, additions: 41, deletions: 4 },
   reviewerStates: [{ lastSubmittedDecision: "approved", reviewer: { displayName: "koromyslo" } }], ...more });
 
 /** Three issues in the current cycle (one urgent and open, one urgent and done) and two outside it */
@@ -77,6 +76,14 @@ export const sampleIssues = () => [
     { priority: 1, estimate: 5, cycle: CURRENT_CYCLE, completedAt: "2026-11-20T09:00:00.000Z" }),
   issue("WEB-7", "Landing page", WEB, "Todo"),
   issue("BACK-10", "Tidy the backlog", BACK, "Backlog", { priority: 4, estimate: 2 }),
+];
+
+/** A request's kind, by a piece of its query. The first match wins; a query that matches none reads a description */
+const REQUEST_KINDS = [
+  ["botActor", "page"], ["issueLabels", "labels"], ["commentCreate", "comment"], ["commentUpdate", "comment-change"],
+  ["commentDelete", "comment-delete"], ["commentUnresolve", "comment-unresolve"], ["commentResolve", "comment-resolve"],
+  ["pullRequests", "merges"], ["issueBatchUpdate", "update"], ["cycle(id", "planned"], ["viewer", "issues"],
+  ["teams(", "teams"], ["stateHistory", "history"], ["{ labels(", "issue-labels"],
 ];
 
 /**
@@ -134,20 +141,13 @@ export function tracker({ issues = sampleIssues(), teams = [BACK, WEB], myTeams 
       return { issueBatchUpdate: { success: true } };
     },
   };
-  const kindOf = (query) =>
-    query.includes("botActor") ? "page" : query.includes("issueLabels") ? "labels"
-    : query.includes("commentCreate") ? "comment" : query.includes("commentUpdate") ? "comment-change"
-    : query.includes("commentDelete") ? "comment-delete" : query.includes("commentUnresolve") ? "comment-unresolve"
-    : query.includes("commentResolve") ? "comment-resolve"
-    : query.includes("pullRequests") ? "merges" : query.includes("issueBatchUpdate") ? "update"
-    : query.includes("cycle(id") ? "planned"
-    : query.includes("viewer") ? "issues" : query.includes("teams(")
-      ? "teams" : query.includes("stateHistory") ? "history" : query.includes("{ labels(") ? "issue-labels"
-      : "description";
+  const kindOf = (query) => REQUEST_KINDS.find(([piece]) => query.includes(piece))?.[1] ?? "description";
   // The key as each system's shell answers it: cmd echoes the variable's name back when it is not set
-  server.exec = (command) =>
-    command === "sh" ? { stdout: server.key } : command === "cmd"
-      ? { stdout: `${server.key || "%LINEAR_API_KEY%"}\r\n` } : {};
+  server.exec = (command) => {
+    if (command === "sh") return { stdout: server.key };
+    if (command === "cmd") return { stdout: `${server.key || "%LINEAR_API_KEY%"}\r\n` };
+    return {};
+  };
   server.fetch = async (url, options) => {
     const { query, variables } = JSON.parse(options.body);
     const kind = kindOf(query);

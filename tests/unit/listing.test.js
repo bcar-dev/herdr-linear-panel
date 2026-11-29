@@ -9,8 +9,8 @@ const doing = state("In Progress", "started", 2);
 const review = state("In Review", "started", 3);
 const done = state("Done", "completed", 4);
 const issue = (identifier, priority, status, title = identifier) => ({ identifier, priority, state: status, title });
-const names = (list) => list.map((group) => group.state.name);
-const ids = (list) => list.map((group) => group.issues.map((issue) => issue.identifier));
+const statusNames = (list) => list.map((group) => group.state.name);
+const identifiers = (list) => list.map((group) => group.issues.map((issue) => issue.identifier));
 
 describe("byTitle", () => {
   it("ignores case and puts spaces, punctuation, digits, then letters", () => {
@@ -38,29 +38,31 @@ describe("groups", () => {
 
   it("lists the groups in progress first, and by default the most urgent issue first", () => {
     const grouped = groups(sample);
-    assert.deepEqual(names(grouped), ["In Review", "In Progress", "Todo"]);
-    assert.deepEqual(ids(grouped), [["BACK-7"], ["BACK-9", "BACK-100"], ["BACK-2", "BACK-10"]]);
+    assert.deepEqual(statusNames(grouped), ["In Review", "In Progress", "Todo"]);
+    assert.deepEqual(identifiers(grouped), [["BACK-7"], ["BACK-9", "BACK-100"], ["BACK-2", "BACK-10"]]);
   });
 
   it("puts finished groups after the open ones, and an unknown ordering falls back to priority", () => {
     const more = [...sample, issue("BACK-1", 2, done), issue("BACK-3", 4, backlog)];
-    assert.deepEqual(names(groups(more, { by: "nonsense" })), ["In Review", "In Progress", "Todo", "Backlog", "Done"]);
+    assert.deepEqual(statusNames(groups(more, { by: "nonsense" })),
+      ["In Review", "In Progress", "Todo", "Backlog", "Done"]);
   });
 
   it("orders by title inside the groups", () => {
-    assert.deepEqual(ids(groups(sample, { by: "title" })), [["BACK-7"], ["BACK-100", "BACK-9"], ["BACK-2", "BACK-10"]]);
+    assert.deepEqual(identifiers(groups(sample, { by: "title" })),
+      [["BACK-7"], ["BACK-100", "BACK-9"], ["BACK-2", "BACK-10"]]);
   });
 
   it("reverses the order inside the groups and leaves the groups where they are", () => {
     const reversed = groups(sample, { by: "priority", reversed: true });
-    assert.deepEqual(names(reversed), ["In Review", "In Progress", "Todo"]);
-    assert.deepEqual(ids(reversed), [["BACK-7"], ["BACK-100", "BACK-9"], ["BACK-10", "BACK-2"]]);
+    assert.deepEqual(statusNames(reversed), ["In Review", "In Progress", "Todo"]);
+    assert.deepEqual(identifiers(reversed), [["BACK-7"], ["BACK-100", "BACK-9"], ["BACK-10", "BACK-2"]]);
   });
 
   it("reverses the groups when ordered by status and leaves the issues where they are", () => {
     const reversed = groups(sample, { by: "status", reversed: true });
-    assert.deepEqual(names(reversed), ["Todo", "In Progress", "In Review"]);
-    assert.deepEqual(ids(reversed), [["BACK-2", "BACK-10"], ["BACK-9", "BACK-100"], ["BACK-7"]]);
+    assert.deepEqual(statusNames(reversed), ["Todo", "In Progress", "In Review"]);
+    assert.deepEqual(identifiers(reversed), [["BACK-2", "BACK-10"], ["BACK-9", "BACK-100"], ["BACK-7"]]);
   });
 
   it("with recency, lists a finished group's latest first whatever the order asked", () => {
@@ -69,11 +71,12 @@ describe("groups", () => {
       finished("BACK-1", "2026-11-18T09:00:00.000Z", "a"), finished("BACK-2", "2026-11-20T09:00:00.000Z", "b"),
       finished("BACK-3", "2026-11-19T09:00:00.000Z", "c"), issue("BACK-5", 3, todo, "z"), issue("BACK-4", 3, todo, "y"),
     ];
-    assert.deepEqual(ids(groups(mixed, { by: "title", recency: true })),
+    assert.deepEqual(identifiers(groups(mixed, { by: "title", recency: true })),
       [["BACK-4", "BACK-5"], ["BACK-2", "BACK-3", "BACK-1"]]);
-    assert.deepEqual(ids(groups(mixed, { by: "title", reversed: true, recency: true })),
+    assert.deepEqual(identifiers(groups(mixed, { by: "title", reversed: true, recency: true })),
       [["BACK-5", "BACK-4"], ["BACK-2", "BACK-3", "BACK-1"]]);
-    assert.deepEqual(ids(groups(mixed, { by: "title" })), [["BACK-4", "BACK-5"], ["BACK-1", "BACK-2", "BACK-3"]]);
+    assert.deepEqual(identifiers(groups(mixed, { by: "title" })),
+      [["BACK-4", "BACK-5"], ["BACK-1", "BACK-2", "BACK-3"]]);
   });
 });
 

@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { cycleName, cycleNote, dateRange, pickable, progressIcon, tense, weekdaysLeft }
   from "../../mods/linear-panel/lib/cycles.js";
 
-// The days a cycle shows are those of the computer's time zone: here, the one the team's cycles start at midnight in
+// A cycle's days are in local time: here Paris, where the team's cycles start at midnight
 process.env.TZ = "Europe/Paris";
 
 const cycle = (number, startsAt, endsAt) => ({ id: `c${number}`, number, name: null, startsAt, endsAt });
@@ -22,7 +22,7 @@ describe("tense", () => {
       ["past", "previous", "current", "next", "future"]);
   });
 
-  it("takes a cycle that starts at this very moment for the current one", () => {
+  it("treats a cycle that starts at this very moment as the current one", () => {
     assert.equal(tense(C89, CYCLES, Date.parse(C89.startsAt)), "current");
   });
 });
@@ -44,7 +44,7 @@ describe("wording", () => {
     assert.equal(dateRange(C90), "Dec 8 - Dec 21");
   });
 
-  it("follows the days with where the cycle stands, when Linear words that", () => {
+  it("follows the days with where the cycle stands, for the current, next and previous cycles", () => {
     assert.deepEqual([C87, C88, C89, C90].map((cycle) => cycleNote(cycle, CYCLES, NOW)),
       ["Oct 27 - Nov 9 · Previous", "Nov 10 - Nov 23 · Current", "Nov 24 - Dec 7 · Upcoming", "Dec 8 - Dec 21"]);
   });

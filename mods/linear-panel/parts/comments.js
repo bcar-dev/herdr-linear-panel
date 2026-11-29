@@ -1,6 +1,6 @@
 // An issue page's comments: what the tracker says of them and of the description, and the fields that write, reply and
-// edit. Text you typed but didn't send, an unsaved edit included, stays in the store as a draft, and a field is sent
-// once, however often you submit it. The page draws from here; this file draws nothing
+// edit. Text the user typed but did not send, an unsaved edit included, stays in the store as a draft, and a field is
+// sent once, however often the user submits it. The page draws from here; this file draws nothing
 import { TextareaState } from "gpui-base";
 import * as api from "../api.js";
 import { CommentChange } from "../enums.js";
@@ -18,12 +18,12 @@ export class Comments {
   /** @type {string | null} */ description = null;
   /** @type {PageComment[]} */ posted = [];
   loaded = false;
-  /** @type {Map<string, Field>} by the first comment of the thread they reply to */ replies = new Map();
+  /** @type {Map<string, Field>} keyed by the id of the thread's first comment */ replies = new Map();
   /** @type {{ id: string, field: Field } | null} */ edited = null;
-  /** @type {Set<string>} the keys of the fields whose text is on its way */ #sending = new Set();
+  /** @type {Set<string>} the keys of the fields whose text is being sent */ #sending = new Set();
 
   /**
-   * @param {Pick<Panel, "requests" | "store">} panel the only parts of the panel the comments use
+   * @param {Pick<Panel, "requests" | "store">} panel
    * @param {Issue} issue
    * @param {Watch} watch counts the fields that have the keyboard
    */
@@ -33,8 +33,8 @@ export class Comments {
     this.watch = watch;
     this.composer = this.#field("Leave a comment…", (context) => this.send(NEW_THREAD, context),
       this.#replyKey(NEW_THREAD));
-    const known = panel.store.pages.get(issue.id);
-    if (known) this.#take(known);
+    const cachedPage = panel.store.pages.get(issue.id);
+    if (cachedPage) this.#applyPage(cachedPage);
   }
 
   /** @param {Context} context */
@@ -43,7 +43,7 @@ export class Comments {
       try {
         const page = await api.page(this.issue.id);
         this.panel.store.pages.set(this.issue.id, page);
-        this.#take(page);
+        this.#applyPage(page);
       } catch (error) {
         this.panel.requests.fail(this.issue.identifier, error);
       }
@@ -64,7 +64,7 @@ export class Comments {
     const task = () => api.comment(this.issue.id, body, replyTo || undefined).finally(() => this.#sending.delete(key));
     this.panel.requests.track(task, this.issue, context, (context) => {
       field.set_value("");
-      this.panel.store.keepDrafts([[key, ""]]);
+      this.panel.store.saveDrafts([[key, ""]]);
       this.load(context);
     });
   }
@@ -102,9 +102,9 @@ export class Comments {
     if (!this.#claim(key)) return;
     const task = () => api.changeComment(CommentChange.EDIT, id, body).finally(() => this.#sending.delete(key));
     this.panel.requests.track(task, this.issue, context, (context) => {
-      this.panel.store.keepDrafts([[key, ""]]);
+      this.panel.store.saveDrafts([[key, ""]]);
       if (this.edited?.field === field) this.edited = null;
-      this.#finish(field);
+      this.#releaseField(field);
       this.load(context);
     });
   }
@@ -115,8 +115,8 @@ export class Comments {
    */
   stopEdit(context) {
     if (this.edited) {
-      this.panel.store.keepDrafts([[this.#editKey(this.edited.id), ""]]);
-      this.#finish(this.edited.field);
+      this.panel.store.saveDrafts([[this.#editKey(this.edited.id), ""]]);
+      this.#releaseField(this.edited.field);
     }
     this.edited = null;
     context.notify();
@@ -124,17 +124,17 @@ export class Comments {
 
   release() {
     /** @type {[string, Field][]} */
-    const writing = [[this.#replyKey(NEW_THREAD), this.composer],
+    const fields = [[this.#replyKey(NEW_THREAD), this.composer],
       ...[...this.replies].map(([id, field]) => /** @type {[string, Field]} */ ([this.#replyKey(id), field]))];
     /** @type {[string, string][]} */
-    const drafts = writing.map(([key, field]) => [key, field.value()]);
+    const drafts = fields.map(([key, field]) => [key, field.value()]);
     if (this.edited) {
       const { id, field } = this.edited;
       const text = field.value();
       drafts.push([this.#editKey(id), text.trim() === this.#postedBody(id) ? "" : text]);
     }
-    this.panel.store.keepDrafts(drafts);
-    for (const [, field] of writing) field.release();
+    this.panel.store.saveDrafts(drafts);
+    for (const [, field] of fields) field.release();
     this.edited?.field.release();
   }
 
@@ -142,17 +142,17 @@ export class Comments {
    * @param {string} placeholder
    * @param {(context: Context) => void} submit
    * @param {string} key
-   * @param {string} [text]
+   * @param {string} [initialText]
    */
-  #field(placeholder, submit, key, text = "") {
+  #field(placeholder, submit, key, initialText = "") {
     const field = TextareaState.new({ placeholder });
-    field.set_value(this.panel.store.drafts.get(key) ?? text);
+    field.set_value(this.panel.store.drafts.get(key) ?? initialText);
     field.set_auto_grow(FIELD_MIN_ROWS, FIELD_MAX_ROWS);
     this.watch(field);
-    // Saved as you type, so nothing is lost if Herdr quits with the page open
+    // Saved on every change, so nothing is lost if Herdr quits with the page open
     field.on("change", () => {
       const typed = field.value();
-      this.panel.store.keepDrafts([[key, typed.trim() === text.trim() ? "" : typed]]);
+      this.panel.store.saveDrafts([[key, typed.trim() === initialText.trim() ? "" : typed]]);
     });
     field.on("submit", (_event, context) => submit(context));
     return field;
@@ -174,12 +174,14 @@ export class Comments {
   }
 
   /** @param {{ description: string, comments: PageComment[] }} page */
-  #take(page) {
+  #applyPage(page) {
     this.description = page.description;
     this.posted = page.comments;
     const present = new Set(page.comments.map(({ id }) => id));
     for (const [id, field] of this.replies) {
-      if (!present.has(id)) { field.release(); this.replies.delete(id); }
+      if (present.has(id)) continue;
+      field.release();
+      this.replies.delete(id);
     }
     for (const { id, parent } of page.comments) {
       if (!parent && !this.replies.has(id)) {
@@ -200,10 +202,10 @@ export class Comments {
   }
 
   /**
-   * Freeing a field is not a blur, and the page counts the fields that have the keyboard: it is given back first
+   * Blurs the field first: the page counts the fields that have the keyboard, and a release is not a blur
    * @param {Field} field
    */
-  #finish(field) {
+  #releaseField(field) {
     field.blur();
     field.release();
   }

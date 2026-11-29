@@ -4,8 +4,8 @@ import { div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import * as api from "../api.js";
 import * as channel from "../channel.js";
-import { HEADER_HEIGHT_PX, VIEWS, icon, logo, shipped } from "../config.js";
-import { ViewKey } from "../enums.js";
+import { HEADER_HEIGHT_PX, VIEWS, herdrIcon, icon, logo } from "../config.js";
+import { Side, Totals, ViewKey } from "../enums.js";
 import { NAME, openApp } from "../tracker.js";
 import { chordCaps, zoom } from "../ui.js";
 import { isDark } from "../lib/color.js";
@@ -13,7 +13,7 @@ import { Keycap } from "../lib/keys.js";
 import { points } from "../lib/listing.js";
 import { textWidth } from "../lib/placement.js";
 import { estimateLabel } from "../lib/teams.js";
-import { carried, section, warming } from "./issue-list.js";
+import { brightenOnHover, carriedIssue, section } from "./issue-list.js";
 import { Height, ICON_PX, Radius, Space, Text } from "../style.js";
 
 const CLEAR_BUTTON_GLYPH_PX = 13;
@@ -26,7 +26,7 @@ const NEW_ISSUE_GLYPH_PX = 15;
 const SPINNER_TURN_MS = 900;
 
 /**
- * How wide the longest of the texts is, in pixels of a style
+ * How wide the longest of the texts is, in pixels before zoom
  * @param {string[]} texts
  */
 const widest = (texts) => textWidth(
@@ -37,8 +37,13 @@ const widest = (texts) => textWidth(
  * @param {Theme} theme
  */
 function reloadButton(panel, theme) {
-  return panel.iconButton(theme, { id: "reload", label: "Reload", caps: ["R"], name: "refresh",
-    action: (context) => { panel.refresh(context); context.notify(); } });
+  return panel.iconButton(theme, {
+    id: "reload",
+    label: "Reload",
+    caps: ["R"],
+    name: "refresh",
+    action: (context) => { panel.refresh(context); context.notify(); },
+  });
 }
 
 /**
@@ -80,23 +85,24 @@ function header(panel, theme) {
 }
 
 /**
- * A click on the pill cannot reach a row behind it: it has its own strip under the list. The strip is always there,
- * flat while nothing is ticked: its height is what Herdr animates, and the pill, hung from its top, rises from below
+ * The pill sits in a strip of its own under the list, so a click on it never reaches a row behind. The strip stays,
+ * flat while nothing is ticked: Herdr animates its height, and the pill, hung from its top, rises from below
  * @param {Panel} panel
  * @param {Theme} theme
  */
 function island(panel, theme) {
+  const hasTicked = panel.selection.count() > 0;
   const strip = h_flex()
     .id("island")
     .flex_none()
-    .h(panel.selection.count() > 0 ? ISLAND_HEIGHT_PX : 0)
+    .h(hasTicked ? ISLAND_HEIGHT_PX : 0)
     .overflow_hidden()
     .items_start()
     .justify_center()
     .transition("height", { duration: ISLAND_SLIDE_MS, easing: "ease-out" });
-  if (!panel.selection.count()) return strip;
-  const targets = panel.ticked();
-  const total = points(targets, panel.store.teams);
+  if (!hasTicked) return strip;
+  const tickedIssues = panel.ticked();
+  const total = points(tickedIssues, panel.store.teams);
   const actions = h_flex()
     .id("actions")
     .h(Height.ROW)
@@ -112,9 +118,17 @@ function island(panel, theme) {
     .text_color(theme.foreground)
     .hover((style) => style.bg(theme.hover))
     .on_click(() => panel.openers.commands());
-  const untick = panel.iconButton(theme, { id: "untick", name: "close", label: "Clear selected", caps: ["Esc"],
-    glyph: CLEAR_BUTTON_GLYPH_PX, size: CLEAR_BUTTON_SIZE_PX, bordered: false, side: "above",
-    action: (context) => { panel.selection.clear(); panel.hints.clear(); context.notify(); } });
+  const untick = panel.iconButton(theme, {
+    id: "untick",
+    name: "close",
+    label: "Clear selected",
+    caps: ["Esc"],
+    glyphPx: CLEAR_BUTTON_GLYPH_PX,
+    size: CLEAR_BUTTON_SIZE_PX,
+    bordered: false,
+    side: Side.ABOVE,
+    action: (context) => { panel.selection.clear(); panel.hints.clear(); context.notify(); },
+  });
   return strip
     .child(h_flex()
       .h(42)
@@ -132,7 +146,7 @@ function island(panel, theme) {
       .child(div()
         .flex_none()
         .text_color(theme.foreground)
-        .child(`${targets.length} selected`))
+        .child(`${tickedIssues.length} selected`))
       .when(total > 0, (element) => element
         .child(div()
           .text_color(theme.dim)
@@ -145,7 +159,7 @@ function island(panel, theme) {
           .child(svg(icon("estimate"))
             .size(13))
           .child(String(total))))
-      .child(panel.hints.on(actions, "Open command menu", { caps: chordCaps(["K"]), side: "above" })
+      .child(panel.hints.on(actions, "Open command menu", { caps: chordCaps(["K"]), side: Side.ABOVE })
         .child(svg(icon("command"))
           .size(13))
         .child("Actions"))
@@ -163,6 +177,12 @@ function pageOf(panel, theme, page) {
 }
 
 /**
+ * @param {number} count
+ * @param {boolean} hasMore whether the view holds more issues than the panel loaded
+ */
+const issueCount = (count, hasMore) => (hasMore ? `${count}+ issues` : `${count} ${count === 1 ? "issue" : "issues"}`);
+
+/**
  * The total of the view, in the mode the groups' totals are in: the number of issues, or their estimates. Like
  * theirs, it brightens under the pointer, and a click switches the mode of all of them
  * @param {Panel} panel
@@ -170,9 +190,9 @@ function pageOf(panel, theme, page) {
  * @param {Issue[]} issues
  */
 function totalButton(panel, theme, issues) {
-  const counting = panel.totals === "count";
-  const cut = panel.store.hasMoreByView[panel.view];
-  return panel.control(warming(panel, h_flex()
+  const counting = panel.totals === Totals.COUNT;
+  const hasMore = Boolean(panel.store.hasMoreByView[panel.view]);
+  const total = brightenOnHover(panel, h_flex()
     .h(22)
     .px(5)
     .flex_none()
@@ -180,11 +200,12 @@ function totalButton(panel, theme, issues) {
     .items_center()
     .rounded(Radius.CHIP)
     .cursor_pointer()
-    .text_size(Text.SMALL), "total-view", theme.muted, theme.foreground), (context) => panel.switchTotals(context))
+    .text_size(Text.SMALL),
+  "total-view", theme.muted, theme.foreground);
+  return panel.control(total, (context) => panel.switchTotals(context))
     .when(!counting, (element) => element.child(svg(icon("estimate"))
       .size(ICON_PX)))
-    .child(counting ? `${issues.length}${cut ? "+" : ""} ${issues.length === 1 && !cut ? "issue" : "issues"}`
-    : String(points(issues, panel.store.teams)));
+    .child(counting ? issueCount(issues.length, hasMore) : String(points(issues, panel.store.teams)));
 }
 
 /**
@@ -204,26 +225,29 @@ const note = (text, color) => div()
  * @param {typeof VIEWS[number]} entry
  * @param {number} nth
  */
-const pill = (panel, theme, { id: view, label, icon: name }, nth) => panel.hints.on(
-  h_flex()
-    .id(`view-${view}`)
-    .h(Height.ROW)
-    .px(11)
-    .gap(Space.S)
-    .flex_none()
-    .items_center()
-    .rounded(Radius.CONTROL)
-    .cursor_pointer()
-    .text_size(Text.BODY)
-    .bg(panel.view === view ? theme.selected : theme.background)
-    .text_color(panel.view === view ? theme.foreground : theme.muted)
-    .when(panel.view !== view, (element) => element.hover((style) => style.bg(theme.hover)))
-    .on_click((_event, context) => panel.show(view, context))
-    .child(svg(icon(name))
-      .size(ICON_PX)
-      .flex_none())
-    .child(label),
-  label, { caps: [String(nth + 1)] });
+function pill(panel, theme, { id: view, label, icon: name }, nth) {
+  const isCurrent = panel.view === view;
+  return panel.hints.on(
+    h_flex()
+      .id(`view-${view}`)
+      .h(Height.ROW)
+      .px(11)
+      .gap(Space.S)
+      .flex_none()
+      .items_center()
+      .rounded(Radius.CONTROL)
+      .cursor_pointer()
+      .text_size(Text.BODY)
+      .bg(isCurrent ? theme.selected : theme.background)
+      .text_color(isCurrent ? theme.foreground : theme.muted)
+      .when(!isCurrent, (element) => element.hover((style) => style.bg(theme.hover)))
+      .on_click((_event, context) => panel.show(view, context))
+      .child(svg(icon(name))
+        .size(ICON_PX)
+        .flex_none())
+      .child(label),
+    label, { caps: [String(nth + 1)] });
+}
 
 /**
  * @param {Panel} panel
@@ -239,10 +263,21 @@ const toolbar = (panel, theme) => h_flex()
   .children(VIEWS.map((entry, nth) => pill(panel, theme, entry, nth)))
   .child(div()
     .flex_1())
-  .child(panel.iconButton(theme, { id: "new-issue", label: "Create new issue", caps: ["C"], name: "create",
-    glyph: NEW_ISSUE_GLYPH_PX, action: () => panel.openers.compose() }))
-  .child(panel.iconButton(theme, { id: "display-options", label: "Show display options", caps: [Keycap.SHIFT, "V"],
-    name: "display", action: () => panel.openers.displayOptions() }))
+  .child(panel.iconButton(theme, {
+    id: "new-issue",
+    label: "Create new issue",
+    caps: ["C"],
+    name: "create",
+    glyphPx: NEW_ISSUE_GLYPH_PX,
+    action: () => panel.openers.compose(),
+  }))
+  .child(panel.iconButton(theme, {
+    id: "display-options",
+    label: "Show display options",
+    caps: [Keycap.SHIFT, "V"],
+    name: "display",
+    action: () => panel.openers.displayOptions(),
+  }))
   .child(reloadButton(panel, theme));
 
 /**
@@ -257,9 +292,9 @@ function list(panel, theme, sections) {
     theme,
     identifierWidth: widest(issues.map((issue) => issue.identifier)),
     estimateWidth: widest(issues.map((issue) => estimateLabel(store.teams.get(issue.team.id), issue.estimate) ?? "")),
-    popupIssueId: channel.lit(),
+    popupIssueId: channel.litIssueId(),
   };
-  const empty = panel.loader.loading ? "Loading issues…"
+  const emptyText = panel.loader.loading ? "Loading issues…"
     : panel.view === ViewKey.CYCLE ? "No issues in the current cycle" : "No assigned issues";
   return v_flex()
     .id("issues")
@@ -275,7 +310,7 @@ function list(panel, theme, sections) {
         .p(8)
         .text_size(Text.SMALL)
         .text_color(theme.dim)
-        .child(empty)))
+        .child(emptyText)))
     .when(Boolean(store.hasMoreByView[panel.view]), (element) => element.child(div()
       .p(8)
       .text_size(Text.CAPTION)
@@ -300,7 +335,7 @@ const spinner = (theme) => div()
     .border_1()
     .border_color(theme.border)
     .shadow_md()
-    .child(svg(shipped("spinner"))
+    .child(svg(herdrIcon("spinner"))
       .size(18)
       .text_color(theme.muted)
       .spin(SPINNER_TURN_MS)));
@@ -324,11 +359,11 @@ export function drawPanel(panel, theme, sections) {
     .track_focus(panel.handle)
     .focus((style) => style.border_color(theme.accent))
     .on_key_down((event, context) => {
-      panel.hints.keys(event.modifiers, event.key, context);
+      panel.hints.noteKeys(event.modifiers, event.key, context);
       panel.key(event, context);
     })
-    .on_key_up((event, context) => panel.hints.keys(event.modifiers, null, context))
-    .on_modifiers_changed((event, context) => panel.hints.keys(event.modifiers, null, context))
+    .on_key_up((event, context) => panel.hints.noteKeys(event.modifiers, null, context))
+    .on_modifiers_changed((event, context) => panel.hints.noteKeys(event.modifiers, null, context))
     .size_full()
     .min_h(0)
     .rounded(Radius.BOX)
@@ -367,14 +402,14 @@ export function drawPanel(panel, theme, sections) {
         .items_center()
         .child(totalButton(panel, theme, panel.store.issues[panel.view])))
       .children(panel.loader.loadError ? [note(panel.loader.loadError, theme.danger)] : [])
-      .children(panel.requests.failed ? [note(panel.requests.failed, theme.danger)
+      .children(panel.requests.failureMessage ? [note(panel.requests.failureMessage, theme.danger)
         .id("failed")
         .cursor_pointer()
-        .on_click((_event, context) => { panel.requests.failed = null; context.notify(); })] : [])
+        .on_click((_event, context) => { panel.requests.failureMessage = null; context.notify(); })] : [])
       .child(list(panel, theme, sections))
       .child(island(panel, theme)))
     .children(panel.detail ? [pageOf(panel, theme, panel.detail)] : [])
     .when(panel.loader.spinning, (element) => element.child(spinner(theme)))
-    .children(panel.hints.showing() && panel.frame ? [panel.hints.draw(theme, panel.frame)] : [])
-    .when(panel.drag.isCarrying(), (element) => element.child(carried(panel, theme)));
+    .children(panel.hints.shownTooltip() && panel.frame ? [panel.hints.draw(theme, panel.frame)] : [])
+    .when(panel.drag.isCarrying(), (element) => element.child(carriedIssue(panel, theme)));
 }

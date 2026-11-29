@@ -21,9 +21,13 @@ const PROJECTS_PER_PAGE = 50;
 const RATE_LIMITED = "RATELIMITED";
 const STATES_PER_TEAM = 50;
 const TEAMS_PER_PAGE = 10;
+const TEAMS_PER_VIEWER = 50;
 const UNAUTHORIZED = 401;
 const UPDATE_IDS_MAX = 50;
-const VIEWER_TEAMS = 50;
+
+/** The review decisions the mod reads; the tracker has others */
+const ReviewDecision = Object.freeze({ APPROVED: "approved", PENDING: "pending" });
+/** @typedef {typeof ReviewDecision[keyof typeof ReviewDecision]} ReviewDecision */
 
 const ISSUE = `fragment I on Issue {
   id identifier title url priority estimate branchName completedAt canceledAt
@@ -41,7 +45,7 @@ const ISSUE = `fragment I on Issue {
 const ISSUES = `query($cycle: IssueFilter, $mine: IssueFilter) {
   viewer {
     id initials avatarBackgroundColor
-    teams(first: ${VIEWER_TEAMS}) { nodes { id key name color icon } }
+    teams(first: ${TEAMS_PER_VIEWER}) { nodes { id key name color icon } }
     cycle: assignedIssues(first: ${ISSUES_PER_VIEW}, orderBy: updatedAt, filter: $cycle) {
       nodes { ...I } pageInfo { hasNextPage }
     }
@@ -87,10 +91,10 @@ const LABELS = `query($team: ID!, $after: String) { issueLabels(first: ${LABELS_
   + "filter: { or: [{ team: { id: { eq: $team } } }, { team: { null: true } }] }) { "
   + "nodes { id name color isGroup parent { id } team { id } } pageInfo { hasNextPage endCursor } } }";
 /**
- * The changes and reviewers of the merge requests with these numbers. The tracker's own app reads these records and its
- * API answers, but its schema hides them, so the tracker may change them without notice; a merge request's card then
- * goes without them (Store.loadMergeDetails). A filter on both repository and number inside `or` answers unrelated
- * merge requests, so the query asks by numbers and by repository names, though each alone matches many others
+ * The changes and reviewers of the merge requests with these numbers. The tracker's schema hides these records, though
+ * its own app reads them, so they may change without notice: a merge request's card then shows without them
+ * (Store.loadMergeDetails). An `or` of repository and number pairs answers unrelated merge requests, so the query
+ * filters on the numbers and the repository names together, though each alone matches many others
  */
 const MERGES = `query($numbers: [Float!], $repos: [String!], $after: String) { pullRequests(first: ${MERGES_PER_PAGE}, `
   + "after: $after, filter: { number: { in: $numbers }, repository: { name: { in: $repos } } }) { nodes { "
@@ -113,7 +117,7 @@ const PROJECTS = `query($ids: [ID!], $after: String) { projects(first: ${PROJECT
  * Changes whenever a query whose answer the store keeps between runs changes (parts/store.js), so an answer saved in
  * an older shape is never read back
  */
-export const KEPT_SHAPE = fingerprint(TEAMS + PROJECTS + LABELS);
+export const CACHE_SHAPE = fingerprint(TEAMS + PROJECTS + LABELS);
 
 const UPDATE = "mutation($ids: [UUID!]!, $input: IssueUpdateInput!) "
   + "{ issueBatchUpdate(ids: $ids, input: $input) { success } }";
@@ -129,7 +133,7 @@ let wait = null;
  * @param {string | undefined} address
  * @param {(ms: number) => Promise<void>} [pause]
  */
-export const use = (address, pause) => {
+export const configure = (address, pause) => {
   endpoint = address ?? API;
   cachedKey = "";
   wait = pause ?? null;
@@ -148,8 +152,8 @@ export function checkedEndpoint(address) {
   } catch {
     // Reported below with the rest
   }
-  const local = url?.protocol === "http:" && LOOPBACK_HOSTS.includes(url.hostname);
-  if (url?.protocol === "https:" || local) return address;
+  const isLoopback = url?.protocol === "http:" && LOOPBACK_HOSTS.includes(url.hostname);
+  if (url?.protocol === "https:" || isLoopback) return address;
   throw new Error(`The api setting must be an https address, or an http one on this computer: ${address}`);
 }
 
@@ -160,13 +164,13 @@ export class NoKey extends Error {
 export class RateLimited extends Error {}
 
 /**
- * Follows a connection's cursor to its last page; `first` is the answer to the first request.
+ * Follows a connection's cursor to its last page; `first` is the answer to the first request
  * @template Node
  * @param {string} query
  * @param {Record<string, unknown>} variables
- * @param {(data: ApiData) => Connection<Node>} connection
+ * @param {(data: ApiData) => Connection<Node>} connectionIn
  */
-async function allNodes(query, variables, connection) {
+async function allNodes(query, variables, connectionIn) {
   /** @type {Node[]} */
   const nodes = [];
   /** @type {ApiData | null} */
@@ -176,7 +180,7 @@ async function allNodes(query, variables, connection) {
   do {
     const data = await request(query, after ? { ...variables, after } : variables);
     first ??= data;
-    const { nodes: page, pageInfo } = connection(data);
+    const { nodes: page, pageInfo } = connectionIn(data);
     nodes.push(...page);
     after = pageInfo?.hasNextPage ? pageInfo.endCursor : null;
   } while (after);
@@ -187,7 +191,7 @@ async function allNodes(query, variables, connection) {
  * @param {(ms: number) => Promise<void>} pause
  * @return {Promise<never>}
  */
-async function givenUp(pause) {
+async function failAfterTimeout(pause) {
   await pause(ANSWER_TIMEOUT_MS);
   throw new Error(`${NAME} did not answer in time`);
 }
@@ -207,7 +211,7 @@ async function request(query, variables) {
     body: JSON.stringify({ query, variables }),
   });
   // The host cannot cancel a request, so after the timeout the mod stops waiting and ignores the answer if one comes
-  const response = await (wait ? Promise.race([sent, givenUp(wait)]) : sent);
+  const response = await (wait ? Promise.race([sent, failAfterTimeout(wait)]) : sent);
   if (response.status === UNAUTHORIZED) cachedKey = "";
   /**
    * A gateway in front of the API can answer an error page: say which HTTP status, not that the page failed to parse
@@ -232,8 +236,12 @@ export const issues = async (filters) => (await request(ISSUES, filters)).viewer
 /** @param {string[]} ids */
 export async function teams(ids) {
   const { nodes } = await allNodes(TEAMS, { ids }, (data) => data.teams);
-  return nodes.map((team) => ({ ...team, states: team.states.nodes, members: team.members.nodes,
-    cycles: team.cycles.nodes }));
+  return nodes.map((team) => ({
+    ...team,
+    states: team.states.nodes,
+    members: team.members.nodes,
+    cycles: team.cycles.nodes,
+  }));
 }
 
 /** @param {string[]} ids */
@@ -248,8 +256,10 @@ export const description = async (id) => (await request(DESCRIPTION, { id })).is
 /** @param {string} id */
 export async function page(id) {
   const { first, nodes } = await allNodes(PAGE, { id }, (data) => data.issue.comments);
-  return { description: first.issue.description ?? "",
-    comments: nodes.sort((earlier, later) => compareText(earlier.createdAt, later.createdAt)) };
+  return {
+    description: first.issue.description ?? "",
+    comments: nodes.sort((earlier, later) => compareText(earlier.createdAt, later.createdAt)),
+  };
 }
 
 /** @param {string} id */
@@ -281,12 +291,12 @@ const COMMENT_CHANGES = {
 };
 /**
  * @param {CommentChange} change
- * @param {string} id the comment
+ * @param {string} commentId
  * @param {string} [body] an edit's new text
  */
-export async function changeComment(change, id, body = "") {
+export async function changeComment(change, commentId, body = "") {
   const { query, field, variables } = COMMENT_CHANGES[change];
-  const data = await request(query, variables(id, body));
+  const data = await request(query, variables(commentId, body));
   if (!data[field]?.success) throw new Error(`${NAME} refused the change`);
 }
 
@@ -300,8 +310,20 @@ export async function stateHistory(id) {
 export const planned = async (id) => (await allNodes(PLANNED, { id }, (data) => data.cycle.issues)).nodes;
 
 /**
- * Reviewers are those who submitted a review. One the tracker tells without its changes is left out, a reviewer it
- * cannot name too, so the others still show
+ * The reviewers who submitted a review, but for one the tracker cannot name
+ * @param {ApiData["pullRequests"]["nodes"][number]["reviewerStates"]} reviewerStates
+ * @return {MergeDetails["reviewers"]}
+ */
+function submittedReviewers(reviewerStates) {
+  return reviewerStates.flatMap(({ lastSubmittedDecision, reviewer }) => {
+    const name = reviewer?.displayName ?? reviewer?.name;
+    if (!name || !lastSubmittedDecision || lastSubmittedDecision === ReviewDecision.PENDING) return [];
+    return [{ name, approved: lastSubmittedDecision === ReviewDecision.APPROVED }];
+  });
+}
+
+/**
+ * Leaves out a merge request the tracker gives without its changes, so the others still show
  * @param {number[]} numbers
  * @param {string[]} repos
  * @return {Promise<MergeDetails[]>}
@@ -309,12 +331,11 @@ export const planned = async (id) => (await allNodes(PLANNED, { id }, (data) => 
 export async function mergeDetails(numbers, repos) {
   const found = (await allNodes(MERGES, { numbers, repos }, (data) => data.pullRequests)).nodes;
   return found.flatMap(({ url, diffStats, reviewerStates }) => (diffStats ? [{
-    url, files: diffStats.fileCount, added: diffStats.additions, removed: diffStats.deletions,
-    reviewers: reviewerStates.flatMap(({ lastSubmittedDecision, reviewer }) => {
-      const name = reviewer?.displayName ?? reviewer?.name;
-      return name && lastSubmittedDecision && lastSubmittedDecision !== "pending"
-        ? [{ name, approved: lastSubmittedDecision === "approved" }] : [];
-    }),
+    url,
+    files: diffStats.fileCount,
+    added: diffStats.additions,
+    removed: diffStats.deletions,
+    reviewers: submittedReviewers(reviewerStates),
   }] : []));
 }
 

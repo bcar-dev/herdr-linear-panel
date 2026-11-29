@@ -5,7 +5,7 @@
 export const PENDING = null;
 
 /** The keys already asked for, for data asked in batches (teams, projects, labels) */
-export class Asked {
+export class AskedKeys {
   /** @type {Set<string>} */
   #keys = new Set();
 

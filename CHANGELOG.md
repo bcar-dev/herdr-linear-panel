@@ -21,6 +21,11 @@
   `null`, `const` wherever nothing reassigns, and a few more rules against error-prone code. A comment that describes a
   function, class, constant or field now opens its JSDoc block, JSDoc says `@return`, and the three getters are
   methods: `Selection.count()`, `Drag.isCarrying()` and `SubmenuHost.litEntryId()`.
+- The rest of the mod and its tests got the same pass as `lib/`. Comments that repeated the code are gone, the others
+  say what the code can't show, and none speaks of "me" or "my issues". Names say what they hold: `addOpenPopup`,
+  `readWornLabels` and `writeWornLabels`, `herdrIcon`, `store.issuesById()`, `loader.beginChange()` and others. Enums
+  replace bare strings and numbers: `Priority`, `Totals`, `CommentAction`, `ButtonTone` and `ReviewDecision`. Option
+  objects list one field per line, and bare sizes come from the shared scale.
 - The version is the date of the latest entry in this changelog: 2026.11.29.
 
 ## 2026-11-28

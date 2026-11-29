@@ -18,8 +18,8 @@ describe("workflow", () => {
 });
 
 describe("statusIcon", () => {
-  const started = (count) => Array.from({ length: count }, (_, nth) => state(`Step ${nth + 1}`, "started", nth));
-  const pies = (states) => states.map((status) => statusIcon(status, [...states].reverse()));
+  const startedStates = (count) => Array.from({ length: count }, (_, nth) => state(`Step ${nth + 1}`, "started", nth));
+  const statusIcons = (states) => states.map((status) => statusIcon(status, [...states].reverse()));
 
   it("has one icon per type, and the plain circle for a type it does not know", () => {
     const types = ["triage", "backlog", "unstarted", "completed", "canceled", "duplicate", "novel"];
@@ -30,13 +30,13 @@ describe("statusIcon", () => {
   });
 
   it("fills half the pie of the only started state, half then three quarters of two", () => {
-    assert.deepEqual(pies(started(1)), ["status-started-4"]);
-    assert.deepEqual(pies(started(2)), ["status-started-4", "status-started-6"]);
+    assert.deepEqual(statusIcons(startedStates(1)), ["status-started-4"]);
+    assert.deepEqual(statusIcons(startedStates(2)), ["status-started-4", "status-started-6"]);
   });
 
   it("fills the pies of more started states in even steps, to the nearest eighth", () => {
-    assert.deepEqual(pies(started(3)), ["status-started-2", "status-started-4", "status-started-6"]);
-    assert.deepEqual(pies(started(4)),
+    assert.deepEqual(statusIcons(startedStates(3)), ["status-started-2", "status-started-4", "status-started-6"]);
+    assert.deepEqual(statusIcons(startedStates(4)),
       ["status-started-2", "status-started-3", "status-started-5", "status-started-6"]);
   });
 
@@ -97,9 +97,9 @@ describe("what several teams have in common", () => {
   it("keeps the members of every team, ordered by username", () => {
     assert.deepEqual(commonMembers([backend, frontend]).map((member) => member.name), ["Adam", "zoe"]);
     assert.deepEqual(commonMembers([backend]).map((member) => member.name), ["Adam", "Bob", "zoe"]);
-    const named = { members: [{ id: "a", name: "Zed Young", displayName: "al" },
+    const team = { members: [{ id: "a", name: "Zed Young", displayName: "al" },
       { id: "b", name: "Amy Adams", displayName: "zoe" }] };
-    assert.deepEqual(commonMembers([named]).map((member) => member.displayName), ["al", "zoe"]);
+    assert.deepEqual(commonMembers([team]).map((member) => member.displayName), ["al", "zoe"]);
   });
 
   it("keeps the estimates every scale offers", () => {

@@ -6,7 +6,8 @@ import { MENU_RULE_HEIGHT_PX } from "../../mods/linear-panel/config.js";
 import { heightFor as choicesHeightFor, leadFor as choicesLeadFor } from "../../mods/linear-panel/parts/commands.js";
 import { Height } from "../../mods/linear-panel/style.js";
 
-export const REQUESTS = "linear-panel.requests";
+/** The key of the shared value that carries the popups' requests to the panel */
+export const REQUESTS_KEY = "linear-panel.requests";
 /** Longer than a spinner's shortest turn, shorter than a request's timeout */
 export const SPIN_MS = 1000;
 export const row = (root, id) => find(root, `issue-${id}`);
@@ -25,7 +26,7 @@ export function clickOn(panel, id, modifiers) {
   click(root, find(root, id), panel.context, modifiers);
 }
 /** A panel that has no key yet: it shows the header (the name of the tracker and Reload) over the setup */
-export async function withoutKey(options) {
+export async function startWithoutKey(options) {
   const panel = await startPanel({ ...options, load: false, key: "" });
   panel.draw();
   await panel.context.idle();

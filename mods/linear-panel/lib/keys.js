@@ -6,7 +6,7 @@ export const Keycap = Object.freeze({ ALT: "Alt", COMMAND: "⌘", CTRL: "Ctrl", 
 /** @typedef {typeof Keycap[keyof typeof Keycap]} Keycap */
 
 /** @param {KeyEvent} event */
-export const spelled = (event) => (event.modifiers.shift ? event.key.toUpperCase() : event.key);
+export const typedKey = (event) => (event.modifiers.shift ? event.key.toUpperCase() : event.key);
 
 /**
  * Whether none of Control, Alt and the platform key is held: a plain letter, with Shift or not
@@ -30,7 +30,7 @@ const commandWithoutOther = (modifiers, mac) =>
   (mac ? modifiers.platform && !modifiers.control : modifiers.control && !modifiers.platform);
 
 /**
- * The key is as `spelled` names it, the caps as menus show it. This is the one place a property's shortcut is written
+ * The key is as `typedKey` names it, the caps as menus show it. This is the one place a property's shortcut is written
  * @type {{ page: Property, label: string, tooltip: string, key: string, caps: string[], icon: string }[]}
  */
 export const PROPERTIES = [
@@ -64,7 +64,7 @@ export function pageShortcut(event, mac) {
 const PROPERTY_OF_KEY = Object.fromEntries(PROPERTIES.map(({ page, key }) => [key, page]));
 
 /** @param {KeyEvent} event */
-export const propertyOf = (event) => PROPERTY_OF_KEY[spelled(event)];
+export const propertyOf = (event) => PROPERTY_OF_KEY[typedKey(event)];
 
 /** @param {Property} page */
 export function propertyKey(page) {
@@ -126,7 +126,7 @@ export function copyShortcut(event, mac) {
  */
 export function panelKey(event, { mac, viewCount, hasTicked, hasLit, canCopy }) {
   const modifiers = event.modifiers;
-  const page = PROPERTY_OF_KEY[spelled(event)];
+  const page = PROPERTY_OF_KEY[typedKey(event)];
   const nth = Number(event.key) - 1;
   const what = copyShortcut(event, mac);
   if (commandWithoutOther(modifiers, mac) && !modifiers.alt && !modifiers.shift && event.key === "k") {
@@ -135,9 +135,9 @@ export function panelKey(event, { mac, viewCount, hasTicked, hasLit, canCopy }) 
   if (what && canCopy) return { do: KeyAction.COPY, what };
   if (!noChordModifier(modifiers)) return null;
   // Lowercase only: Shift+C changes the cycle
-  if (spelled(event) === "c") return { do: KeyAction.COMPOSE };
+  if (typedKey(event) === "c") return { do: KeyAction.COMPOSE };
   if (event.key === "r") return { do: KeyAction.RELOAD };
-  if (spelled(event) === "V") return { do: KeyAction.DISPLAY };
+  if (typedKey(event) === "V") return { do: KeyAction.DISPLAY };
   if (Number.isInteger(nth) && nth >= 0 && nth < viewCount) return { do: KeyAction.VIEW, nth };
   if (page && hasTicked) return { do: KeyAction.COMMANDS, page };
   if (page && hasLit) return { do: KeyAction.CHOOSE, page };

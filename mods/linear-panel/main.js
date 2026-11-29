@@ -1,4 +1,4 @@
-// A side panel listing my issues from an issue tracker, with its top-bar button and its popups.
+// A side panel listing the signed-in user's issues from an issue tracker, with its top-bar button and its popups
 //
 // Herdr runs one copy of this mod per place it shows, and tells the copies apart by their props:
 //   none                       the panel
@@ -8,7 +8,7 @@
 // render(theme, context), built from (props, context)
 import { View } from "gpui-kit";
 import { props, theme } from "herdr";
-import { closed, giveBack, opened, unlight } from "./channel.js";
+import { addOpenPopup, giveKeyboardBack, removeOpenPopup, unlight } from "./channel.js";
 import { withPurposes } from "./style.js";
 import { PanelButton } from "./parts/button.js";
 import { Commands } from "./parts/commands.js";
@@ -37,19 +37,18 @@ const PARTS = {
 export default class IssuesPanel extends View {
   // Assigned by `init`, which Herdr runs once on a new view, before it closes or draws it
   /** @type {Part} */ part;
-  // Set once a press outside the popup closed it
-  pressedBeside = false;
+  wasPressedOutside = false;
 
   /**
    * @param {unknown} _props
    * @param {Context} context
    */
   init(_props, context) {
-    const given = /** @type {PartProps} */ (props() ?? {});
-    if (given.overlay) opened(given.overlay);
-    const Built = /** @type {PartClass | undefined} */ (given.part ? PARTS[given.part] : Panel);
-    if (!Built) throw new Error(`Unknown part: ${given.part}`);
-    this.part = new Built(given, context);
+    const partProps = /** @type {PartProps} */ (props() ?? {});
+    if (partProps.overlay) addOpenPopup(partProps.overlay);
+    const Built = /** @type {PartClass | undefined} */ (partProps.part ? PARTS[partProps.part] : Panel);
+    if (!Built) throw new Error(`Unknown part: ${partProps.part}`);
+    this.part = new Built(partProps, context);
   }
 
   /**
@@ -61,15 +60,15 @@ export default class IssuesPanel extends View {
     const overlay = /** @type {PartProps} */ (props())?.overlay;
     if (!overlay) return;
     unlight(overlay);
-    closed(overlay);
+    removeOpenPopup(overlay);
     this.part.release?.();
-    if (!this.pressedBeside && !this.part.replaced) giveBack();
+    if (!this.wasPressedOutside && !this.part.replaced) giveKeyboardBack();
   }
 
   /** @param {Context} context */
   render(context) {
     const drawn = this.part.render(withPurposes(theme()), context);
     if (!props()?.overlay) return drawn;
-    return drawn.on_mouse_down_out(() => { this.pressedBeside = true; });
+    return drawn.on_mouse_down_out(() => { this.wasPressedOutside = true; });
   }
 }

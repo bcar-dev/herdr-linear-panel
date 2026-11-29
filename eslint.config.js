@@ -16,7 +16,6 @@ export default [
   {
     linterOptions: { reportUnusedDisableDirectives: "error" },
     rules: {
-      // `==` only against null, which matches undefined too. Herdr's own names, such as `h_flex`, are snake case
       "arrow-parens": ["error", "always"],
       camelcase: ["error", { properties: "never", allow: ["^[hv]_flex$", "^rounded_[tb]$"] }],
       curly: ["error", "multi-line"],

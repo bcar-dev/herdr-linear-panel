@@ -7,7 +7,7 @@ import { basename, join } from "node:path";
 import { it } from "node:test";
 
 const CHECKED = /\.(js|ts|json|md)$|^\.editorconfig$/;
-const MOST = 120;
+const MAX_LINE_LENGTH = 120;
 const ROOT = new URL("../..", import.meta.url).pathname;
 /** Herdr writes this file, so the project does not wrap its lines */
 const SKIPPED = ["gpui-kit.d.ts"];
@@ -26,16 +26,17 @@ const unbreakable = (path, line) => (path.endsWith(".md") && line.startsWith("|"
   || (path.endsWith("package.json") && line.includes('"packageManager"'));
 
 it("keeps every line within 120 characters", () => {
-  const long = [];
+  const longLines = [];
   for (const path of files()) {
     readFileSync(join(ROOT, path), "utf8")
       .split("\n")
       .forEach((line, nth) => {
-        if (line.length > MOST &&
-        !unbreakable(path, line)) long.push(`${path}:${nth + 1} (${line.length})`);
+        if (line.length > MAX_LINE_LENGTH && !unbreakable(path, line)) {
+          longLines.push(`${path}:${nth + 1} (${line.length})`);
+        }
       });
   }
-  assert.deepEqual(long, []);
+  assert.deepEqual(longLines, []);
 });
 
 const modSources = () => files()
@@ -45,10 +46,10 @@ const modSources = () => files()
 
 it("sizes text, corners and gaps from the shared scale in style.js", () => {
   // A number anywhere in the call (a ternary's branch, a sum), any corner (`rounded_t`), but a zero
-  const bare = /\.(text_size|rounded\w*|gap)\([^)]*(?<![\w.])(?!0\b)\d/;
+  const bareSize = /\.(text_size|rounded\w*|gap)\([^)]*(?<![\w.])(?!0\b)\d/;
   const found = modSources()
     .filter(({ path }) => !path.endsWith("/style.js"))
-    .flatMap(({ path, lines }) => lines.flatMap((line, nth) => (bare.test(line) ? [`${path}:${nth + 1}`] : [])));
+    .flatMap(({ path, lines }) => lines.flatMap((line, nth) => (bareSize.test(line) ? [`${path}:${nth + 1}`] : [])));
   assert.deepEqual(found, []);
 });
 
@@ -56,10 +57,10 @@ it("sizes text, corners and gaps from the shared scale in style.js", () => {
 const COLOR_EXCEPTIONS = ["/style.js", "/tracker.js"];
 
 it("takes every fixed color from the palette in style.js", () => {
-  const hex = /["'`]#[0-9a-f]{3,8}["'`]/i;
+  const hexColor = /["'`]#[0-9a-f]{3,8}["'`]/i;
   const found = modSources()
     .filter(({ path }) => !COLOR_EXCEPTIONS.some((end) => path.endsWith(end)))
-    .flatMap(({ path, lines }) => lines.flatMap((line, nth) => (hex.test(line) ? [`${path}:${nth + 1}`] : [])));
+    .flatMap(({ path, lines }) => lines.flatMap((line, nth) => (hexColor.test(line) ? [`${path}:${nth + 1}`] : [])));
   assert.deepEqual(found, []);
 });
 
@@ -69,14 +70,14 @@ it("takes every fixed color from the palette in style.js", () => {
  */
 const SAFE_NEGATIVE_MARGINS = [
   "mods/linear-panel/parts/commands.js: .mx(-INSET_PX)",
-  "mods/linear-panel/parts/issue-page.js: .mx(-10)",
+  "mods/linear-panel/parts/issue-page.js: .mx(-LINE_PADDING_X_PX)",
   "mods/linear-panel/ui.js: .ml(-half)",
 ];
 
 it("draws no negative margin but the ones known to be safe", () => {
-  const negative = /\.m[xytblr]?\(\s*-/;
+  const negativeMargin = /\.m[xytblr]?\(\s*-/;
   const found = modSources()
-    .flatMap(({ path, lines }) => lines.filter((line) => negative.test(line))
+    .flatMap(({ path, lines }) => lines.filter((line) => negativeMargin.test(line))
       .map((line) => `${path}: ${line.trim()}`));
   assert.deepEqual(found, SAFE_NEGATIVE_MARGINS);
 });

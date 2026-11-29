@@ -10,6 +10,8 @@ describe("copyText", () => {
     { user: { name: "Ada" }, createdAt: "2026-11-20T10:00:00.000Z", body: "Looks fine\n" },
     { user: null, createdAt: "2026-11-21T10:00:00.000Z", body: "Done" },
   ];
+  const auditLog = { identifier: "BACK-9", title: "Add audit log", url: "https://tracker.test/issue/BACK-9",
+    branchName: "me/back-9-audit" };
 
   it("copies one field of the issue", () => {
     assert.equal(copyText("id", [issue]), "BACK-7");
@@ -24,7 +26,7 @@ describe("copyText", () => {
     assert.equal(copyText("markdown", [issue], [{ description: null }]), "# Fix login");
   });
 
-  it("copies everything with the comments, and names nobody when a comment has no author", () => {
+  it("copies everything with the comments, and credits Someone with a comment that has no author", () => {
     assert.equal(
       copyText("everything", [issue], [{ description: "Steps", comments }]),
       "# Fix login\n\nSteps\n\n## Comments\n\n**Ada** (2026-11-20):\n\nLooks fine\n\n**Someone** (2026-11-21):\n\nDone",
@@ -33,9 +35,7 @@ describe("copyText", () => {
   });
 
   it("copies several issues one per line, each title with its identifier", () => {
-    const other = { identifier: "BACK-9", title: "Add audit log", url: "https://tracker.test/issue/BACK-9",
-      branchName: "me/back-9-audit" };
-    const both = [issue, other];
+    const both = [issue, auditLog];
     assert.equal(copyText("id", both), "BACK-7\nBACK-9");
     assert.equal(copyText("url", both), "https://tracker.test/issue/BACK-7\nhttps://tracker.test/issue/BACK-9");
     assert.equal(copyText("title", both), "BACK-7: Fix login\nBACK-9: Add audit log");
@@ -45,12 +45,10 @@ describe("copyText", () => {
   });
 
   it("copies several issues as Markdown with a rule between them, each with its own description and comments", () => {
-    const other = { identifier: "BACK-9", title: "Add audit log", url: "https://tracker.test/issue/BACK-9",
-      branchName: "me/back-9-audit" };
-    assert.equal(copyText("markdown", [issue, other], [{ description: "Steps" }, { description: null }]),
+    assert.equal(copyText("markdown", [issue, auditLog], [{ description: "Steps" }, { description: null }]),
       "# Fix login\n\nSteps\n\n---\n\n# Add audit log");
     assert.equal(
-      copyText("everything", [issue, other],
+      copyText("everything", [issue, auditLog],
         [{ description: "Steps", comments: [comments[1]] }, { description: "Why" }]),
       "# Fix login\n\nSteps\n\n## Comments\n\n**Someone** (2026-11-21):\n\nDone\n\n---\n\n# Add audit log\n\nWhy",
     );
@@ -181,7 +179,7 @@ describe("pickAgent", () => {
     assert.equal(pickAgent([claude, codex], "nobody"), claude);
   });
 
-  it("answers none when no agent is installed", () => {
+  it("returns null when no agent is installed", () => {
     assert.equal(pickAgent([cursor], undefined), null);
     assert.equal(pickAgent([], "claude"), null);
   });

@@ -1,6 +1,6 @@
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, Input } from "gpui-base";
-import { shipped } from "../config.js";
+import { herdrIcon } from "../config.js";
 import { chevron, keycaps, pillRow } from "../ui.js";
 import { Height, Radius, Space, Text } from "../style.js";
 
@@ -40,9 +40,9 @@ export const frame = (theme, id, handle) =>
  * @param {string} id
  * @param {NativeElement[]} label
  * @param {OnClick} action
- * @param {boolean} [ticked]
+ * @param {boolean} [isTicked]
  */
-export const item = (theme, id, label, action, ticked) =>
+export const item = (theme, id, label, action, isTicked) =>
   pillRow(theme, `item-${id}`, Height.MENU_ROW)
     .rounded(Radius.ROW)
     .text_color(theme.foreground)
@@ -53,7 +53,7 @@ export const item = (theme, id, label, action, ticked) =>
       .gap(Space.M)
       .items_center()
       .children(label))
-    .when(Boolean(ticked), (element) => element.child(svg(shipped("check"))
+    .when(Boolean(isTicked), (element) => element.child(svg(herdrIcon("check"))
       .size(13)
       .flex_none()
       .text_color(theme.muted)));
@@ -121,7 +121,7 @@ export const searchField = (theme, input, textSize = Text.BODY) =>
     .text_color(theme.foreground);
 
 /**
- * The line of a popup that has a field, and the keys that open the popup after it
+ * A popup's search line: the field, then the keys that open the popup
  * @param {Theme} theme
  * @param {import("gpui-base").InputState} input
  * @param {string[]} [caps]

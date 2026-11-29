@@ -1,8 +1,9 @@
-// A comment's menu, a popup: edit it, resolve its thread, copy it, delete it. Only my own comments offer Edit and
-// Delete, and only a thread's first comment offers to resolve it. Delete asks the panel for the dialog that confirms it
+// A comment's menu, a popup: edit it, resolve its thread, copy it, delete it. Only the signed-in user's comments offer
+// Edit and Delete, and only a thread's first comment offers to resolve it. Delete asks the panel for the dialog that
+// confirms it
 import { MENU_RULE_HEIGHT_PX } from "../config.js";
 import { ask, dismiss } from "../channel.js";
-import { CommentChange, RequestKind } from "../enums.js";
+import { CommentAction, CommentChange, RequestKind } from "../enums.js";
 import { glyph, takeKeyboard } from "../ui.js";
 import { FRAME_CHROME_PX, entry, frame, rule } from "./menu.js";
 import { Height } from "../style.js";
@@ -16,25 +17,41 @@ import { Height } from "../style.js";
  * @return {Entry[][]}
  */
 function entriesOf(comment, isMine) {
-  const resolved = Boolean(comment.resolvedAt);
+  const isResolved = Boolean(comment.resolvedAt);
   const { id, url, body } = comment;
-  /** @param {CommentChange | "start-edit" | "confirm-delete"} what */
+  /** @param {CommentChange | CommentAction} what */
   const change = (what) => /** @type {Request} */ ({ kind: RequestKind.COMMENT, change: what, comment: id });
   /**
    * @param {string} text
    * @param {string} label
    */
   const copy = (text, label) => /** @type {Request} */ ({ kind: RequestKind.CLIPBOARD, text, label });
-  return [
-    ...(isMine ? [[{ name: "edit", icon: "pencil", label: "Edit…", request: change("start-edit") }]] : []),
-    ...(comment.parent ? [] : [[{ name: "resolve", icon: "resolve",
-      label: resolved ? "Unresolve thread" : "Resolve thread",
-      request: change(resolved ? CommentChange.UNRESOLVE : CommentChange.RESOLVE) }]]),
-    [{ name: "link", icon: "copy-link", label: "Copy link to comment", request: copy(url, "Copied link to comment") },
-      { name: "markdown", icon: "copy-markdown", label: "Copy content as Markdown",
-        request: copy(body, "Copied comment as Markdown") }],
-    ...(isMine ? [[{ name: "delete", icon: "trash", label: "Delete", request: change("confirm-delete") }]] : []),
-  ];
+  /** @type {Entry[][]} */
+  const groups = [];
+  if (isMine) {
+    groups.push([{ name: "edit", icon: "pencil", label: "Edit…", request: change(CommentAction.START_EDIT) }]);
+  }
+  if (!comment.parent) {
+    groups.push([{
+      name: "resolve",
+      icon: "resolve",
+      label: isResolved ? "Unresolve thread" : "Resolve thread",
+      request: change(isResolved ? CommentChange.UNRESOLVE : CommentChange.RESOLVE),
+    }]);
+  }
+  groups.push([
+    { name: "link", icon: "copy-link", label: "Copy link to comment", request: copy(url, "Copied link to comment") },
+    {
+      name: "markdown",
+      icon: "copy-markdown",
+      label: "Copy content as Markdown",
+      request: copy(body, "Copied comment as Markdown"),
+    },
+  ]);
+  if (isMine) {
+    groups.push([{ name: "delete", icon: "trash", label: "Delete", request: change(CommentAction.CONFIRM_DELETE) }]);
+  }
+  return groups;
 }
 
 /** @param {{ comment: PageComment, isMine: boolean }} props */
@@ -66,8 +83,10 @@ export class CommentMenu {
     const { comment, isMine } = this.props;
     return frame(theme, "comment-menu", this.handle)
       .children(entriesOf(comment, isMine)
-        .flatMap((group, nth) => [...(nth ? [rule(theme)] : []),
+        .flatMap((group, index) => [
+          ...(index > 0 ? [rule(theme)] : []),
           ...group.map(({ name, icon, label, request }) =>
-            entry(theme, name, glyph(theme, icon), label).on_click(() => this.run(request)))]));
+            entry(theme, name, glyph(theme, icon), label).on_click(() => this.run(request))),
+        ]));
   }
 }

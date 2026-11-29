@@ -15,7 +15,7 @@ describe("choiceRows, status", () => {
     const list = rows("status");
     assert.deepEqual(list.map((row) => [row.label, row.key]),
       [["Backlog", "1"], ["Todo", "2"], ["In Progress", "3"], ["In Review", "4"], ["Done", "5"]]);
-    // Both issues hold no status of the same name: one is in progress, the other todo
+    // The two issues hold different statuses: one is in progress, the other todo
     assert.deepEqual(list.map((row) => row.mark), [null, "some", "some", null, null]);
     assert.deepEqual(list[2].request, { kind: "status", name: "In Progress" });
   });
@@ -30,7 +30,7 @@ describe("choiceRows, priority and estimate", () => {
     assert.deepEqual(list.map((row) => row.mark), [null, "some", "some", null, null]);
   });
 
-  it("lists no estimate and the scale's, worded as points", () => {
+  it("lists No estimate and the scale's values, worded as points", () => {
     const list = rows("estimate");
     assert.deepEqual(list.map((row) => row.label), ["No estimate", "1 Point", "2 Points", "3 Points", "5 Points",
       "8 Points"]);

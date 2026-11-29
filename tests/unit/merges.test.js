@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { chipLabel, clipped, initials, merges, reference, reviewedBy, standing, tint, when }
+import { chipLabel, clipped, initials, merges, reference, reviewedBy, standing, statusAge, tint }
   from "../../mods/linear-panel/lib/merges.js";
 
 const NOW = Date.parse("2026-11-24T10:00:00.000Z");
@@ -26,32 +26,33 @@ describe("merges", () => {
 });
 
 describe("standing", () => {
-  it("tells merged, closed and draft apart, and takes anything else for open", () => {
+  it("tells merged, closed and draft apart, and treats anything else as open", () => {
     assert.deepEqual(["merged", "closed", "open", "inReview", "draft"].map((status) => standing(merge(status))),
       ["merged", "closed", "open", "open", "draft"]);
   });
 });
 
 describe("tint", () => {
-  const of = (...statuses) => tint(statuses.map((status) => merge(status)));
+  const tintOf = (...statuses) => tint(statuses.map((status) => merge(status)));
 
   it("is merged when all are, open when none is, mixed when some are", () => {
-    assert.deepEqual([of("merged", "merged"), of("open", "draft", "inReview"), of("merged", "open")],
+    assert.deepEqual([tintOf("merged", "merged"), tintOf("open", "draft", "inReview"), tintOf("merged", "open")],
       ["merged", "open", "mixed"]);
   });
 
   it("is draft, grey, only when every one left is a draft", () => {
-    assert.deepEqual([of("draft"), of("draft", "draft"), of("draft", "closed"), of("draft", "open")],
+    assert.deepEqual([tintOf("draft"), tintOf("draft", "draft"), tintOf("draft", "closed"), tintOf("draft", "open")],
       ["draft", "draft", "draft", "open"]);
   });
 
   it("leaves the closed ones out, unless all are closed", () => {
-    assert.deepEqual([of("closed"), of("merged", "closed"), of("open", "closed")], ["closed", "merged", "open"]);
+    assert.deepEqual([tintOf("closed"), tintOf("merged", "closed"), tintOf("open", "closed")],
+      ["closed", "merged", "open"]);
   });
 });
 
 describe("chipLabel", () => {
-  it("tells one merge request by its number, several by their count", () => {
+  it("labels one merge request by its number, several by their count", () => {
     assert.deepEqual([chipLabel([merge("open")]), chipLabel([PHOENIX]), chipLabel([merge("open"), PHOENIX, PHOENIX])],
       ["!3463", "#47", "3 PRs"]);
   });
@@ -77,12 +78,12 @@ describe("reviewedBy", () => {
   });
 });
 
-describe("when", () => {
+describe("statusAge", () => {
   it("tells when a merge request was merged, closed or opened", () => {
     assert.deepEqual([
-      when(merge("merged", { mergedAt: "2026-11-23T11:00:00.000Z" }), NOW),
-      when(merge("closed", { closedAt: "2026-11-22T10:00:00.000Z" }), NOW),
-      when(merge("inReview"), NOW),
+      statusAge(merge("merged", { mergedAt: "2026-11-23T11:00:00.000Z" }), NOW),
+      statusAge(merge("closed", { closedAt: "2026-11-22T10:00:00.000Z" }), NOW),
+      statusAge(merge("inReview"), NOW),
     ], ["Merged 23h ago", "Closed 2d ago", "Opened 3h ago"]);
   });
 });

@@ -28,7 +28,10 @@ it("has no file that imports itself back through others", () => {
   const done = new Set();
   /** @param {string} path @param {string[]} trail */
   const walk = (path, trail) => {
-    if (trail.includes(path)) return void loops.push([...trail.slice(trail.indexOf(path)), path].join(" > "));
+    if (trail.includes(path)) {
+      loops.push([...trail.slice(trail.indexOf(path)), path].join(" > "));
+      return;
+    }
     if (done.has(path)) return;
     done.add(path);
     for (const next of graph.get(path) ?? []) walk(next, [...trail, path]);

@@ -82,7 +82,7 @@ export function reviewedBy(names) {
  * @param {Merge} merge
  * @param {number} now
  */
-export function when(merge, now) {
+export function statusAge(merge, now) {
   const [verb, at] = merge.status === MergeStatus.MERGED ? ["Merged", merge.mergedAt]
     : merge.status === MergeStatus.CLOSED ? ["Closed", merge.closedAt] : ["Opened", merge.createdAt];
   return `${verb} ${timeLabel(now - Date.parse(at ?? merge.createdAt))} ago`;

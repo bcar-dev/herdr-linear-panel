@@ -7,6 +7,10 @@ const DOING = { id: "doing", name: "In Progress" };
 const REVIEW = { id: "review", name: "Code Review" };
 const at = (time) => `2026-11-19T${time}.000Z`;
 const NOW = Date.parse("2026-11-22T16:00:00.000Z");
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
 describe("timeInStatuses", () => {
   it("tells the time in each status, and which one the issue is in", () => {
@@ -20,7 +24,7 @@ describe("timeInStatuses", () => {
     ]);
   });
 
-  it("counts once a status entered twice, where it was first entered", () => {
+  it("counts a status entered twice once, in the place it was first entered", () => {
     const spans = [
       { state: DOING, startedAt: at("10:00:00"), endedAt: at("11:00:00") },
       { state: REVIEW, startedAt: at("11:00:00"), endedAt: at("11:00:05") },
@@ -38,10 +42,6 @@ describe("timeInStatuses", () => {
 
 describe("timeLabel", () => {
   it("tells a time in its longest unit, cut down to whole units, in days up to a month", () => {
-    const SECOND = 1000;
-    const MINUTE = 60 * SECOND;
-    const HOUR = 60 * MINUTE;
-    const DAY = 24 * HOUR;
     assert.deepEqual(
       [0, 5 * SECOND, 2_620_000, 3 * HOUR, 7.6 * HOUR, 2.97 * DAY, 15 * DAY, 100 * DAY, 364 * DAY, 800 * DAY]
         .map(timeLabel),
@@ -50,8 +50,6 @@ describe("timeLabel", () => {
 });
 
 describe("timeLabel, at the edges of its units", () => {
-  const DAY = 24 * 60 * 60 * 1000;
-
   it("never tells twelve months: a year starts where the twelfth month would", () => {
     assert.deepEqual([30, 31, 364, 365, 366].map((days) => timeLabel(days * DAY)),
       ["30d", "1mo", "11mo", "11mo", "1y"]);

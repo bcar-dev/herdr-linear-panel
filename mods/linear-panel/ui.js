@@ -2,7 +2,7 @@
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { settings } from "herdr";
-import { icon, priorityEntry, shipped } from "./config.js";
+import { Priority, herdrIcon, icon, priorityEntry } from "./config.js";
 import { drawnColor, isMac } from "./tracker.js";
 import { isDark, mix } from "./lib/color.js";
 import { CycleTense, cycleIcon } from "./lib/cycles.js";
@@ -11,6 +11,7 @@ import { MergeStanding, MergeTint } from "./lib/merges.js";
 import { statusIcon } from "./lib/teams.js";
 import { Height, ICON_PX, Palette, Radius, Space, Text } from "./style.js";
 
+const CHEVRON_PX = 12;
 const EMOJI = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f)+$/u;
 const EMOJI_TEXT_RATIO = 0.85;
 export const FACE_SIZE_PX = 18;
@@ -24,6 +25,8 @@ const KEYCAP_HEIGHT_PX = 20;
 const KEYCAP_LIT_WHITE_MIX = 0.22;
 export const KEYCAP_MIN_WIDTH_PX = 20;
 export const KEYCAP_SIDE_PADDING_PX = 5;
+const LABEL_DOT_PX = 9;
+const PILL_SIDE_PADDING_PX = 10;
 const BUTTON_HOVER_OPACITY = 0.88;
 
 /**
@@ -36,27 +39,30 @@ export const zoom = () => Number(settings().zoom) || 1;
 /**
  * @param {Theme} theme
  * @param {string[]} keys
- * @param {(key: string) => boolean} [lit] whether a key is held down now: it is drawn brighter
+ * @param {(key: string) => boolean} [isHeld] whether a key is down now: it is drawn brighter
  */
-export const keycaps = (theme, keys, lit = () => false) => h_flex()
+export const keycaps = (theme, keys, isHeld = () => false) => h_flex()
   .flex_none()
   .gap(Space.XS)
   .items_center()
-  .children(keys.map((key) => div()
-    .min_w(KEYCAP_MIN_WIDTH_PX)
-    .h(KEYCAP_HEIGHT_PX)
-    .px(KEYCAP_SIDE_PADDING_PX)
-    .flex_none()
-    .flex()
-    .items_center()
-    .justify_center()
-    .rounded(Radius.CHIP)
-    .border_1()
-    .border_color(theme.border)
-    .bg(lit(key) ? mix(theme.raised, Palette.WHITE, KEYCAP_LIT_WHITE_MIX) : theme.raised)
-    .text_size(Text.CAPTION)
-    .text_color(lit(key) ? theme.foreground : theme.muted)
-    .child(key)));
+  .children(keys.map((key) => {
+    const isKeyHeld = isHeld(key);
+    return div()
+      .min_w(KEYCAP_MIN_WIDTH_PX)
+      .h(KEYCAP_HEIGHT_PX)
+      .px(KEYCAP_SIDE_PADDING_PX)
+      .flex_none()
+      .flex()
+      .items_center()
+      .justify_center()
+      .rounded(Radius.CHIP)
+      .border_1()
+      .border_color(theme.border)
+      .bg(isKeyHeld ? mix(theme.raised, Palette.WHITE, KEYCAP_LIT_WHITE_MIX) : theme.raised)
+      .text_size(Text.CAPTION)
+      .text_color(isKeyHeld ? theme.foreground : theme.muted)
+      .child(key);
+  }));
 
 /** @param {string[]} keys */
 export function chordCaps(keys) {
@@ -70,7 +76,7 @@ export function chordCaps(keys) {
  * @param {boolean} finished
  * @return {Color}
  */
-export const priorityColor = (theme, priority, finished) => (priority !== 1 || finished ? theme.muted
+export const priorityColor = (theme, priority, finished) => (priority !== Priority.URGENT || finished ? theme.muted
   : isDark(theme.background) ? Palette.URGENT_ORANGE : Palette.URGENT_ORANGE_ON_LIGHT);
 
 /**
@@ -120,8 +126,8 @@ export const MERGE_COLORS = {
  * @param {number} size
  */
 export function mergeMark(tint, size) {
-  const glyphOf = tint === MergeTint.DRAFT ? "git-pull-request-draft" : "git-pull-request";
-  const mark = () => svg(icon(glyphOf))
+  const iconName = tint === MergeTint.DRAFT ? "git-pull-request-draft" : "git-pull-request";
+  const mark = () => svg(icon(iconName))
     .size(size)
     .flex_none();
   if (tint !== MergeTint.MIXED) {
@@ -172,7 +178,8 @@ export const face = (initials, color, size = FACE_SIZE_PX) => div()
  * @param {number} height
  * @param {{ px?: number, gap?: number, hoverable?: boolean }} [options]
  */
-export const pillRow = (theme, id, height, { px = 10, gap = Space.M, hoverable = true } = {}) => h_flex()
+export const pillRow = (theme, id, height,
+  { px = PILL_SIDE_PADDING_PX, gap = Space.M, hoverable = true } = {}) => h_flex()
   .id(id)
   .h(height)
   .flex_none()
@@ -184,12 +191,18 @@ export const pillRow = (theme, id, height, { px = 10, gap = Space.M, hoverable =
   .when(hoverable, (row) => row.hover((style) => style.bg(theme.hover)));
 
 /**
- * A button with a word on it. `quiet` has no fill and lights under the pointer; `plain` has a raised fill and a border;
- * `danger` is filled with the theme's danger color
- * @param {Theme} theme
- * @param {{ id: string, label: string, tone?: "quiet" | "plain" | "danger", action: OnClick }} options
+ * `QUIET` has no fill and lights under the pointer, `PLAIN` has a raised fill and a border, `DANGER` is filled with the
+ * theme's danger color
  */
-export function button(theme, { id, label, tone = "plain", action }) {
+export const ButtonTone = Object.freeze({ DANGER: "danger", PLAIN: "plain", QUIET: "quiet" });
+/** @typedef {typeof ButtonTone[keyof typeof ButtonTone]} ButtonTone */
+
+/**
+ * A button with a word on it
+ * @param {Theme} theme
+ * @param {{ id: string, label: string, tone?: ButtonTone, action: OnClick }} options
+ */
+export function button(theme, { id, label, tone = ButtonTone.PLAIN, action }) {
   const base = h_flex()
     .id(id)
     .h(Height.BUTTON)
@@ -201,14 +214,14 @@ export function button(theme, { id, label, tone = "plain", action }) {
     .text_size(Text.LARGE)
     .on_click(action)
     .child(label);
-  if (tone === "quiet") {
+  if (tone === ButtonTone.QUIET) {
     return base.text_color(theme.foreground).hover((style) => style.bg(theme.hover));
   }
-  const danger = tone === "danger";
-  return base.bg(danger ? theme.danger : theme.raised)
-    .text_color(danger ? theme.background : theme.foreground)
+  const isDanger = tone === ButtonTone.DANGER;
+  return base.bg(isDanger ? theme.danger : theme.raised)
+    .text_color(isDanger ? theme.background : theme.foreground)
     .border_1()
-    .border_color(danger ? theme.danger : theme.border)
+    .border_color(isDanger ? theme.danger : theme.border)
     .hover((style) => style.opacity(BUTTON_HOVER_OPACITY));
 }
 
@@ -233,26 +246,26 @@ export const labelMark = (label) => (label.isGroup
     .flex_none()
     .text_color(label.color)
   : div()
-    .size(9)
+    .size(LABEL_DOT_PX)
     .flex_none()
     .rounded(Radius.CHIP)
     .bg(label.color));
 
 /** @param {Theme} theme */
-export const chevron = (theme) => svg(shipped("chevron-right"))
-  .size(12)
+export const chevron = (theme) => svg(herdrIcon("chevron-right"))
+  .size(CHEVRON_PX)
   .flex_none()
   .text_color(theme.dim);
 
 /**
  * @param {Theme} theme
- * @param {boolean} on
+ * @param {boolean} isOn
  */
-export const lit = (theme, on) => (on ? theme.foreground : theme.muted);
+export const litColor = (theme, isOn) => (isOn ? theme.foreground : theme.muted);
 
 /**
- * The tracker's other icons come as names of its own set, and a workspace's custom emoji as a picture: neither can
- * be drawn from the API
+ * The team's emoji, else its initial. The tracker gives its other icons as names from its own set, and a custom emoji
+ * as a picture: the mod can draw neither
  * @param {{ name: string, icon: string | null, color: Color | null }} team
  * @param {number} size
  */
@@ -284,7 +297,7 @@ export const glyph = (theme, name) => svg(icon(name))
  * @param {(context: Context) => void} [done]
  */
 export function focusSoon(context, focus, done) {
-  for (const wait of FOCUS_RETRY_MS) context.timer.after(wait, focus);
+  for (const delay of FOCUS_RETRY_MS) context.timer.after(delay, focus);
   if (done) context.timer.after(/** @type {number} */ (FOCUS_RETRY_MS.at(-1)), done);
 }
 

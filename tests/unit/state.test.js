@@ -103,7 +103,7 @@ describe("Drag", () => {
     assert.equal(drag.drop(), null);
   });
 
-  it("answers the pressed issue on a drop, and is over", () => {
+  it("returns the pressed issue on a drop, and ends", () => {
     const drag = new Drag();
     drag.press("a", start);
     drag.follow({ x: 200, y: 200 }, { x: 1, y: 1 });
@@ -135,7 +135,7 @@ describe("isDark", () => {
     assert.deepEqual(["#ffffff", "#f4f5f8", "#ffff00"].map(isDark), [false, false, false]);
   });
 
-  it("takes for dark what is not a color", () => {
+  it("treats what is not a color as dark", () => {
     assert.equal(isDark("theme.chrome"), true);
   });
 });
@@ -268,14 +268,17 @@ describe("tooltipSpot", () => {
 });
 
 describe("fitWidth", () => {
+  /** 104 px beside the label, 208 px at least and 300 px at most */
+  const widthFor = (labels) => fitWidth(labels, 104, 208, 300);
+
   it("fits the longest label beside what else a row holds", () => {
-    assert.equal(fitWidth(["Todo", "Ready for Release"], 104, 208, 300), 223);
+    assert.equal(widthFor(["Todo", "Ready for Release"]), 223);
   });
 
-  it("stays between the least and the most", () => {
-    assert.equal(fitWidth(["Low"], 104, 208, 300), 208);
-    assert.equal(fitWidth([], 104, 208, 300), 208);
-    assert.equal(fitWidth(["A status with a name far too long to show whole"], 104, 208, 300), 300);
+  it("stays between the minimum and the maximum", () => {
+    assert.equal(widthFor(["Low"]), 208);
+    assert.equal(widthFor([]), 208);
+    assert.equal(widthFor(["A status with a name far too long to show whole"]), 300);
   });
 });
 
@@ -292,22 +295,25 @@ describe("mix", () => {
 });
 
 describe("listFit", () => {
+  /** Rows 28 px high, 44 px of popup around them, and 6 rows at least */
+  const fit = (room, rows) => listFit(room, rows, 28, 44, 6);
+
   it("opens the whole list below the control when the room there holds it", () => {
-    assert.deepEqual(listFit({ below: 300, above: 200 }, 9, 28, 44, 6), { side: "below", visible: 9 });
+    assert.deepEqual(fit({ below: 300, above: 200 }, 9), { side: "below", visible: 9 });
   });
 
   it("opens the whole list above it when only the room there holds it", () => {
-    assert.deepEqual(listFit({ below: 100, above: 400 }, 9, 28, 44, 6), { side: "above", visible: 9 });
+    assert.deepEqual(fit({ below: 100, above: 400 }, 9), { side: "above", visible: 9 });
   });
 
   it("scrolls only when neither side holds it, on the side with more room, to the rows that fit", () => {
-    assert.deepEqual(listFit({ below: 150, above: 200 }, 9, 28, 44, 6), { side: "above", visible: 6 });
-    assert.deepEqual(listFit({ below: 330, above: 200 }, 16, 28, 44, 6), { side: "below", visible: 10 });
+    assert.deepEqual(fit({ below: 150, above: 200 }, 9), { side: "above", visible: 6 });
+    assert.deepEqual(fit({ below: 330, above: 200 }, 16), { side: "below", visible: 10 });
   });
 
-  it("keeps at least the least rows, and never more rows than there are", () => {
-    assert.deepEqual(listFit({ below: 60, above: 70 }, 9, 28, 44, 6).visible, 6);
-    assert.equal(listFit({ below: 60, above: 70 }, 3, 28, 44, 6).visible, 3);
+  it("keeps at least the minimum rows, and never more rows than there are", () => {
+    assert.deepEqual(fit({ below: 60, above: 70 }, 9).visible, 6);
+    assert.equal(fit({ below: 60, above: 70 }, 3).visible, 3);
   });
 });
 
@@ -340,7 +346,7 @@ describe("compareText", () => {
   });
 });
 
-describe("message", () => {
+describe("errorMessage", () => {
   it("is the message of an error, or the value itself", () => {
     assert.deepEqual([errorMessage(new Error("down")), errorMessage("plain"), errorMessage(undefined)],
       ["down", "plain", "undefined"]);

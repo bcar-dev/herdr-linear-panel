@@ -40,7 +40,11 @@ export class Setup {
         .text_size(Text.CAPTION)
         .cursor_pointer()
         .hover((style) => style.bg(theme.hover))
-        .on_click((_event, context) => { context.write_to_clipboard(command); this.copied = true; context.notify(); })
+        .on_click((_event, context) => {
+          context.write_to_clipboard(command);
+          this.copied = true;
+          context.notify();
+        })
         .child(div()
           .flex_1()
           .min_w(0)

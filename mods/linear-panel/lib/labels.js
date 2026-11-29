@@ -3,6 +3,7 @@ import { compareText } from "./text.js";
 
 const FREQUENT_MAX = 3;
 const FREQUENT_MIN_USES = 2;
+export const FREQUENT_TITLE = "Frequently used";
 
 /**
  * The ids of the `max` labels `issues` wear most, each worn at least twice
@@ -80,7 +81,7 @@ const ordered = (labels) => [...alphabetical(labels.filter((label) => label.isGr
 export function blocks(all, frequentIds) {
   const top = all.filter((label) => !label.parent);
   return [
-    { title: "Frequently used", labels: frequentIds.flatMap((id) => all.filter((label) => label.id === id)) },
+    { title: FREQUENT_TITLE, labels: frequentIds.flatMap((id) => all.filter((label) => label.id === id)) },
     { title: "Team labels", labels: ordered(top.filter((label) => label.team)) },
     { title: "Workspace labels", labels: ordered(top.filter((label) => !label.team)) },
   ].filter((block) => block.labels.length);

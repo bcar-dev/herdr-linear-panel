@@ -56,7 +56,7 @@ export function fakeContext() {
 }
 
 /**
- * One copy of the mod with those props: { view, context, draw() }. `draw()` renders it and answers the root element.
+ * One copy of the mod with those props: { view, context, draw() }. `draw()` renders it and returns the root element.
  * `view` is there for `view.close()`, which Herdr calls when the copy goes, and for the tests that read or set
  * `view.part` directly. Herdr answers `props()` with the props of the running copy. `draw()`, the context and an
  * event sent to the root element (which remembers its copy, elements.js) set them first; reading `view.part` does
@@ -66,10 +66,13 @@ export function mount(props) {
   const context = fakeContext();
   const view = new Mod();
   const close = view.close.bind(view);
-  const mine = (run) => (...args) => { host.props = props; return run(...args); };
-  view.close = mine(() => { context.closed = true; return close(); });
-  mine(() => view.init(props, context))();
-  const draw = mine(() => {
+  const asThisCopy = (run) => (...args) => {
+    host.props = props;
+    return run(...args);
+  };
+  view.close = asThisCopy(() => { context.closed = true; return close(); });
+  asThisCopy(() => view.init(props, context))();
+  const draw = asThisCopy(() => {
     const root = view.render(context);
     Object.assign(root.$, { copy: props ?? null });
     return root;

@@ -14,7 +14,7 @@ export class PanelButton {
 
   /** @param {Theme} theme */
   render(theme) {
-    const on = dock.isShown();
+    const isShown = dock.isShown();
     return h_flex()
       .size_full()
       .pr(10)
@@ -31,12 +31,12 @@ export class PanelButton {
         .items_center()
         .rounded_full()
         .text_size(Text.SMALL)
-        .bg(on ? theme.selected : theme.chrome)
-        .text_color(on ? theme.foreground : theme.muted)
+        .bg(isShown ? theme.selected : theme.chrome)
+        .text_color(isShown ? theme.foreground : theme.muted)
         .hover((style) => style.bg(theme.hover))
-        // The bar around the button drags the window: a press on the button must not
+        // The bar around the button drags the window, so the button keeps its presses from the bar
         .on_mouse_down("left", (_event, context) => context.stop_propagation())
-        .on_click(() => (on ? dock.hide() : dock.show()))
+        .on_click(() => (isShown ? dock.hide() : dock.show()))
         .child(image(logo(isDark(theme.chrome)))
           .size(ICON_PX)
           .flex_none())
