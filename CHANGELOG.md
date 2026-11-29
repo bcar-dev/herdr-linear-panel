@@ -15,8 +15,9 @@
   strings and numbers, and fixed colors live in `Palette`.
 - Types: no `any` is left. Each part of the panel sees only the panel members it uses, a table entry read by its own key
   goes through `required`, and files export only what other files import.
-- Linter: new rules catch error-prone code: `===` except against `null`, one variable per declaration, `const` wherever
-  nothing reassigns, and more.
+- Linter: new rules catch error-prone code (`===`, braces on every body, a `default` in every `switch`, no `eval`, no
+  implicit type conversion, and more), and the layout rules come from `@stylistic/eslint-plugin`. Top-level functions
+  use `function`, and private members use `@private` instead of `#`.
 
 ## 2026-11-28
 

@@ -11,7 +11,9 @@ const COMMENTS_HEADING = "## Comments";
 const PARAGRAPH_BREAK = "\n\n";
 
 /** @param {string} text */
-const escapeMarkdown = (text) => text.replace(/[\\`*_[\]]/g, "\\$&");
+function escapeMarkdown(text) {
+  return text.replace(/[\\`*_[\]]/g, "\\$&");
+}
 
 /** @type {Partial<Record<CopyWhat, (issue: Issue) => string>>} */
 const FIELDS = {
@@ -23,20 +25,24 @@ const FIELDS = {
 };
 
 /** @param {Issue[]} issues */
-const diffLinks = (issues) => [...new Set(issues.flatMap(merges)
-  .filter((merge) => merge.status !== MergeStatus.CLOSED)
-  .map((merge) => `- :${merge.sourceType}: [${reference(merge, false)}](${merge.url})`))]
-  .join("\n");
+function diffLinks(issues) {
+  return [...new Set(issues.flatMap(merges)
+    .filter((merge) => merge.status !== MergeStatus.CLOSED)
+    .map((merge) => `- :${merge.sourceType}: [${reference(merge, false)}](${merge.url})`))]
+    .join("\n");
+}
 
 /** @param {PageComment} comment */
-const commentText = (comment) => {
+function commentText(comment) {
   const author = escapeMarkdown(comment.user?.name ?? "Someone");
   const day = comment.createdAt.slice(0, ISO_DATE_LENGTH);
   return `**${author}** (${day}):${PARAGRAPH_BREAK}${comment.body.trim()}`;
-};
+}
 
 /** @param {(string | undefined)[]} parts */
-const paragraphs = (parts) => parts.filter(Boolean).join(PARAGRAPH_BREAK);
+function paragraphs(parts) {
+  return parts.filter(Boolean).join(PARAGRAPH_BREAK);
+}
 
 /**
  * @param {CopyWhat} what

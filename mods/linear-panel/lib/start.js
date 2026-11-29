@@ -21,16 +21,19 @@ export function startState(issue, states) {
 }
 
 /** @param {string | string[] | undefined} setting */
-export const promptText = (setting) => [setting ?? []].flat()
-  .join("\n");
+export function promptText(setting) {
+  return [setting ?? []].flat()
+    .join("\n");
+}
 
 /**
  * `wanted` is a key in Herdr's table of programs. Herdr lists its agents most picked first. Null when there is none
  * @param {Agent[]} agents
  * @param {string | undefined} wanted
  */
-export const pickAgent = (agents, wanted) =>
-  agents.find((agent) => agent.key === wanted) ?? agents.find((agent) => agent.installed) ?? null;
+export function pickAgent(agents, wanted) {
+  return agents.find((agent) => agent.key === wanted) ?? agents.find((agent) => agent.installed) ?? null;
+}
 
 const FENCE_CHARACTER = "`";
 const MIN_FENCE_LENGTH = 3;

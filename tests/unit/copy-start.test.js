@@ -118,7 +118,9 @@ describe("startState", () => {
   });
 
   it("never moves an issue backwards, or one already there", () => {
-    for (const current of [doing, review, done, duplicate]) assert.equal(startState({ state: current }, states), null);
+    for (const current of [doing, review, done, duplicate]) {
+      assert.equal(startState({ state: current }, states), null);
+    }
   });
 
   it("is null when the team has no started state, or the issue's state is unknown", () => {
@@ -192,7 +194,9 @@ describe("slug", () => {
   });
 
   it("is never empty, nor a folder that leads elsewhere", () => {
-    for (const branch of ["", "///", "..", ".", "***"]) assert.equal(slug(branch), "branch");
+    for (const branch of ["", "///", "..", ".", "***"]) {
+      assert.equal(slug(branch), "branch");
+    }
   });
 });
 

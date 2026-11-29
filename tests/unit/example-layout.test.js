@@ -10,9 +10,13 @@ const layout = JSON.parse(readFileSync(file, "utf8"));
 
 function* nodes(node) {
   yield node;
-  for (const child of node.children ?? []) yield* nodes(child);
+  for (const child of node.children ?? []) {
+    yield* nodes(child);
+  }
 }
-const byId = (id) => [...nodes(layout)].find((node) => node.id === id);
+function byId(id) {
+  return [...nodes(layout)].find((node) => node.id === id);
+}
 
 it("has the panel in the right panel's stack, under the id the mod looks for", () => {
   const stack = byId("panel-body");

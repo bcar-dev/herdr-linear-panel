@@ -11,10 +11,10 @@ import { clickOn } from "./panel-helpers.js";
 
 const [fixLogin] = sampleIssues();
 /** The role and name a screen reader announces for the element with this id */
-const announced = (root, id) => {
+function announced(root, id) {
   const { role, accessibility_label: name } = find(root, id).$.style;
   return [role, name];
-};
+}
 
 beforeEach(() => reset());
 

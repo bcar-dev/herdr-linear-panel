@@ -60,7 +60,9 @@ describe("Selection", () => {
 
   it("drops the ticks of issues that are gone", () => {
     const selection = new Selection();
-    for (const id of ["a", "b", "c"]) selection.click(id, false, order);
+    for (const id of ["a", "b", "c"]) {
+      selection.click(id, false, order);
+    }
     selection.keepOnly(new Set(["a", "c"]));
     assert.deepEqual(selection.list(), ["a", "c"]);
     assert.equal(selection.has("b"), false);

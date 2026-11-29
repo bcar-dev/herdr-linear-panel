@@ -7,28 +7,35 @@ export const Keycap = Object.freeze({ ALT: "Alt", COMMAND: "⌘", CTRL: "Ctrl", 
 /** @typedef {typeof Keycap[keyof typeof Keycap]} Keycap */
 
 /** @param {KeyEvent} event */
-export const typedKey = (event) => (event.modifiers.shift ? event.key.toUpperCase() : event.key);
+export function typedKey(event) {
+  return event.modifiers.shift ? event.key.toUpperCase() : event.key;
+}
 
 /**
  * Whether none of Control, Alt and the platform key is held: a plain letter, with Shift or not
  * @param {KeyEvent["modifiers"]} modifiers
  */
-export const noChordModifier = (modifiers) => !modifiers.control && !modifiers.alt && !modifiers.platform;
+export function noChordModifier(modifiers) {
+  return !modifiers.control && !modifiers.alt && !modifiers.platform;
+}
 
 /**
  * Whether the command key is down: Cmd on a Mac, Ctrl elsewhere
  * @param {KeyEvent["modifiers"]} modifiers
  * @param {boolean} mac
  */
-export const commandDown = (modifiers, mac) => (mac ? modifiers.platform : modifiers.control);
+export function commandDown(modifiers, mac) {
+  return mac ? modifiers.platform : modifiers.control;
+}
 
 /**
  * Whether the command key is down without the other of Cmd and Ctrl. Shift and Alt may be down too
  * @param {KeyEvent["modifiers"]} modifiers
  * @param {boolean} mac
  */
-const commandWithoutOther = (modifiers, mac) =>
-  (mac ? modifiers.platform && !modifiers.control : modifiers.control && !modifiers.platform);
+function commandWithoutOther(modifiers, mac) {
+  return mac ? modifiers.platform && !modifiers.control : modifiers.control && !modifiers.platform;
+}
 
 /**
  * The key is as `typedKey` names it, the caps as menus show it. This is the one place a property's shortcut is written
@@ -66,7 +73,9 @@ export function pageShortcut(event, mac) {
 const PROPERTY_OF_KEY = Object.fromEntries(PROPERTIES.map(({ page, key }) => [key, page]));
 
 /** @param {KeyEvent} event */
-export const propertyOf = (event) => PROPERTY_OF_KEY[typedKey(event)];
+export function propertyOf(event) {
+  return PROPERTY_OF_KEY[typedKey(event)];
+}
 
 /** @param {Property} page */
 export function propertyKey(page) {
@@ -81,7 +90,9 @@ export function propertyTooltip(page) {
 }
 
 /** @param {Property} page */
-const propertyEntry = (page) => required(PROPERTIES.find((entry) => entry.page === page), `the property "${page}"`);
+function propertyEntry(page) {
+  return required(PROPERTIES.find((entry) => entry.page === page), `the property "${page}"`);
+}
 
 /**
  * Every copy shortcut needs the command key, which `caps` leave out: `chordCaps` adds it. `keys` lists each character
@@ -104,7 +115,9 @@ const COPY_KEYS = [
  * Null when the entry has no shortcut
  * @param {CopyWhat} what
  */
-export const copyCaps = (what) => COPY_KEYS.find((entry) => entry.what === what)?.caps ?? null;
+export function copyCaps(what) {
+  return COPY_KEYS.find((entry) => entry.what === what)?.caps ?? null;
+}
 
 /**
  * @param {KeyEvent} event

@@ -14,7 +14,11 @@ export const FREQUENT_TITLE = "Frequently used";
 export function frequent(issues, offered, max = FREQUENT_MAX) {
   /** @type {Map<string, number>} */
   const counts = new Map();
-  for (const issue of issues) for (const { id } of issue.labels.nodes) counts.set(id, (counts.get(id) ?? 0) + 1);
+  for (const issue of issues) {
+    for (const { id } of issue.labels.nodes) {
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+  }
   return offered.filter((label) => !label.isGroup && (counts.get(label.id) ?? 0) >= FREQUENT_MIN_USES)
     .sort((first, second) => (counts.get(second.id) ?? 0) - (counts.get(first.id) ?? 0))
     .slice(0, max)
@@ -25,17 +29,21 @@ export function frequent(issues, offered, max = FREQUENT_MAX) {
  * @param {AnyLabel} label
  * @param {AnyLabel[]} all
  */
-export const groupOf = (label, all) => all.find((other) => other.id === label.parent?.id)?.name ?? "";
+export function groupOf(label, all) {
+  return all.find((other) => other.id === label.parent?.id)?.name ?? "";
+}
 
 /**
  * Leaves out the groups: an issue takes a group's labels, never the group
  * @param {AnyLabel[]} all
  * @param {string} query
  */
-export const matching = (all, query) => all.filter((label) => !label.isGroup
+export function matching(all, query) {
+  return all.filter((label) => !label.isGroup
   && label.name.toLowerCase()
     .includes(query.trim()
       .toLowerCase()));
+}
 
 /**
  * One row per applied label, except that a label of a group shows as `{ label: group, child: label }`, once per group
@@ -51,7 +59,9 @@ export function appliedRows(all, appliedIds) {
     const group = label.parent ? all.find((other) => other.id === label.parent?.id) : undefined;
     if (group) {
       if (!rows.some((row) => row.label.id === group.id)) rows.push({ label: group, child: label });
-    } else rows.push({ label });
+    } else {
+      rows.push({ label });
+    }
   }
   return rows;
 }
@@ -60,18 +70,23 @@ export function appliedRows(all, appliedIds) {
  * Ignores case: "incident" sorts between "EPIC" and "Legal"
  * @param {AnyLabel[]} labels
  */
-const alphabetical = (labels) =>
-  [...labels].sort((left, right) => compareText(left.name.toLowerCase(), right.name.toLowerCase()));
+function alphabetical(labels) {
+  return [...labels].sort((left, right) => compareText(left.name.toLowerCase(), right.name.toLowerCase()));
+}
 
 /**
  * @param {AnyLabel[]} all
  * @param {string} group
  */
-export const childrenOf = (all, group) => alphabetical(all.filter((label) => label.parent?.id === group));
+export function childrenOf(all, group) {
+  return alphabetical(all.filter((label) => label.parent?.id === group));
+}
 
 /** @param {AnyLabel[]} labels */
-const ordered = (labels) => [...alphabetical(labels.filter((label) => label.isGroup)),
-  ...alphabetical(labels.filter((label) => !label.isGroup))];
+function ordered(labels) {
+  return [...alphabetical(labels.filter((label) => label.isGroup)),
+    ...alphabetical(labels.filter((label) => !label.isGroup))];
+}
 
 /**
  * The picker's blocks: the frequent labels, then the team's and the workspace's, each with its groups first
@@ -92,14 +107,17 @@ export function blocks(all, frequentIds) {
  * @param {AnyLabel[]} labels
  * @param {string | undefined} group
  */
-export const shownLabels = (labels, group) =>
-  (group ? labels.filter((label) => label.parent?.id === group) : labels.filter((label) => !label.parent));
+export function shownLabels(labels, group) {
+  return group ? labels.filter((label) => label.parent?.id === group) : labels.filter((label) => !label.parent);
+}
 
 /**
  * @param {Issue} issue
  * @param {AnyLabel[]} labels
  * @param {string} [group]
  */
-export const placeholderFor = (issue, labels, group) => (group
-  ? `${labels.find((label) => label.id === group)?.name ?? "Label"}…`
-  : issue.labels.nodes.length ? "Change or add labels…" : "Add labels…");
+export function placeholderFor(issue, labels, group) {
+  return group
+    ? `${labels.find((label) => label.id === group)?.name ?? "Label"}…`
+    : issue.labels.nodes.length ? "Change or add labels…" : "Add labels…";
+}

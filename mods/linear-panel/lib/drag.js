@@ -19,10 +19,14 @@ export class Drag {
   /**
    * In window coordinates
    * @type {Point | null}
+   * @private
    */
-  #pressedAt = null;
-  // Set by `press`, read and cleared by `settle`
-  #pressedOnRow = false;
+  pressedAt = null;
+  /**
+   * Set by `press`, read and cleared by `settle`
+   * @private
+   */
+  pressedOnRow = false;
 
   isCarrying() { return this.ghost !== null; }
 
@@ -34,8 +38,8 @@ export class Drag {
     // Drops any drag whose release the panel never saw
     this.cancel();
     this.pressed = id;
-    this.#pressedAt = at;
-    this.#pressedOnRow = true;
+    this.pressedAt = at;
+    this.pressedOnRow = true;
   }
 
   /**
@@ -43,13 +47,15 @@ export class Drag {
    * the panel, which never saw that release and would otherwise drop the issue on a later, unrelated one
    */
   settle() {
-    if (!this.#pressedOnRow) this.cancel();
-    this.#pressedOnRow = false;
+    if (!this.pressedOnRow) this.cancel();
+    this.pressedOnRow = false;
   }
 
   cancel() {
     const hadPress = this.pressed !== null;
-    this.pressed = this.targetGroup = this.ghost = null;
+    this.pressed = null;
+    this.targetGroup = null;
+    this.ghost = null;
     return hadPress;
   }
 
@@ -72,9 +78,11 @@ export class Drag {
    */
   follow(windowPoint, panelPoint) {
     if (this.pressed === null) return false;
-    const from = this.#pressedAt;
+    const from = this.pressedAt;
     if (this.ghost === null && from
-      && Math.hypot(windowPoint.x - from.x, windowPoint.y - from.y) < DRAG_THRESHOLD_PX) return false;
+      && Math.hypot(windowPoint.x - from.x, windowPoint.y - from.y) < DRAG_THRESHOLD_PX) {
+      return false;
+    }
     this.ghost = panelPoint;
     return true;
   }

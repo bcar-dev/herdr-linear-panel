@@ -19,44 +19,51 @@ const TEAM_MARK_SIZE_PX = 18;
  * One row per team, under the caption or the search line
  * @param {{ teams: MyTeam[], issue?: Issue }} props
  */
-export const heightFor = ({ teams, issue }) =>
-  teams.length * Height.MENU_ROW + (issue ? ISSUE_CHROME_PX : CHROME_PX);
+export function heightFor({ teams, issue }) {
+  return teams.length * Height.MENU_ROW + (issue ? ISSUE_CHROME_PX : CHROME_PX);
+}
 
 /**
  * @param {Theme} theme
  * @param {MyTeam} team
  */
-const teamKey = (theme, team) => div()
-  .flex_none()
-  .text_size(Text.CAPTION)
-  .text_color(theme.dim)
-  .child(team.key);
+function teamKey(theme, team) {
+  return div()
+    .flex_none()
+    .text_size(Text.CAPTION)
+    .text_color(theme.dim)
+    .child(team.key);
+}
 
 /**
  * A row of the picker on an issue's page: the team's mark, its name, then its key
  * @param {Theme} theme
  * @param {MyTeam} team
  */
-const moveLabel = (theme, team) => [
-  teamMark(team, TEAM_MARK_SIZE_PX),
-  div()
-    .truncate()
-    .child(team.name),
-  teamKey(theme, team),
-];
+function moveLabel(theme, team) {
+  return [
+    teamMark(team, TEAM_MARK_SIZE_PX),
+    div()
+      .truncate()
+      .child(team.name),
+    teamKey(theme, team),
+  ];
+}
 
 /**
  * A row of the picker for a new issue: the team's key in a column, then its name
  * @param {Theme} theme
  * @param {MyTeam} team
  */
-const composeLabel = (theme, team) => [
-  teamKey(theme, team)
-    .w(TEAM_KEY_COLUMN_WIDTH_PX),
-  div()
-    .truncate()
-    .child(team.name),
-];
+function composeLabel(theme, team) {
+  return [
+    teamKey(theme, team)
+      .w(TEAM_KEY_COLUMN_WIDTH_PX),
+    div()
+      .truncate()
+      .child(team.name),
+  ];
+}
 
 export class TeamPicker {
   /**

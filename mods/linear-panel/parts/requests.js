@@ -59,18 +59,21 @@ export class Requests {
   serveRequests(context) {
     for (const request of channel.requestsAfter(this.lastServedAt)) {
       this.lastServedAt = request.at;
-      this.#serve(request, context);
+      this.serve(request, context);
     }
   }
 
   /**
    * @param {PanelRequest} request
    * @param {Context} context
+   * @private
    */
-  #serve(request, context) {
+  serve(request, context) {
     switch (request.kind) {
       case RequestKind.DISPLAY: return this.panel.redisplay(request.change, context);
-      case RequestKind.COMPOSE: return void composeIssue(request.team);
+      case RequestKind.COMPOSE:
+        void composeIssue(request.team);
+        return undefined;
       case RequestKind.CLIPBOARD: {
         const { text, label } = request;
         return context.timer.after(0, (context) => {
@@ -78,7 +81,7 @@ export class Requests {
           notify({ title: label, timeout: TOAST_MS });
         });
       }
-      case RequestKind.COMMENT: return this.#changeComment(request, context);
+      case RequestKind.COMMENT: return this.changeComment(request, context);
       default: return this.perform(request, context);
     }
   }
@@ -101,15 +104,18 @@ export class Requests {
     this.failureMessage = null;
     context.spawn(async (context) => {
       try {
-        await this.#carryOut(request, targets, context);
+        await this.carryOut(request, targets, context);
       } catch (error) {
         this.fail(issuesName(targets), error);
         undo?.();
       } finally {
         if (isChange) {
           loader.endChange();
-          if (isQuiet) loader.reloadQuietly(context);
-          else loader.reload(context);
+          if (isQuiet) {
+            loader.reloadQuietly(context);
+          } else {
+            loader.reload(context);
+          }
         }
         context.notify();
       }
@@ -164,8 +170,9 @@ export class Requests {
   /**
    * @param {Extract<Work, { kind: "comment" }>} request
    * @param {Context} context
+   * @private
    */
-  #changeComment({ change, comment, body }, context) {
+  changeComment({ change, comment, body }, context) {
     const { issuePage: page, openers, hints } = this.panel;
     if (!page) return;
     if (change === CommentAction.CONFIRM_DELETE) return openers.confirmDelete(page, comment);
@@ -188,30 +195,43 @@ export class Requests {
    * @param {Performed} request
    * @param {Issue[]} targets
    * @param {Context} context
+   * @private
    */
-  async #carryOut(request, targets, context) {
+  async carryOut(request, targets, context) {
     const { panel } = this;
     switch (request.kind) {
       case RequestKind.START: {
         const [issue] = targets;
-        if (!issue) return undefined;
+        if (!issue) return;
         const states = panel.store.teams.get(issue.team.id)?.states ?? [];
         const { pre_linear_issue_prompt: before = panel.settings.start_prompt, post_linear_issue_prompt: after }
           = panel.settings;
-        return void await start(issue, states, panel.agent(), {
+        await start(issue, states, panel.agent(), {
           preIssuePrompt: promptText(before),
           instructions: request.instructions,
           postIssuePrompt: promptText(after),
         });
+        return;
       }
-      case RequestKind.COPY: return void await copy(panel.inListOrder(targets), request.what, context);
-      case RequestKind.OPEN: return void (targets[0] && await openPage(targets[0].url));
+      case RequestKind.COPY:
+        await copy(panel.inListOrder(targets), request.what, context);
+        return;
+      case RequestKind.OPEN:
+        if (targets[0]) await openPage(targets[0].url);
+        return;
       case RequestKind.STATUS:
         for (const [stateId, ids] of moves(targets, panel.store.teams, request.name)) {
           await api.update(ids, { stateId });
         }
-        return undefined;
-      case RequestKind.UPDATE: return void await api.update(targets.map((target) => target.id), request.input);
+        return;
+      case RequestKind.UPDATE:
+        await api.update(targets.map((target) => target.id), request.input);
+        return;
+      default: {
+        /** @type {never} */
+        const unhandled = request;
+        throw new Error(`No handler for the request ${JSON.stringify(unhandled)}`);
+      }
     }
   }
 }

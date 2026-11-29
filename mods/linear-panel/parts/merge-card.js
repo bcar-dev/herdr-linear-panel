@@ -53,32 +53,34 @@ function standingMark(merge) {
  * @param {string} subtitle
  * @param {Theme} theme
  */
-const heading = (merge, titleLines, subtitle, theme) => [
-  h_flex()
-    .gap(Space.M)
-    .items_start()
-    .child(standingMark(merge))
-    .child(div()
-      .flex_1()
-      .min_w(0)
-      .h(LINE_HEIGHT_PX * titleLines)
-      .overflow_hidden()
-      .when(titleLines === 1, (element) => element.truncate())
-      .child(merge.title))
-    .child(div()
+function heading(merge, titleLines, subtitle, theme) {
+  return [
+    h_flex()
+      .gap(Space.M)
+      .items_start()
+      .child(standingMark(merge))
+      .child(div()
+        .flex_1()
+        .min_w(0)
+        .h(LINE_HEIGHT_PX * titleLines)
+        .overflow_hidden()
+        .when(titleLines === 1, (element) => element.truncate())
+        .child(merge.title))
+      .child(div()
+        .h(LINE_HEIGHT_PX)
+        .flex_none()
+        .flex()
+        .items_center()
+        .child(face(initials(merge.userLogin), Palette.AUTHOR_FACE_BLUE))),
+    div()
       .h(LINE_HEIGHT_PX)
       .flex_none()
-      .flex()
-      .items_center()
-      .child(face(initials(merge.userLogin), Palette.AUTHOR_FACE_BLUE))),
-  div()
-    .h(LINE_HEIGHT_PX)
-    .flex_none()
-    .pl(TITLE_INDENT_PX)
-    .truncate()
-    .text_color(theme.muted)
-    .child(subtitle),
-];
+      .pl(TITLE_INDENT_PX)
+      .truncate()
+      .text_color(theme.muted)
+      .child(subtitle),
+  ];
+}
 
 /**
  * @param {CardPanel} panel

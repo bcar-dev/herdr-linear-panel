@@ -26,15 +26,17 @@ export function menuHeightFor({ issues, teams, agentName }) {
 }
 
 /** @param {{ issues: Issue[] }} props */
-export const copyHeightFor = ({ issues }) =>
-  copiesFor(issues.length).length * Height.MENU_ROW + FRAME_CHROME_PX;
+export function copyHeightFor({ issues }) {
+  return copiesFor(issues.length).length * Height.MENU_ROW + FRAME_CHROME_PX;
+}
 
 /**
  * The label picker's height outside its list: the frame, plus a search line on a group page opened from an issue label
  * @param {{ group?: string, standalone: boolean }} props
  */
-export const chromeFor = ({ group, standalone }) =>
-  (group ? (standalone ? SEARCH_CHROME_PX : FRAME_CHROME_PX) : ROOT_CHROME_PX);
+export function chromeFor({ group, standalone }) {
+  return group ? (standalone ? SEARCH_CHROME_PX : FRAME_CHROME_PX) : ROOT_CHROME_PX;
+}
 
 /**
  * @param {{ issue: Issue, labels: AnyLabel[], frequent: string[], group?: string }} props

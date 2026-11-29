@@ -20,7 +20,9 @@ function clickOn(popup, id) {
   const root = popup.draw();
   click(root, find(root, id), popup.context);
 }
-const pressKey = (popup, key, modifiers) => press(popup.draw(), key, popup.context, modifiers);
+function pressKey(popup, key, modifiers) {
+  return press(popup.draw(), key, popup.context, modifiers);
+}
 /** A menu entry's bounds in the window, across most of the panel's width (FRAME) */
 const MENU_ENTRY = { x: 905, y: 300, width: 270, height: 31 };
 
@@ -378,9 +380,10 @@ describe("team picker", () => {
   });
 });
 
-const commandWindow = (props = {}) =>
-  mount({ part: "commands", targets: [fixLogin, auditLog], teams: [BACK], page: "actions", myId: "me",
+function commandWindow(props = {}) {
+  return mount({ part: "commands", targets: [fixLogin, auditLog], teams: [BACK], page: "actions", myId: "me",
     overlay: "commands", ...props });
+}
 
 describe("command window", () => {
   const open = commandWindow;

@@ -34,9 +34,13 @@ it("has no file that imports itself back through others", () => {
     }
     if (done.has(path)) return;
     done.add(path);
-    for (const next of graph.get(path) ?? []) walk(next, [...trail, path]);
+    for (const next of graph.get(path) ?? []) {
+      walk(next, [...trail, path]);
+    }
   };
-  for (const path of graph.keys()) walk(path, []);
+  for (const path of graph.keys()) {
+    walk(path, []);
+  }
   assert.deepEqual(loops, []);
 });
 

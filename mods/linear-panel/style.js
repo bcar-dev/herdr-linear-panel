@@ -41,7 +41,9 @@ export const Palette = Object.freeze({
  * @param {Record<string, string>} colors as Herdr gives them
  * @return {Theme}
  */
-export const withPurposes = (colors) => Object.assign(Object.create(colors), {
-  danger: colors.ansi1,
-  success: colors.done,
-});
+export function withPurposes(colors) {
+  return Object.assign(Object.create(colors), {
+    danger: colors.ansi1,
+    success: colors.done,
+  });
+}

@@ -25,8 +25,10 @@ export const MergeTint = Object.freeze({ ...MergeStanding, MIXED: "mixed" });
  * An attachment with no number is some other link of the same source (a commit, say), not a merge request
  * @param {Issue} issue
  */
-export const merges = (issue) => issue.attachments.nodes.filter(({ metadata }) => typeof metadata.number === "number")
-  .map(({ sourceType, metadata }) => ({ ...metadata, sourceType }));
+export function merges(issue) {
+  return issue.attachments.nodes.filter(({ metadata }) => typeof metadata.number === "number")
+    .map(({ sourceType, metadata }) => ({ ...metadata, sourceType }));
+}
 
 /** @type {MergeStatus[]} */
 const STANDING_STATUSES = [MergeStatus.MERGED, MergeStatus.CLOSED, MergeStatus.DRAFT];
@@ -35,8 +37,10 @@ const STANDING_STATUSES = [MergeStatus.MERGED, MergeStatus.CLOSED, MergeStatus.D
  * @param {Merge} merge
  * @return {MergeStanding}
  */
-export const standing = (merge) => (STANDING_STATUSES.includes(merge.status)
-  ? /** @type {MergeStanding} */ (merge.status) : MergeStanding.OPEN);
+export function standing(merge) {
+  return STANDING_STATUSES.includes(merge.status)
+    ? /** @type {MergeStanding} */ (merge.status) : MergeStanding.OPEN;
+}
 
 /**
  * The color of several merge requests together. The closed ones count only when all are closed, and the drafts are
@@ -56,20 +60,27 @@ export function tint(list) {
  * GitLab numbers its merge requests "!3463", GitHub its pull requests "#47"
  * @param {Merge} merge
  */
-const numbered = (merge) => `${merge.sourceType === SourceType.GITLAB ? "!" : "#"}${merge.number}`;
+function numbered(merge) {
+  return `${merge.sourceType === SourceType.GITLAB ? "!" : "#"}${merge.number}`;
+}
 
 /**
  * @param {Merge} merge
  * @param {boolean} owner
  */
-export const reference = (merge, owner) =>
-  `${owner ? `${merge.repoLogin}/` : ""}${merge.repoName}${numbered(merge)}`;
+export function reference(merge, owner) {
+  return `${owner ? `${merge.repoLogin}/` : ""}${merge.repoName}${numbered(merge)}`;
+}
 
 /** @param {Merge[]} list */
-export const chipLabel = ([first, ...rest]) => (first && !rest.length ? numbered(first) : `${rest.length + 1} PRs`);
+export function chipLabel([first, ...rest]) {
+  return first && !rest.length ? numbered(first) : `${rest.length + 1} PRs`;
+}
 
 /** @param {string} login */
-export const initials = (login) => login.slice(0, INITIALS_LENGTH).toUpperCase();
+export function initials(login) {
+  return login.slice(0, INITIALS_LENGTH).toUpperCase();
+}
 
 /** @param {string[]} names */
 export function reviewedBy(names) {

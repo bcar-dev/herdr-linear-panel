@@ -63,23 +63,25 @@ function availableWidth(where) {
  * @param {Where | null | undefined} where
  * @param {PopupProps} props
  */
-const popup = (width, height, where, props) => {
+function popup(width, height, where, props) {
   const fittedWidth = Math.max(Math.min(width, NARROWEST_POPUP_PX), Math.min(width, Math.floor(availableWidth(where))));
   const fittedWhere = where?.below && where.frame && sideOf(where.below, where.frame, height, zoom()) === Side.ABOVE
     ? { above: where.below, frame: where.frame, gap: where.gap } : where;
   return popupAt(fittedWidth, height, fittedWhere ? spot(fittedWhere, fittedWidth, height) : "pointer", props);
-};
+}
 
 /**
  * @param {Where} where
  * @param {number} width
  * @param {number} height
  */
-const spot = (where, width, height) => place(
+function spot(where, width, height) {
+  return place(
   // The page's first row under its border and padding, as tall as the entry
-  where.beside && !where.narrow && where.lead === undefined
-    ? { ...where, lead: FRAME_CHROME_PX / 2 * zoom() + where.beside.height / 2 } : where,
-  width * zoom(), height * zoom());
+    where.beside && !where.narrow && where.lead === undefined
+      ? { ...where, lead: FRAME_CHROME_PX / 2 * zoom() + where.beside.height / 2 } : where,
+    width * zoom(), height * zoom());
+}
 
 /**
  * Lists the popup as open at once: its own copy starts a moment later, and until then the menu that opened it would
@@ -162,8 +164,9 @@ export function openStartPrompt(issue, where, agentName) {
  * @param {number} room
  * @param {number} rowCount
  */
-const rowsFitting = (room, rowCount) =>
-  Math.max(Math.min(PICK_LEAST_ROWS, rowCount), Math.min(rowCount, Math.floor(room / Height.MENU_ROW)));
+function rowsFitting(room, rowCount) {
+  return Math.max(Math.min(PICK_LEAST_ROWS, rowCount), Math.min(rowCount, Math.floor(room / Height.MENU_ROW)));
+}
 
 /**
  * The chip naming the issue is left out beside the issue menu, which names it, and from a control of the row or of the
@@ -225,8 +228,9 @@ export function openChoices(targets, teams, page, myId, where,
  * @param {Page} page
  * @param {string} myId
  */
-export const openCommands = (targets, teams, page, myId) =>
-  dialog(COMMANDS_DIALOG_WIDTH_PX, COMMANDS_DIALOG_HEIGHT_PX, { part: "commands", targets, teams, page, myId });
+export function openCommands(targets, teams, page, myId) {
+  return dialog(COMMANDS_DIALOG_WIDTH_PX, COMMANDS_DIALOG_HEIGHT_PX, { part: "commands", targets, teams, page, myId });
+}
 
 /**
  * Herdr puts a dialog in the middle of the window, so this one is a popup in the middle of the panel, as wide as the
@@ -262,10 +266,11 @@ function dialog(width, height, props) {
  * @param {Display} display
  * @param {(Where & { point: Point }) | undefined} where
  */
-export const openDisplayOptions = (display, where) =>
-  popup(DISPLAY_WIDTH_PX, DISPLAY_HEIGHT_PX,
+export function openDisplayOptions(display, where) {
+  return popup(DISPLAY_WIDTH_PX, DISPLAY_HEIGHT_PX,
     where && { ...where, point: { x: where.point.x - DISPLAY_WIDTH_PX * zoom(), y: where.point.y } },
     { part: "display", display });
+}
 
 /**
  * @param {Issue} issue
@@ -306,9 +311,10 @@ export function openLabels(issue, labels, frequent, where, { group, parent, anch
  * @param {boolean} isMine
  * @param {Where} where
  */
-export const openCommentMenu = (issue, comment, isMine, where) =>
-  popup(COMMENT_MENU_WIDTH_PX, commentHeightFor({ comment, isMine }), where,
+export function openCommentMenu(issue, comment, isMine, where) {
+  return popup(COMMENT_MENU_WIDTH_PX, commentHeightFor({ comment, isMine }), where,
     { part: "comment-menu", issue, comment, isMine });
+}
 
 /**
  * @param {MyTeam[]} teams

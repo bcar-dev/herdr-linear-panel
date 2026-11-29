@@ -11,12 +11,14 @@ import { STARTED_ICONS, StatusIcon } from "../../mods/linear-panel/lib/teams.js"
 const MOD = "mods/linear-panel";
 
 /** @param {string} directory */
-const sources = (directory) => readdirSync(directory, { withFileTypes: true })
-  .flatMap((entry) => {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) return entry.name === "icons" || entry.name === "examples" ? [] : sources(path);
-    return path.endsWith(".js") ? [readFileSync(path, "utf8")] : [];
-  });
+function sources(directory) {
+  return readdirSync(directory, { withFileTypes: true })
+    .flatMap((entry) => {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) return entry.name === "icons" || entry.name === "examples" ? [] : sources(path);
+      return path.endsWith(".js") ? [readFileSync(path, "utf8")] : [];
+    });
+}
 
 describe("the icon tables", () => {
   it("name only icons that have a file", () => {
@@ -27,7 +29,9 @@ describe("the icon tables", () => {
         .map((entry) => entry.icon), ...Object.values(CycleTense)
         .map(cycleIcon),
     ];
-    for (const name of names) assert.ok(existsSync(`${MOD}/icons/${name}.svg`), name);
+    for (const name of names) {
+      assert.ok(existsSync(`${MOD}/icons/${name}.svg`), name);
+    }
   });
 
   it("leave no icon file unreferenced", () => {

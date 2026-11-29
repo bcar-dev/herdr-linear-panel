@@ -23,21 +23,28 @@ export function markdownBlocks(source) {
   let lines = [];
   let fence = "";
   const flush = () => {
-    while (lines[0]?.trim() === "") lines.shift();
-    while (lines[lines.length - 1]?.trim() === "") lines.pop();
+    while (lines[0]?.trim() === "") {
+      lines.shift();
+    }
+    while (lines[lines.length - 1]?.trim() === "") {
+      lines.pop();
+    }
     if (lines.length) blocks.push({ markdown: lines.join("\n") });
     lines = [];
   };
   for (const text of source.split("\n")) {
     const mark = FENCE.exec(text)?.[1];
-    if (mark && !fence) fence = mark.charAt(0);
-    else if (mark && mark.charAt(0) === fence) fence = "";
+    if (mark && !fence) {
+      fence = mark.charAt(0);
+    } else if (mark && mark.charAt(0) === fence) { fence = ""; }
     const found = fence || mark ? null : HEADING.exec(text);
     if (found) {
       flush();
       const [, hashes = "", title = ""] = found;
       blocks.push({ heading: { level: hashes.length, text: title } });
-    } else lines.push(text);
+    } else {
+      lines.push(text);
+    }
   }
   flush();
   return blocks;

@@ -133,11 +133,11 @@ let wait = null;
  * @param {string | undefined} address
  * @param {(ms: number) => Promise<void>} [pause]
  */
-export const configure = (address, pause) => {
+export function configure(address, pause) {
   endpoint = address ?? API;
   cachedKey = "";
   wait = pause ?? null;
-};
+}
 
 /**
  * The key goes in a header of every request, so it only goes where it is safe: over https, or to a program on this
@@ -231,7 +231,9 @@ async function request(query, variables) {
 }
 
 /** @param {IssueFilters} filters */
-export const issues = async (filters) => (await request(ISSUES, filters)).viewer;
+export async function issues(filters) {
+  return (await request(ISSUES, filters)).viewer;
+}
 
 /** @param {string[]} ids */
 export async function teams(ids) {
@@ -251,7 +253,9 @@ export async function projectMembers(ids) {
 }
 
 /** @param {string} id */
-export const description = async (id) => (await request(DESCRIPTION, { id })).issue.description;
+export async function description(id) {
+  return (await request(DESCRIPTION, { id })).issue.description;
+}
 
 /** @param {string} id */
 export async function descriptionAndComments(id) {
@@ -263,10 +267,14 @@ export async function descriptionAndComments(id) {
 }
 
 /** @param {string} id */
-export const issueLabels = async (id) => (await allNodes(ISSUE_LABELS, { id }, (data) => data.issue.labels)).nodes;
+export async function issueLabels(id) {
+  return (await allNodes(ISSUE_LABELS, { id }, (data) => data.issue.labels)).nodes;
+}
 
 /** @param {string} team */
-export const labels = async (team) => (await allNodes(LABELS, { team }, (data) => data.issueLabels)).nodes;
+export async function labels(team) {
+  return (await allNodes(LABELS, { team }, (data) => data.issueLabels)).nodes;
+}
 
 /**
  * @param {string} issueId
@@ -307,7 +315,9 @@ export async function stateHistory(id) {
 }
 
 /** @param {string} id */
-export const planned = async (id) => (await allNodes(PLANNED, { id }, (data) => data.cycle.issues)).nodes;
+export async function planned(id) {
+  return (await allNodes(PLANNED, { id }, (data) => data.cycle.issues)).nodes;
+}
 
 /**
  * The reviewers who submitted a review, but for one the tracker cannot name

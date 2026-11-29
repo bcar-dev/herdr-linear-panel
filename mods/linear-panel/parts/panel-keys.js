@@ -25,9 +25,11 @@ export function issuePageKey(panel, page, event, context) {
   const copyWhat = copyShortcut(event, mac);
   const property = propertyOf(event);
   const shortcut = pageShortcut(event, mac);
-  if (event.key === "escape" && !isTyping) panel.closeIssuePage(context);
-  else if (shortcut === PAGE_KEYS.TEAM) panel.openers.pickTeamByKey(issue);
-  else if (!isTyping && copyWhat && PAGE_COPY_ORDER.includes(copyWhat)) {
+  if (event.key === "escape" && !isTyping) {
+    panel.closeIssuePage(context);
+  } else if (shortcut === PAGE_KEYS.TEAM) {
+    panel.openers.pickTeamByKey(issue);
+  } else if (!isTyping && copyWhat && PAGE_COPY_ORDER.includes(copyWhat)) {
     panel.requests.perform({ kind: RequestKind.COPY, ids: [page.issue.id], what: copyWhat }, context);
   } else if (!isTyping && !modifiers.control && !modifiers.alt && !modifiers.platform && property) {
     panel.openers.pickByKey(issue, property);
@@ -35,7 +37,9 @@ export function issuePageKey(panel, page, event, context) {
     panel.openers.chooseLabelsByKey(issue, context);
   } else if (!isTyping && shortcut === PAGE_KEYS.DETAILS) {
     page.toggleDetails(context);
-  } else return;
+  } else {
+    return;
+  }
   context.stop_propagation();
 }
 
@@ -78,6 +82,11 @@ export function listKey(panel, event, context) {
     case KeyAction.TICK: if (highlighted) panel.tick(highlighted, action.extend, context); break;
     case KeyAction.MOVE: panel.moveCursor(action.by, context); break;
     case KeyAction.OPEN: if (highlighted) panel.openIssuePage(highlighted, context); break;
+    default: {
+      /** @type {never} */
+      const unhandled = action;
+      throw new Error(`No handler for the key action ${JSON.stringify(unhandled)}`);
+    }
   }
   context.stop_propagation();
   context.notify();

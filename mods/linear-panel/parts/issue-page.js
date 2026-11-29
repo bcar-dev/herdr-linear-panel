@@ -58,27 +58,36 @@ const TEAM_MARK_PX = 18;
 export const SLIDE_MS = 220;
 
 /** @param {Pick<Member, "initials" | "avatarBackgroundColor"> | null | undefined} user */
-const faceOf = (user, size = AVATAR_PX) =>
-  face(user?.initials ?? "?", user?.avatarBackgroundColor ?? Palette.UNKNOWN_USER_GREY, size);
+function faceOf(user, size = AVATAR_PX) {
+  return face(user?.initials ?? "?", user?.avatarBackgroundColor ?? Palette.UNKNOWN_USER_GREY, size);
+}
 /** @param {PageComment} comment */
-const authorName = (comment) => (comment.user ? memberName(comment.user) : comment.botActor?.name || "Someone");
+function authorName(comment) {
+  return comment.user ? memberName(comment.user) : comment.botActor?.name || "Someone";
+}
 /** @param {{ focus(): void }} state */
-const pressFocuses = (state) => (/** @type {MouseButtonEvent} */ _event, /** @type {Context} */ context) => {
-  context.stop_propagation();
-  state.focus();
-};
+function pressFocuses(state) {
+  return (/** @type {MouseButtonEvent} */ _event, /** @type {Context} */ context) => {
+    context.stop_propagation();
+    state.focus();
+  };
+}
 
 /** @param {NativeElement} mark */
-const iconColumn = (mark) => div()
-  .w(ICON_COLUMN_PX)
-  .flex_none()
-  .flex()
-  .items_center()
-  .justify_center()
-  .child(mark);
+function iconColumn(mark) {
+  return div()
+    .w(ICON_COLUMN_PX)
+    .flex_none()
+    .flex()
+    .items_center()
+    .justify_center()
+    .child(mark);
+}
 
 /** @param {Issue} issue */
-export const addLabelsId = (issue) => (issue.labels.nodes.length ? ADD_LABEL_BUTTON_ID : ADD_LABEL_LINE_ID);
+export function addLabelsId(issue) {
+  return issue.labels.nodes.length ? ADD_LABEL_BUTTON_ID : ADD_LABEL_LINE_ID;
+}
 
 export class IssuePage {
   // True slides the page in over the list, false slides it out past the panel's right edge
@@ -294,16 +303,17 @@ export class IssuePage {
     const linked = merges(issue);
     if (!linked.length) return [];
     const shown = this.diffsOpen ? linked : linked.slice(0, DIFFS_SHOWN);
-    const more = linked.length > DIFFS_SHOWN ? [this.#moreDiffsLine(theme, linked.length - DIFFS_SHOWN)] : [];
-    return [this.heading(theme, "Diffs"), ...shown.map((merge) => this.#diffLine(theme, issue, merge)), ...more];
+    const more = linked.length > DIFFS_SHOWN ? [this.moreDiffsLine(theme, linked.length - DIFFS_SHOWN)] : [];
+    return [this.heading(theme, "Diffs"), ...shown.map((merge) => this.diffLine(theme, issue, merge)), ...more];
   }
 
   /**
    * @param {Theme} theme
    * @param {Issue} issue
    * @param {Merge} merge
+   * @private
    */
-  #diffLine(theme, issue, merge) {
+  diffLine(theme, issue, merge) {
     const id = `page-merge-${merge.url}`;
     const isHovered = this.panel.hoveredControl === id;
     const line = this.panel.hints.on(this.pageLine(theme, id), "", {
@@ -327,8 +337,9 @@ export class IssuePage {
   /**
    * @param {Theme} theme
    * @param {number} hiddenCount
+   * @private
    */
-  #moreDiffsLine(theme, hiddenCount) {
+  moreDiffsLine(theme, hiddenCount) {
     const line = this.pageLine(theme, "page-diffs-more")
       .text_color(theme.muted);
     return this.panel.control(line, (context) => { this.diffsOpen = !this.diffsOpen; context.notify(); })
@@ -438,7 +449,7 @@ export class IssuePage {
         .flex_wrap()
         .gap(Space.S)
         .items_center()
-        .children([...nodes.map((label) => this.#labelChip(theme, issue, label)), plus])
+        .children([...nodes.map((label) => this.labelChip(theme, issue, label)), plus])
       : this.panel.control(this.panel.hints.on(addLine, PAGE_KEYS.LABELS.tooltip, tooltip), chooseLabels)
         .child(svg(icon("label"))
           .size(ICON_PX)
@@ -450,8 +461,9 @@ export class IssuePage {
    * @param {Theme} theme
    * @param {Issue} issue
    * @param {IssueLabel} label
+   * @private
    */
-  #labelChip(theme, issue, label) {
+  labelChip(theme, issue, label) {
     const id = `page-label-${label.id}`;
     const chip = h_flex()
       .id(id)
@@ -692,8 +704,9 @@ export class IssuePage {
    * @param {Theme} theme
    * @param {Issue} issue
    * @param {(context: Context) => void} close
+   * @private
    */
-  #header(theme, issue, close) {
+  header(theme, issue, close) {
     const back = this.panel.control(pillRow(theme, "page-back", 32, { hoverable: false })
       .w(40)
       .justify_center()
@@ -773,7 +786,7 @@ export class IssuePage {
         this.panel.handle.focus();
       })
       .on_mouse_up("left", (_event, context) => context.stop_propagation())
-      .child(this.#header(theme, issue, close))
+      .child(this.header(theme, issue, close))
       .children(this.panel.requests.failureMessage ? [div()
         .id("page-failed")
         .flex_none()

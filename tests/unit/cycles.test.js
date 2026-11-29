@@ -6,7 +6,9 @@ import { cycleName, cycleNote, dateRange, pickable, progressIcon, tense, weekday
 // A cycle's days are in local time: here Paris, where the team's cycles start at midnight
 process.env.TZ = "Europe/Paris";
 
-const cycle = (number, startsAt, endsAt) => ({ id: `c${number}`, number, name: null, startsAt, endsAt });
+function cycle(number, startsAt, endsAt) {
+  return { id: `c${number}`, number, name: null, startsAt, endsAt };
+}
 const C86 = cycle(86, "2026-10-12T22:00:00.000Z", "2026-10-26T23:00:00.000Z");
 const C87 = cycle(87, "2026-10-26T23:00:00.000Z", "2026-11-09T23:00:00.000Z");
 const C88 = cycle(88, "2026-11-09T23:00:00.000Z", "2026-11-23T23:00:00.000Z");

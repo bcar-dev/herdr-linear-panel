@@ -11,20 +11,24 @@ export class SubmenuHost {
   /**
    * Undefined before the pointer rests on an entry, and again once it leaves the menu
    * @type {string | null | undefined}
+   * @private
    */
-  #restedEntryId;
-  /** @type {Bounds | undefined} */
-  #restedEntryBounds;
+  restedEntryId;
+  /** @private @type {Bounds | undefined} */
+  restedEntryBounds;
   /** @type {Bounds | undefined} */
   menuBounds;
-  #measuredAtZoom = zoom();
-  #placedAtZoom = zoom();
-  /** @type {((bounds?: Bounds) => string) | null} */
-  #openPage = null;
-  #restedOpensPage = false;
+  /** @private */
+  measuredAtZoom = zoom();
+  /** @private */
+  placedAtZoom = zoom();
+  /** @private @type {((bounds?: Bounds) => string) | null} */
+  openPage = null;
+  /** @private */
+  restedOpensPage = false;
 
   /** @param {{ bounds: Bounds }} event */
-  noteMenuBounds = (event) => { this.menuBounds = event.bounds; this.#measuredAtZoom = zoom(); };
+  noteMenuBounds = (event) => { this.menuBounds = event.bounds; this.measuredAtZoom = zoom(); };
 
   /**
    * An entry that opens no page (`openPage` null) only closes the open one. `openPage(bounds)` opens the page and
@@ -35,14 +39,14 @@ export class SubmenuHost {
    * @param {Context} context
    */
   rest(id, bounds, openPage, context) {
-    this.#restedEntryBounds = bounds;
-    this.#measuredAtZoom = zoom();
-    if (this.#restedEntryId === id) return;
-    this.#restedEntryId = id;
-    this.#restedOpensPage = openPage !== null;
+    this.restedEntryBounds = bounds;
+    this.measuredAtZoom = zoom();
+    if (this.restedEntryId === id) return;
+    this.restedEntryId = id;
+    this.restedOpensPage = openPage !== null;
     context.notify();
     context.timer.after(PAGE_DELAY_MS, (context) => {
-      if (this.#restedEntryId === id) this.turnTo(id, openPage, context);
+      if (this.restedEntryId === id) this.turnTo(id, openPage, context);
     });
   }
 
@@ -51,13 +55,13 @@ export class SubmenuHost {
    * @param {Context} context
    */
   leave(context) {
-    if (this.page || this.#restedEntryId === undefined || this.#restedOpensPage) return;
-    this.#restedEntryId = undefined;
+    if (this.page || this.restedEntryId === undefined || this.restedOpensPage) return;
+    this.restedEntryId = undefined;
     context.notify();
   }
 
   highlightedEntryId() {
-    return this.#restedEntryId === undefined ? this.page?.entryId ?? null : this.#restedEntryId;
+    return this.restedEntryId === undefined ? this.page?.entryId ?? null : this.restedEntryId;
   }
 
   /**
@@ -68,11 +72,13 @@ export class SubmenuHost {
   turnTo(id, openPage, context) {
     // Herdr may have closed the page itself (Escape closes the popup on top): then it opens again
     if (this.page?.entryId === id && popups()
-      .includes(this.page.overlay)) return;
+      .includes(this.page.overlay)) {
+      return;
+    }
     this.close();
-    this.#openPage = openPage;
-    this.#placedAtZoom = zoom();
-    this.page = id !== null && openPage ? { entryId: id, overlay: openPage(this.#entryAcrossMenu()) } : null;
+    this.openPage = openPage;
+    this.placedAtZoom = zoom();
+    this.page = id !== null && openPage ? { entryId: id, overlay: openPage(this.entryAcrossMenu()) } : null;
     context.notify();
   }
 
@@ -82,17 +88,17 @@ export class SubmenuHost {
    * @param {Context} context
    */
   followZoom(context) {
-    if (this.page && zoom() !== this.#placedAtZoom) {
-      context.timer.after(0, (context) => this.#reopenAgainstMenu(context));
+    if (this.page && zoom() !== this.placedAtZoom) {
+      context.timer.after(0, (context) => this.reopenAgainstMenu(context));
     }
   }
 
-  /** @param {Context} context */
-  #reopenAgainstMenu(context) {
+  /** @private @param {Context} context */
+  reopenAgainstMenu(context) {
     const currentZoom = zoom();
-    const ratio = currentZoom / this.#measuredAtZoom;
+    const ratio = currentZoom / this.measuredAtZoom;
     const { menuBounds: menu, page } = this;
-    if (!page || currentZoom === this.#placedAtZoom) return;
+    if (!page || currentZoom === this.placedAtZoom) return;
     if (menu && ratio !== 1) {
       /** @param {Bounds} bounds */
       const scaled = (bounds) => ({
@@ -101,16 +107,17 @@ export class SubmenuHost {
         width: bounds.width * ratio,
         height: bounds.height * ratio,
       });
-      if (this.#restedEntryBounds) this.#restedEntryBounds = scaled(this.#restedEntryBounds);
+      if (this.restedEntryBounds) this.restedEntryBounds = scaled(this.restedEntryBounds);
       this.menuBounds = scaled(menu);
-      this.#measuredAtZoom = currentZoom;
+      this.measuredAtZoom = currentZoom;
     }
     this.close();
-    this.turnTo(page.entryId, this.#openPage, context);
+    this.turnTo(page.entryId, this.openPage, context);
   }
 
-  #entryAcrossMenu() {
-    const entry = this.#restedEntryBounds;
+  /** @private */
+  entryAcrossMenu() {
+    const entry = this.restedEntryBounds;
     const menu = this.menuBounds;
     return entry && menu ? { ...entry, x: menu.x, width: menu.width } : entry;
   }

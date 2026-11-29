@@ -15,12 +15,16 @@ function connect(fetch) {
   return server;
 }
 
-const shellRunCount = () => host.ran.filter((ran) => ran.command === "sh").length;
+function shellRunCount() {
+  return host.ran.filter((ran) => ran.command === "sh").length;
+}
 
 describe("the address of the API", () => {
   it("accepts https anywhere, and http only on the local machine", () => {
     for (const address of ["https://api.linear.app/graphql", "http://localhost:4747/graphql",
-      "http://127.0.0.1/graphql", "http://[::1]:4747/graphql"]) assert.equal(api.checkedEndpoint(address), address);
+      "http://127.0.0.1/graphql", "http://[::1]:4747/graphql"]) {
+      assert.equal(api.checkedEndpoint(address), address);
+    }
   });
 
   it("refuses any other address before the key is sent", async () => {

@@ -18,20 +18,22 @@ const OPTIONS = { by: ORDERINGS, completed: COMPLETED };
  * @param {string} label
  * @param {NativeElement[]} controls
  */
-const optionLine = (theme, label, controls) => h_flex()
-  .h(34)
-  .flex_none()
-  .px(9)
-  .gap(Space.M)
-  .items_center()
-  .child(div()
-    .flex_1()
-    .min_w(0)
-    .truncate()
-    .text_size(Text.BODY)
-    .text_color(theme.muted)
-    .child(label))
-  .children(controls);
+function optionLine(theme, label, controls) {
+  return h_flex()
+    .h(34)
+    .flex_none()
+    .px(9)
+    .gap(Space.M)
+    .items_center()
+    .child(div()
+      .flex_1()
+      .min_w(0)
+      .truncate()
+      .text_size(Text.BODY)
+      .text_color(theme.muted)
+      .child(label))
+    .children(controls);
+}
 
 export class DisplayOptions {
   /**
@@ -61,8 +63,9 @@ export class DisplayOptions {
    * A closed dropdown: the option's value, and a click opens its choices
    * @param {Theme} theme
    * @param {DropdownName} name
+   * @private
    */
-  #dropdown(theme, name) {
+  dropdown(theme, name) {
     return h_flex()
       .id(`option-${name}`)
       .h(30)
@@ -114,7 +117,7 @@ export class DisplayOptions {
      */
     const line = (label, controls) => optionLine(theme, label, controls);
     /** @param {DropdownName} name */
-    const dropdown = (name) => this.#dropdown(theme, name);
+    const dropdown = (name) => this.dropdown(theme, name);
     const direction = div()
       .id("direction")
       .size(28)

@@ -6,8 +6,8 @@ export const PENDING = null;
 
 /** The keys already asked for, for data asked in batches (teams, projects, labels) */
 export class AskedKeys {
-  /** @type {Set<string>} */
-  #keys = new Set();
+  /** @private @type {Set<string>} */
+  keys = new Set();
 
   /**
    * Runs `fetch` on the keys not asked yet and returns its promise, or undefined when every key was asked. A failed
@@ -18,11 +18,11 @@ export class AskedKeys {
    * @return {Promise<T> | undefined}
    */
   once(keys, fetch) {
-    const fresh = [...new Set(keys)].filter((key) => !this.#keys.has(key));
+    const fresh = [...new Set(keys)].filter((key) => !this.keys.has(key));
     if (!fresh.length) return undefined;
-    fresh.forEach((key) => this.#keys.add(key));
+    fresh.forEach((key) => this.keys.add(key));
     return fetch(fresh).catch((error) => {
-      fresh.forEach((key) => this.#keys.delete(key));
+      fresh.forEach((key) => this.keys.delete(key));
       throw error;
     });
   }
@@ -34,22 +34,24 @@ export class AskedKeys {
  * @template T
  */
 export class Lookups {
-  /** @type {Map<string, { value: T | typeof PENDING, at: number }>} */
-  #entries = new Map();
+  /** @private @type {Map<string, { value: T | typeof PENDING, at: number }>} */
+  entries = new Map();
 
   /** @param {string} id */
   get(id) {
-    return this.#entries.get(id)?.value;
+    return this.entries.get(id)?.value;
   }
 
   /** @param {string} id */
   forget(id) {
-    this.#entries.delete(id);
+    this.entries.delete(id);
   }
 
   /** @return {IterableIterator<[string, T | typeof PENDING]>} */
   *answers() {
-    for (const [id, { value }] of this.#entries) yield [id, value];
+    for (const [id, { value }] of this.entries) {
+      yield [id, value];
+    }
   }
 
   /**
@@ -60,13 +62,13 @@ export class Lookups {
    * @return {Promise<void> | undefined}
    */
   ask(id, fetch, since = 0) {
-    const known = this.#entries.get(id);
+    const known = this.entries.get(id);
     if (known && known.at >= since) return undefined;
     const at = Date.now();
-    this.#entries.set(id, { value: known?.value ?? PENDING, at });
+    this.entries.set(id, { value: known?.value ?? PENDING, at });
     return fetch()
-      .then((value) => { this.#entries.set(id, { value, at }); }, (error) => {
-        this.#entries.delete(id);
+      .then((value) => { this.entries.set(id, { value, at }); }, (error) => {
+        this.entries.delete(id);
         throw error;
       });
   }

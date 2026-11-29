@@ -53,17 +53,23 @@ function styled(restyle) {
 }
 
 function record(node, proxy, name, values) {
-  if (name === "id") node.id = values[0];
-  else if (name === "child") node.children.push(values[0]);
-  else if (name === "children") node.children.push(...values[0]);
-  else if (name === "when") { if (values[0]) values[1](proxy); }
-  else if (name === "hover" || name === "focus") node[name] = styled(values[0]);
-  // A mouse button comes before the handler: on_mouse_down("left", handler)
-  else if (name.startsWith("on_")) {
+  if (name === "id") {
+    node.id = values[0];
+  } else if (name === "child") {
+    node.children.push(values[0]);
+  } else if (name === "children") {
+    node.children.push(...values[0]);
+  } else if (name === "when") {
+    if (values[0]) values[1](proxy);
+  } else if (name === "hover" || name === "focus") {
+    node[name] = styled(values[0]);
+  } else if (name.startsWith("on_")) {
+    // A mouse button comes before the handler: on_mouse_down("left", handler)
     (node.handlers[values.length > 1 ? `${name}:${values[0]}` : name] ??= [])
       .push(values.at(-1));
+  } else {
+    node.style[name] = values.length > 1 ? values : values.length ? values[0] : true;
   }
-  else node.style[name] = values.length > 1 ? values : values.length ? values[0] : true;
 }
 
 /**
@@ -89,11 +95,15 @@ export function element(kind, ...args) {
 export function* walk(node) {
   if (!node?.$) return;
   yield node;
-  for (const child of node.$.children) yield* walk(child);
+  for (const child of node.$.children) {
+    yield* walk(child);
+  }
 }
 
 export function find(root, id) {
-  for (const node of walk(root)) if (node.$.id === id) return node;
+  for (const node of walk(root)) {
+    if (node.$.id === id) return node;
+  }
   return null;
 }
 
@@ -101,19 +111,27 @@ export function texts(root) {
   if (typeof root === "string" || typeof root === "number") return [String(root)];
   return (root?.$?.children ?? []).flatMap(texts);
 }
-export const text = (root) => texts(root).join(" ");
+export function text(root) {
+  return texts(root).join(" ");
+}
 
 /** The file names of the icons under an element, without folder or extension */
-export const icons = (root) => [...walk(root)].filter((node) => node.$.kind === "svg")
-  .map((node) => node.$.args[0].split("/")
-    .pop()
-    .replace(".svg", ""));
+export function icons(root) {
+  return [...walk(root)].filter((node) => node.$.kind === "svg")
+    .map((node) => node.$.args[0].split("/")
+      .pop()
+      .replace(".svg", ""));
+}
 
 /** How many times the copy behind a drawing took the keyboard, read from the focus handle its drawing tracks */
-export const focuses = (root) => [...walk(root)].find((node) => node.$.style.track_focus).$.style.track_focus.focused;
+export function focuses(root) {
+  return [...walk(root)].find((node) => node.$.style.track_focus).$.style.track_focus.focused;
+}
 
 /** The fake state of a drawing's text field (gpui-base.js): a test types in it, submits it and reads its `focused` */
-export const field = (root) => [...walk(root)].find((node) => node.$.kind === "Input").$.args[0];
+export function field(root) {
+  return [...walk(root)].find((node) => node.$.kind === "Input").$.args[0];
+}
 
 function pathTo(root, target) {
   if (root === target) return [root];
@@ -139,7 +157,9 @@ export function send(root, target, event, payload, context) {
   if ("copy" in root.$) host.props = root.$.copy ?? undefined;
   context.stopped = false;
   for (const node of path.reverse()) {
-    for (const handler of node.$.handlers[event] ?? []) handler(payload, context);
+    for (const handler of node.$.handlers[event] ?? []) {
+      handler(payload, context);
+    }
     if (context.stopped) break;
   }
 }
@@ -156,8 +176,11 @@ export function click(root, target, context, modifiers = {}, position = { x: 0, 
     send(root, target, event, pointer, context);
   }
 }
-export const press = (root, key, context, modifiers = {}) =>
-  send(root, root, "on_key_down", { key, modifiers: { ...NO_KEYS, ...modifiers } }, context);
+export function press(root, key, context, modifiers = {}) {
+  return send(root, root, "on_key_down", { key, modifiers: { ...NO_KEYS, ...modifiers } }, context);
+}
 export function hover(target, on, context) {
-  for (const handler of target.$.handlers.on_hover ?? []) handler(on, context);
+  for (const handler of target.$.handlers.on_hover ?? []) {
+    handler(on, context);
+  }
 }

@@ -3,10 +3,14 @@ import { describe, it } from "node:test";
 import { blocks, childrenOf, frequent, groupOf, matching,
   appliedRows } from "../../mods/linear-panel/lib/labels.js";
 
-const label = (id, name, more = {}) => ({ id, name, color: "#fff", isGroup: false, parent: null, team: null, ...more });
+function label(id, name, more = {}) {
+  return { id, name, color: "#fff", isGroup: false, parent: null, team: null, ...more };
+}
 const ALL = [label("a", "OKR"), label("g", "Ticket type", { isGroup: true, team: { id: "t" } }),
   label("s", "Spec", { parent: { id: "g" }, team: { id: "t" } }), label("b", "Repo", { team: { id: "t" } })];
-const labeled = (...ids) => ({ labels: { nodes: ids.map((id) => ({ id })) } });
+function labeled(...ids) {
+  return { labels: { nodes: ids.map((id) => ({ id })) } };
+}
 
 describe("labels", () => {
   it("lists as frequent the labels on more than one issue, most used first", () => {

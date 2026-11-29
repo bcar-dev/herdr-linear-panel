@@ -67,7 +67,7 @@ export class Loader {
    */
   reload(context) {
     this.startSpinner();
-    this.#reload(context);
+    this.startLoad(context);
   }
 
   /**
@@ -75,11 +75,11 @@ export class Loader {
    * @param {Context} context
    */
   reloadQuietly(context) {
-    this.#reload(context);
+    this.startLoad(context);
   }
 
-  /** @param {Context} context */
-  #reload(context) {
+  /** @private @param {Context} context */
+  startLoad(context) {
     if (this.loading) {
       this.hasQueuedReload = true;
       return;
@@ -94,15 +94,16 @@ export class Loader {
       } catch (error) {
         failure = error;
       }
-      this.#endLoad(failure, context);
+      this.endLoad(failure, context);
     });
   }
 
   /**
    * @param {unknown} failure undefined when the load went well
    * @param {Context} context
+   * @private
    */
-  #endLoad(failure, context) {
+  endLoad(failure, context) {
     this.needsKey = failure instanceof NoKey;
     this.loadError = failure === undefined || this.needsKey ? null : errorMessage(failure);
     if (this.loadError) console.error("Could not load the issues", failure);

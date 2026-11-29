@@ -17,24 +17,32 @@ const REQUESTS_KEPT = 20;
  * one request from the next, so it grows even when two come within one millisecond
  * @param {PanelRequest} request
  */
-export const ask = (request) => {
+export function ask(request) {
   const at = Math.max(Date.now(), (latestRequest()?.at ?? 0) + 1);
   return setShared(REQUESTS, [...queue().slice(1 - REQUESTS_KEPT), { at, ...request }]);
-};
+}
 
 /** @typedef {PanelRequest & { at: number }} SentRequest */
-const queue = () => /** @type {SentRequest[]} */ (shared(REQUESTS)) ?? [];
+function queue() {
+  return /** @type {SentRequest[]} */ (shared(REQUESTS)) ?? [];
+}
 
 /** @param {number} at */
-export const requestsAfter = (at) => queue().filter((request) => request.at > at);
+export function requestsAfter(at) {
+  return queue().filter((request) => request.at > at);
+}
 
 /**
  * The open popups' overlay ids: each popup adds itself as it starts and removes itself as it goes (main.js). While one
  * is open, the panel keeps its focused look, though the popup has the keyboard
  */
-export const popups = () => /** @type {string[]} */ (shared(POPUPS)) ?? [];
+export function popups() {
+  return /** @type {string[]} */ (shared(POPUPS)) ?? [];
+}
 /** @param {string} overlay */
-export const addOpenPopup = (overlay) => setShared(POPUPS, [...popups().filter((id) => id !== overlay), overlay]);
+export function addOpenPopup(overlay) {
+  return setShared(POPUPS, [...popups().filter((id) => id !== overlay), overlay]);
+}
 /** @param {string} overlay */
 export function removeOpenPopup(overlay) {
   if (popups().includes(overlay)) setShared(POPUPS, popups().filter((id) => id !== overlay));
@@ -47,9 +55,13 @@ export function removeOpenPopup(overlay) {
  * panel reads when it next draws. The stamp only has to differ from the last one, as two popups can close within the
  * same millisecond
  */
-export const giveKeyboardBack = () => setShared(KEYBOARD, Date.now() + Math.random());
+export function giveKeyboardBack() {
+  return setShared(KEYBOARD, Date.now() + Math.random());
+}
 
-export const keyboardGivenBackAt = () => /** @type {number} */ (shared(KEYBOARD));
+export function keyboardGivenBackAt() {
+  return /** @type {number} */ (shared(KEYBOARD));
+}
 
 /** @param {string} overlay */
 export function dismiss(overlay) {
@@ -76,7 +88,9 @@ export function closeWithParent({ overlay, parent }) {
   closeOverlay(parent);
 }
 
-export const latestRequest = () => queue().at(-1);
+export function latestRequest() {
+  return queue().at(-1);
+}
 
 /**
  * While a popup is open on an issue, the panel keeps its row highlighted and the other rows ignore the pointer. The
@@ -86,10 +100,15 @@ export const latestRequest = () => queue().at(-1);
  * @param {string} overlay
  * @param {string} [anchor]
  */
-export const markPopupIssue = (issue, overlay, anchor) =>
-  setShared(OPEN_ON, { issue: issue.id, owner: overlay, ...(anchor && { anchor }) });
-export const popupIssueId = () => /** @type {OpenOn} */ (shared(OPEN_ON))?.issue ?? null;
-export const popupAnchorId = () => /** @type {OpenOn} */ (shared(OPEN_ON))?.anchor ?? null;
+export function markPopupIssue(issue, overlay, anchor) {
+  return setShared(OPEN_ON, { issue: issue.id, owner: overlay, ...(anchor && { anchor }) });
+}
+export function popupIssueId() {
+  return /** @type {OpenOn} */ (shared(OPEN_ON))?.issue ?? null;
+}
+export function popupAnchorId() {
+  return /** @type {OpenOn} */ (shared(OPEN_ON))?.anchor ?? null;
+}
 /** @param {string} overlay */
 export function clearPopupIssue(overlay) {
   if (/** @type {OpenOn} */ (shared(OPEN_ON))?.owner === overlay) setShared(OPEN_ON, null);
@@ -106,18 +125,22 @@ export function reset() {
  * not touched
  * @param {string} issueId
  */
-export const readAppliedLabelIds = (issueId) => {
+export function readAppliedLabelIds(issueId) {
   const applied = /** @type {{ issue: string, ids: string[] } | undefined} */ (shared(LABELS));
   return applied?.issue === issueId ? applied.ids : null;
-};
+}
 /**
  * @param {string} issueId
  * @param {string[]} ids
  */
-export const writeAppliedLabelIds = (issueId, ids) => setShared(LABELS, { issue: issueId, ids });
+export function writeAppliedLabelIds(issueId, ids) {
+  return setShared(LABELS, { issue: issueId, ids });
+}
 
 /** @param {Record<string, Member[]>} members */
-export const writeProjectMembers = (members) => setShared(PROJECTS, members);
+export function writeProjectMembers(members) {
+  return setShared(PROJECTS, members);
+}
 
 /** @param {Issue[]} issues */
 export function projectMembersOf(issues) {

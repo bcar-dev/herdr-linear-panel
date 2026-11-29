@@ -46,26 +46,34 @@ const SINGLE_DIGIT = /^\d$/;
  * @param {{ group?: number, title?: string }[]} rows
  * @param {number} nth
  */
-const hasBreakBefore = (rows, nth) => (nth === 0 ? Boolean(rows[0]?.title) : rows[nth]?.group !== rows[nth - 1]?.group);
+function hasBreakBefore(rows, nth) {
+  return nth === 0 ? Boolean(rows[0]?.title) : rows[nth]?.group !== rows[nth - 1]?.group;
+}
 
 /** @param {{ group?: number, title?: string }[]} rows */
-export const breaksHeight = (rows) => rows.reduce((sum, row, nth) =>
-  sum + (!hasBreakBefore(rows, nth) ? 0 : row.title ? GROUP_TITLE_HEIGHT_PX : MENU_RULE_HEIGHT_PX), 0);
+export function breaksHeight(rows) {
+  return rows.reduce((sum, row, nth) =>
+    sum + (!hasBreakBefore(rows, nth) ? 0 : row.title ? GROUP_TITLE_HEIGHT_PX : MENU_RULE_HEIGHT_PX), 0);
+}
 
 /**
  * Border included: a shorter popup squeezes its list
  * @param {{ breaksPx: number, hideIssueChip: boolean, visible: number }} props
  */
-export const heightFor = ({ breaksPx, hideIssueChip, visible }) => 2 * (BORDER_PX + INSET_PX) + Height.FIELD
+export function heightFor({ breaksPx, hideIssueChip, visible }) {
+  return 2 * (BORDER_PX + INSET_PX) + Height.FIELD
   + HEAD_RULE_PX + breaksPx + (hideIssueChip ? 0 : CAPTION_HEIGHT_PX) + visible * Height.MENU_ROW;
+}
 
 /**
  * How far down the popup the middle of its first choice is
  * @param {{ hideIssueChip: boolean }} props
  */
-export const leadFor = ({ hideIssueChip }) => BORDER_PX + INSET_PX + (hideIssueChip ? 0 : CAPTION_HEIGHT_PX)
+export function leadFor({ hideIssueChip }) {
+  return BORDER_PX + INSET_PX + (hideIssueChip ? 0 : CAPTION_HEIGHT_PX)
   + Height.FIELD
   + HEAD_RULE_PX + Height.MENU_ROW / 2;
+}
 
 /**
  * @param {Theme} theme
@@ -140,7 +148,9 @@ export class Commands {
 
   release() {
     this.scroll.release();
-    for (const field of Object.values(this.fields)) field?.release();
+    for (const field of Object.values(this.fields)) {
+      field?.release();
+    }
   }
 
   /** @param {string} placeholder */
@@ -164,8 +174,11 @@ export class Commands {
 
   focus() {
     const field = this.fields[this.page];
-    if (field) field.focus();
-    else this.handle.focus();
+    if (field) {
+      field.focus();
+    } else {
+      this.handle.focus();
+    }
   }
 
   /** @param {Page} page */
@@ -290,17 +303,19 @@ export class Commands {
     if (event.key === "down") {
       this.highlightedRow = (this.highlightedRow + 1) % Math.max(1, rows.length);
       this.reveal(rows);
-    }
-    else if (event.key === "up") {
+    } else if (event.key === "up") {
       this.highlightedRow = (Math.max(this.highlightedRow, 0) + rows.length - 1) % Math.max(1, rows.length);
       this.reveal(rows);
+    } else if (event.key === "enter") {
+      rows[this.highlightedRow]?.run();
+    } else if ((this.typed() === null || (NUMBERED.includes(this.page) && SINGLE_DIGIT.test(event.key)))
+      && noChordModifier(modifiers) && row) {
+      // Typing in a page with a field filters it: its letters are not shortcuts. The digits of pages that number rows
+      // still are
+      row.run();
+    } else {
+      return;
     }
-    else if (event.key === "enter") rows[this.highlightedRow]?.run();
-    // Typing in a page with a field filters it: its letters are not shortcuts. The digits of pages that number rows
-    // still are
-    else if ((this.typed() === null || (NUMBERED.includes(this.page) && SINGLE_DIGIT.test(event.key)))
-      && noChordModifier(modifiers) && row) row.run();
-    else return;
     context.stop_propagation();
     context.notify();
   }
@@ -309,8 +324,9 @@ export class Commands {
    * @param {Theme} theme
    * @param {Choice} row
    * @param {number} nth
+   * @private
    */
-  #line(theme, row, nth) {
+  line(theme, row, nth) {
     return pillRow(theme, `command-${nth}`, Height.MENU_ROW, { hoverable: false })
       .rounded(Radius.ROW)
       .role("list_box_option")
@@ -356,7 +372,7 @@ export class Commands {
         .flex_none()
         .text_color(theme.muted)
         .child("–")))
-      .children(row.key ? [this.#shortcut(theme, row.key, row.caps)] : []);
+      .children(row.key ? [this.shortcut(theme, row.key, row.caps)] : []);
   }
 
   /**
@@ -364,8 +380,9 @@ export class Commands {
    * @param {Theme} theme
    * @param {string} key
    * @param {string[] | undefined} caps
+   * @private
    */
-  #shortcut(theme, key, caps) {
+  shortcut(theme, key, caps) {
     if (caps || !SINGLE_DIGIT.test(key)) return keycaps(theme, caps ?? [key.toUpperCase()]);
     return div()
       .flex_none()
@@ -375,8 +392,8 @@ export class Commands {
       .child(key);
   }
 
-  /** @param {Theme} theme */
-  #issueChip(theme) {
+  /** @private @param {Theme} theme */
+  issueChip(theme) {
     const [only] = this.targets;
     return h_flex()
       .flex_none()
@@ -397,7 +414,8 @@ export class Commands {
 
   /** @param {Theme} theme */
   render(theme) {
-    const rows = this.rows = this.choices(theme);
+    this.rows = this.choices(theme);
+    const rows = this.rows;
     if (this.highlightedRow >= rows.length) this.highlightedRow = 0;
     const field = this.fields[this.page];
     const besideMenu = Boolean(this.props.parent);
@@ -428,7 +446,7 @@ export class Commands {
       .key_context(KEY_CONTEXT)
       .on_action(ESCAPE_ACTION, (_event, context) => this.escape(context))
       .on_key_down((event, context) => this.key(event, context))
-      .when(!this.hideIssueChip, (element) => element.child(this.#issueChip(theme)))
+      .when(!this.hideIssueChip, (element) => element.child(this.issueChip(theme)))
       .child(h_flex()
         .h(Height.FIELD)
         .flex_none()
@@ -452,7 +470,7 @@ export class Commands {
         .children(rows.flatMap((row, nth) => [
           ...(!hasBreakBefore(rows, nth) ? [] : [row.title ? caption(theme, row.title)
             .h(GROUP_TITLE_HEIGHT_PX) : rule(theme)]),
-          this.#line(theme, row, nth),
+          this.line(theme, row, nth),
         ]))
         .when(!rows.length, (element) => element.child(div()
           .p(8)

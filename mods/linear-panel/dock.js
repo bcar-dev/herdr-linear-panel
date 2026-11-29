@@ -33,7 +33,9 @@ export function show() {
   run("layout.show", { id: PANEL });
 }
 
-export const hide = () => run("layout.hide", { id: PANEL });
+export function hide() {
+  return run("layout.hide", { id: PANEL });
+}
 
 /** The tab bar restores a space's side panel only when that panel is in this list */
 export function register() {

@@ -28,29 +28,34 @@ const NOTHING_HELD = Object.freeze({
 export class Hints {
   /** @type {Tooltip | null} */
   tooltip = null;
-  /** @type {Tooltip | null} */
-  #waiting = null;
+  /** @private @type {Tooltip | null} */
+  waiting = null;
   /**
    * The ids of the tooltips drawn in the current render
    * @type {Set<string>}
+   * @private
    */
-  #drawnIds = new Set();
-  /** Until this time, hovering a control shows its tooltip right away */
-  #noDelayUntil = 0;
-  /** @type {string | null} */
-  #hovered = null;
-  /** @type {string | null} */
-  #pressed = null;
+  drawnIds = new Set();
+  /**
+   * Until this time, hovering a control shows its tooltip right away
+   * @private
+   */
+  noDelayUntil = 0;
+  /** @private @type {string | null} */
+  hovered = null;
+  /** @private @type {string | null} */
+  pressed = null;
 
   /**
    * `isCovered()` returns whether a popup is open over the panel. The controls under a popup hear that the pointer
    * left although it did not, so a pressed control stays pressed while covered
    * @param {() => boolean} [isCovered]
    */
-  constructor(isCovered = () => false) { this.#isCovered = isCovered; }
-  #isCovered;
+  constructor(isCovered = () => false) { this.isCovered = isCovered; }
+  /** @private */
+  isCovered;
 
-  begin() { this.#drawnIds = new Set(); }
+  begin() { this.drawnIds = new Set(); }
 
   /** @type {{ modifiers: KeyEvent["modifiers"], key: string | null }} */
   heldKeys = NOTHING_HELD;
@@ -83,8 +88,8 @@ export class Hints {
 
   /** A control that went away while the pointer was on it is never told the pointer left */
   shownTooltip() {
-    if (this.tooltip && !this.#drawnIds.has(this.tooltip.id)) this.tooltip = null;
-    if (this.#waiting && !this.#drawnIds.has(this.#waiting.id)) this.#waiting = null;
+    if (this.tooltip && !this.drawnIds.has(this.tooltip.id)) this.tooltip = null;
+    if (this.waiting && !this.drawnIds.has(this.waiting.id)) this.waiting = null;
     return this.tooltip;
   }
 
@@ -101,37 +106,37 @@ export class Hints {
    * }} options
    */
   on(element, label, { caps = [], side = Side.BELOW, id = label, body, hover, name = label } = {}) {
-    this.#drawnIds.add(id);
+    this.drawnIds.add(id);
     return element
       .when(name !== "", (named) => named.accessibility_label(name))
-      .on_mouse_down("left", (_event, context) => this.#press(id, context))
+      .on_mouse_down("left", (_event, context) => this.pressControl(id, context))
       .on_mouse_move((event, context) => {
-        if (this.#pressed === id || this.tooltip?.id === id || this.#waiting?.id === id) return;
+        if (this.pressed === id || this.tooltip?.id === id || this.waiting?.id === id) return;
         const tooltip = { id, label, caps, side, body, bounds: event.bounds };
-        if (this.tooltip || Date.now() < this.#noDelayUntil) {
-          this.#waiting = null;
+        if (this.tooltip || Date.now() < this.noDelayUntil) {
+          this.waiting = null;
           this.tooltip = tooltip;
           context.notify();
           return;
         }
-        this.#waiting = tooltip;
+        this.waiting = tooltip;
         context.timer.after(TOOLTIP_DELAY_MS, (context) => {
           // Still the same visit of the pointer: it has not left, nor left and come back
-          if (this.#waiting !== tooltip) return;
-          this.#waiting = null;
+          if (this.waiting !== tooltip) return;
+          this.waiting = null;
           this.tooltip = tooltip;
           context.notify();
         });
       })
       .on_hover((hovered, context) => {
         hover?.(hovered, context);
-        if (hovered) { this.#hovered = id; return; }
-        if (this.#hovered === id) this.#hovered = null;
-        if (this.#pressed === id && !this.#isCovered()) this.#pressed = null;
-        if (this.#waiting?.id === id) this.#waiting = null;
+        if (hovered) { this.hovered = id; return; }
+        if (this.hovered === id) this.hovered = null;
+        if (this.pressed === id && !this.isCovered()) this.pressed = null;
+        if (this.waiting?.id === id) this.waiting = null;
         if (this.tooltip?.id !== id) return;
         this.tooltip = null;
-        this.#noDelayUntil = Date.now() + TOOLTIP_WARM_MS;
+        this.noDelayUntil = Date.now() + TOOLTIP_WARM_MS;
         context.notify();
       });
   }
@@ -139,11 +144,12 @@ export class Hints {
   /**
    * @param {string} id
    * @param {Context} context
+   * @private
    */
-  #press(id, context) {
-    this.#pressed = id;
-    this.#waiting = null;
-    this.#noDelayUntil = 0;
+  pressControl(id, context) {
+    this.pressed = id;
+    this.waiting = null;
+    this.noDelayUntil = 0;
     if (this.tooltip) { this.tooltip = null; context.notify(); }
   }
 
@@ -152,12 +158,13 @@ export class Hints {
    * @param {Context} context
    */
   press(context) {
-    if (this.#hovered) this.#press(this.#hovered, context);
+    if (this.hovered) this.pressControl(this.hovered, context);
   }
 
   clear() {
-    this.tooltip = this.#waiting = null;
-    this.#noDelayUntil = 0;
+    this.tooltip = null;
+    this.waiting = null;
+    this.noDelayUntil = 0;
   }
 
   /**

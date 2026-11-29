@@ -38,8 +38,9 @@ export class Openers {
   compose() {
     const teams = this.myTeamsSortedByKey();
     const [only] = teams;
-    if (only && teams.length === 1) composeIssue(only);
-    else if (teams.length) openTeamPicker(teams);
+    if (only && teams.length === 1) {
+      composeIssue(only);
+    } else if (teams.length) { openTeamPicker(teams); }
   }
 
   displayOptions() {
@@ -132,20 +133,21 @@ export class Openers {
 
   /** @param {Issue} issue */
   pickTeam(issue) {
-    this.#pickTeamAt(issue, this.propertyWhere());
+    this.pickTeamAt(issue, this.propertyWhere());
   }
 
   /** @param {Issue} issue */
   pickTeamByKey(issue) {
     const bounds = this.panel.issuePage?.visibleBounds("page-team");
-    this.#pickTeamAt(issue, bounds ? this.propertyWhere(bounds) : this.atPointer());
+    this.pickTeamAt(issue, bounds ? this.propertyWhere(bounds) : this.atPointer());
   }
 
   /**
    * @param {Issue} issue
    * @param {Where} where
+   * @private
    */
-  #pickTeamAt(issue, where) {
+  pickTeamAt(issue, where) {
     const teams = this.myTeamsSortedByKey();
     if (teams.length) openTeamPicker(teams, issue, where, "page-team");
   }
@@ -224,7 +226,7 @@ export class Openers {
    * @param {string} [anchor] the page's control pressed, kept highlighted while the picker is open
    */
   chooseLabels(issue, context, anchor) {
-    this.#chooseLabelsAt(issue, this.placed(Placement.EITHER_SIDE), context, anchor);
+    this.chooseLabelsAt(issue, this.placed(Placement.EITHER_SIDE), context, anchor);
   }
 
   /**
@@ -235,7 +237,7 @@ export class Openers {
     const anchor = addLabelsId(issue);
     const bounds = this.panel.issuePage?.visibleBounds(anchor);
     const where = bounds ? this.placed(Placement.EITHER_SIDE, bounds) : this.atPointer();
-    this.#chooseLabelsAt(issue, where, context, anchor);
+    this.chooseLabelsAt(issue, where, context, anchor);
   }
 
   /**
@@ -243,8 +245,9 @@ export class Openers {
    * @param {Where} where
    * @param {Context} context
    * @param {string} [anchor]
+   * @private
    */
-  #chooseLabelsAt(issue, where, context, anchor) {
+  chooseLabelsAt(issue, where, context, anchor) {
     const { panel } = this;
     const offered = panel.store.labels.get(issue.team.id);
     if (!offered) {
