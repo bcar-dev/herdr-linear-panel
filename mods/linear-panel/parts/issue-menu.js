@@ -25,9 +25,9 @@ export class IssueMenu {
   // Set when the menu only made way for another page: the keyboard does not go back to the panel
   replaced = false;
 
-  // `teams` are those loaded: without any, only the priority can be changed. `frame` is the panel's bounds, which the
-  // pages opened from here stay inside, and `origin` where the menu itself opened in it
   /**
+   * `teams` are those loaded: without any, only the priority can be changed. `frame` is the panel's bounds, which the
+   * pages opened from here stay inside, and `origin` where the menu itself opened in it
    * @param {Opened<IssueMenuProps>} props
    * @param {Context} context
    */
@@ -63,7 +63,8 @@ export class IssueMenu {
    * @param {Context} context
    */
   key(event, context) {
-    const modifiers = event.modifiers, property = this.properties()
+    const modifiers = event.modifiers;
+    const property = this.properties()
       .find(({ key }) => key === spelled(event));
     if (property && noChordModifier(modifiers)) {
       context.stop_propagation();
@@ -73,10 +74,13 @@ export class IssueMenu {
 
   /** @param {Theme} theme */
   render(theme) {
-    const { issues, teams, myId, agentName, overlay } = this, [issue] = issues;
+    const { issues, teams, myId, agentName, overlay } = this;
+    const [issue] = issues;
     const single = issue !== undefined && issues.length === 1;
-    // Without the entry's bounds, the page opens at the pointer
-    /** @param {Bounds} [bounds] */
+    /**
+     * Without the entry's bounds, the page opens at the pointer
+     * @param {Bounds} [bounds]
+     */
     const beside = (bounds) => (bounds ? { beside: bounds, frame: this.frame, gap: 0 } : { frame: this.frame });
     /**
      * @param {string} id
@@ -86,7 +90,7 @@ export class IssueMenu {
      * @param {(bounds?: Bounds) => string} opens
      */
     const paged = (id, icon, label, caps, opens) =>
-      entry(theme, id, icon, label, { caps, arrow: true, lit: this.pages.lit === id })
+      entry(theme, id, icon, label, { caps, arrow: true, lit: this.pages.litEntryId() === id })
         .on_mouse_move((event, context) => this.pages.rest(id, event.bounds, opens, context))
         .on_click((_event, context) => this.pages.turnTo(id, opens, context));
     /**
@@ -96,9 +100,10 @@ export class IssueMenu {
      * @param {OnClick} action
      * @param {string[]} [caps]
      */
-    const plain = (id, icon, label, action, caps) => entry(theme, id, icon, label, { caps, lit: this.pages.lit === id })
-      .on_mouse_move((event, context) => this.pages.rest(id, event.bounds, null, context))
-      .on_click(action);
+    const plain = (id, icon, label, action, caps) =>
+      entry(theme, id, icon, label, { caps, lit: this.pages.litEntryId() === id })
+        .on_mouse_move((event, context) => this.pages.rest(id, event.bounds, null, context))
+        .on_click(action);
     return frame(theme, "issue-menu", this.handle)
       .on_mouse_move(this.pages.noteMenuBounds)
       .on_size_change((_size, context) => this.pages.followZoom(context))

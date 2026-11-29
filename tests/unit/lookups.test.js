@@ -4,7 +4,8 @@ import { Asked, Lookups, PENDING } from "../../mods/linear-panel/lib/lookups.js"
 
 describe("Asked", () => {
   it("fetches each key once, and answers nothing when every key was asked", async () => {
-    const asked = new Asked(), seen = [];
+    const asked = new Asked();
+    const seen = [];
     const fetch = async (fresh) => { seen.push(fresh); return "done"; };
     assert.equal(await asked.once(["a", "b", "a"], fetch), "done");
     assert.equal(await asked.once(["a", "c"], fetch), "done");

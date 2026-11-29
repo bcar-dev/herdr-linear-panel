@@ -14,21 +14,36 @@ import { chromeFor, copyHeightFor, listHeightFor, menuHeightFor } from "./parts/
 import { heightFor as teamsHeightFor } from "./parts/team-picker.js";
 import { Height } from "./style.js";
 
-const COMMANDS_DIALOG_HEIGHT_PX = 380, COMMANDS_DIALOG_WIDTH_PX = 460;
+const COMMANDS_DIALOG_HEIGHT_PX = 380;
+const COMMANDS_DIALOG_WIDTH_PX = 460;
 const COMMENT_MENU_WIDTH_PX = 240;
-const CONFIRM_DELETE_HEIGHT_PX = 150, CONFIRM_DELETE_WIDTH_PX = 400;
-const COPY_MENU_LABEL_REST_PX = 130, COPY_MENU_MAX_WIDTH_PX = 340, COPY_MENU_MIN_WIDTH_PX = 220;
-const DISPLAY_HEIGHT_PX = 138, DISPLAY_WIDTH_PX = 280;
+const CONFIRM_DELETE_HEIGHT_PX = 150;
+const CONFIRM_DELETE_WIDTH_PX = 400;
+const COPY_MENU_LABEL_REST_PX = 130;
+const COPY_MENU_MAX_WIDTH_PX = 340;
+const COPY_MENU_MIN_WIDTH_PX = 220;
+const DISPLAY_HEIGHT_PX = 138;
+const DISPLAY_WIDTH_PX = 280;
 const ISSUE_MENU_WIDTH_PX = 228;
-const LABELS_MAX_WIDTH_PX = 320, LABELS_MIN_WIDTH_PX = 120, LABELS_REST_PX = 80;
+const LABELS_MAX_WIDTH_PX = 320;
+const LABELS_MIN_WIDTH_PX = 120;
+const LABELS_REST_PX = 80;
 const NARROWEST_POPUP_PX = 190;
-const PICK_LABEL_REST_PX = 104, PICK_LEAST_ROWS = 6, PICK_MAX_WIDTH_PX = 300, PICK_MIN_WIDTH_PX = 208;
-const START_PROMPT_HEIGHT_PX = 80, START_PROMPT_WIDTH_PX = 280;
-const TEAM_PICKER_ISSUE_MAX_WIDTH_PX = 320, TEAM_PICKER_ISSUE_MIN_WIDTH_PX = 220, TEAM_PICKER_ISSUE_REST_PX = 120;
-const TEAM_PICKER_MAX_WIDTH_PX = 300, TEAM_PICKER_MIN_WIDTH_PX = 200, TEAM_PICKER_REST_PX = 96;
+const PICK_LABEL_REST_PX = 104;
+const PICK_LEAST_ROWS = 6;
+const PICK_MAX_WIDTH_PX = 300;
+const PICK_MIN_WIDTH_PX = 208;
+const START_PROMPT_HEIGHT_PX = 80;
+const START_PROMPT_WIDTH_PX = 280;
+const TEAM_PICKER_ISSUE_MAX_WIDTH_PX = 320;
+const TEAM_PICKER_ISSUE_MIN_WIDTH_PX = 220;
+const TEAM_PICKER_ISSUE_REST_PX = 120;
+const TEAM_PICKER_MAX_WIDTH_PX = 300;
+const TEAM_PICKER_MIN_WIDTH_PX = 200;
+const TEAM_PICKER_REST_PX = 96;
 
-// Without `where`, at the pointer
 /**
+ * Without `where`, at the pointer
  * @param {number} width
  * @param {number} height
  * @param {Where | null | undefined} where
@@ -56,9 +71,9 @@ const spot = (where, width, height) => place(
     ? { ...where, lead: FRAME_CHROME_PX / 2 * zoom() + where.beside.height / 2 } : where,
   width * zoom(), height * zoom());
 
-// Listed as open at once: the popup's own copy only starts a moment later, and until then the menu that opened it
-// would take it for closed
 /**
+ * Listed as open at once: the popup's own copy only starts a moment later, and until then the menu that opened it
+ * would take it for closed
  * @param {number} width
  * @param {number} height
  * @param {Point | "pointer"} at
@@ -70,8 +85,8 @@ function popupAt(width, height, at, props) {
   return overlay;
 }
 
-// A page opened beside a menu (`parent`) leaves lighting the row to the menu
 /**
+ * A page opened beside a menu (`parent`) leaves lighting the row to the menu
  * @param {Issue} issue
  * @param {string} overlay
  * @param {string} [parent]
@@ -124,9 +139,9 @@ export function openStartPrompt(issue, where, agentName) {
   return lightRow(issue, popup(width, START_PROMPT_HEIGHT_PX, where, { part: "start", issue, agentName }));
 }
 
-// The chip naming the issue is left out beside the issue menu, which names it, and from a control of the row or of the
-// issue's page, which stays lit
 /**
+ * The chip naming the issue is left out beside the issue menu, which names it, and from a control of the row or of the
+ * issue's page, which stays lit
  * @param {Issue[]} targets
  * @param {Team[]} teams
  * @param {Property} page
@@ -143,7 +158,8 @@ export function openChoices(targets, teams, page, myId, where,
   const rows = labels.length;
   let visible = Math.min(rows, PICK_MAX_ROWS);
   if (where?.below && where.frame) {
-    const { below: control, frame } = where, scale = zoom();
+    const { below: control, frame } = where;
+    const scale = zoom();
     const fit = listFit({ below: (frame.y + frame.height - control.y - control.height) / scale - CONTROL_GAP_PX,
       above: (control.y - frame.y) / scale - CONTROL_GAP_PX }, rows, Height.MENU_ROW, extra,
     PICK_LEAST_ROWS);
@@ -178,9 +194,9 @@ export function openChoices(targets, teams, page, myId, where,
 export const openCommands = (targets, teams, page, myId) =>
   dialog(COMMANDS_DIALOG_WIDTH_PX, COMMANDS_DIALOG_HEIGHT_PX, { part: "commands", targets, teams, page, myId });
 
-// Herdr puts a dialog in the middle of the window, so this one is a popup in the middle of the panel, as wide as the
-// panel allows. Until the panel knows its bounds (`frame`), it is a dialog
 /**
+ * Herdr puts a dialog in the middle of the window, so this one is a popup in the middle of the panel, as wide as the
+ * panel allows. Until the panel knows its bounds (`frame`), it is a dialog
  * @param {Issue} issue
  * @param {PageComment} comment
  * @param {Bounds} [frame]
@@ -188,7 +204,8 @@ export const openCommands = (targets, teams, page, myId) =>
 export function openConfirmDelete(issue, comment, frame) {
   const props = { part: /** @type {const} */ ("confirm-delete"), issue, comment };
   if (!frame) return dialog(CONFIRM_DELETE_WIDTH_PX, CONFIRM_DELETE_HEIGHT_PX, props);
-  const scale = zoom(), width = Math.min(CONFIRM_DELETE_WIDTH_PX, frame.width / scale - 2 * EDGE_MARGIN_PX);
+  const scale = zoom();
+  const width = Math.min(CONFIRM_DELETE_WIDTH_PX, frame.width / scale - 2 * EDGE_MARGIN_PX);
   return popupAt(width, CONFIRM_DELETE_HEIGHT_PX, { x: frame.x + (frame.width - width * scale) / 2,
     y: frame.y + (frame.height - CONFIRM_DELETE_HEIGHT_PX * scale) / 2 }, props);
 }

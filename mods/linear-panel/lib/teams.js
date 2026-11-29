@@ -15,15 +15,15 @@ export const workflow = (states) =>
   [...states].sort((first, second) =>
     WORKFLOW.indexOf(first.type) - WORKFLOW.indexOf(second.type) || first.position - second.position);
 
-// The fraction of its pie a started state fills, by its place among the team's started states: half for the only
-// one, half then three quarters for two, even steps for more. Half when the team's states are not known
 /**
+ * The fraction of its pie a started state fills, by its place among the team's started states: half for the only
+ * one, half then three quarters for two, even steps for more. Half when the team's states are not known
  * @param {WorkflowState} state
  * @param {WorkflowState[]} states
  */
 function progress(state, states) {
-  const started = workflow(states).filter((candidate) => candidate.type === StateType.STARTED),
-    nth = started.findIndex((candidate) => candidate.id === state.id);
+  const started = workflow(states).filter((candidate) => candidate.type === StateType.STARTED);
+  const nth = started.findIndex((candidate) => candidate.id === state.id);
   if (nth < 0 || started.length === 1) return 0.5;
   if (started.length === 2) return nth === 0 ? 0.5 : 0.75;
   return (nth + 1) / (started.length + 1);
@@ -49,15 +49,17 @@ const STATUS_ICONS = {
   [StateType.TRIAGE]: StatusIcon.TRIAGE, [StateType.UNSTARTED]: StatusIcon.UNSTARTED,
 };
 
-// The pie nearest to `fraction`, never empty or full: those are the unstarted and completed icons
-/** @param {number} fraction */
+/**
+ * The pie nearest to `fraction`, never empty or full: those are the unstarted and completed icons
+ * @param {number} fraction
+ */
 export function startedIcon(fraction) {
   const eighths = Math.min(PIE_EIGHTHS - 1, Math.max(1, Math.round(fraction * PIE_EIGHTHS) || 1));
   return /** @type {string} */ (STARTED_ICONS[eighths - 1]);
 }
 
-// `states` are the team's states: a started state's place among them sets how full its pie is
 /**
+ * `states` are the team's states: a started state's place among them sets how full its pie is
  * @param {WorkflowState} state
  * @param {WorkflowState[]} states
  */
@@ -66,9 +68,11 @@ export function statusIcon(state, states = []) {
   return STATUS_ICONS[state.type] ?? StatusIcon.UNSTARTED;
 }
 
-// The estimate scales: the values, and the extra ones of an extended scale. T-shirt sizes are stored as Fibonacci
-// points
-/** @type {Record<string, { values: number[], extended: number[] }>} */
+/**
+ * The estimate scales: the values, and the extra ones of an extended scale. T-shirt sizes are stored as Fibonacci
+ * points
+ * @type {Record<string, { values: number[], extended: number[] }>}
+ */
 const SCALES = {
   fibonacci: { values: [1, 2, 3, 5, 8], extended: [13, 21] },
   exponential: { values: [1, 2, 4, 8, 16], extended: [32, 64] },
@@ -95,8 +99,8 @@ export function estimateLabel(team, value) {
   return (team?.issueEstimationType === "tShirt" && SHIRTS[value]) || String(value);
 }
 
-// "3 Points", "1 Point", "No estimate"; a T-shirt scale's size as it is ("M")
 /**
+ * "3 Points", "1 Point", "No estimate"; a T-shirt scale's size as it is ("M")
  * @param {Team | undefined} team
  * @param {number | null} value
  */
@@ -106,8 +110,10 @@ export function estimateText(team, value) {
   return team?.issueEstimationType === "tShirt" ? label : `${label} ${value === 1 ? "Point" : "Points"}`;
 }
 
-// Matched by name, in the first team's order
-/** @param {Team[]} teams */
+/**
+ * Matched by name, in the first team's order
+ * @param {Team[]} teams
+ */
 export const commonStates = (teams) =>
   workflow(teams[0]?.states ?? [])
     .filter((state) => teams.every((team) => team.states.some((other) => other.name === state.name)));
@@ -115,8 +121,10 @@ export const commonStates = (teams) =>
 /** @param {Pick<Member, "displayName" | "name">} member */
 export const memberName = (member) => member.displayName || member.name;
 
-// Matched by id, sorted by the name the panel shows
-/** @param {Team[]} teams */
+/**
+ * Matched by id, sorted by the name the panel shows
+ * @param {Team[]} teams
+ */
 export const commonMembers = (teams) =>
   (teams[0]?.members ?? [])
     .filter((member) => teams.every((team) => team.members.some((other) => other.id === member.id)))
@@ -127,12 +135,16 @@ export const commonEstimates = ([first, ...rest]) => (first ? estimates(first)
   .filter((value) => rest.every((team) => estimates(team)
     .includes(value))) : []);
 
-// A cycle belongs to one team: only issues of a single team share any
-/** @param {Team[]} teams */
+/**
+ * A cycle belongs to one team: only issues of a single team share any
+ * @param {Team[]} teams
+ */
 export const commonCycles = ([first, ...rest]) => (first && !rest.length ? first.cycles ?? [] : []);
 
-// Without a team (none is loaded yet), only the priority, which every issue has
-/** @param {Team[]} teams */
+/**
+ * Without a team (none is loaded yet), only the priority, which every issue has
+ * @param {Team[]} teams
+ */
 export const changeable = (teams) => [
   commonStates(teams).length > 0 && Property.STATUS,
   Property.PRIORITY,
@@ -141,20 +153,20 @@ export const changeable = (teams) => [
   commonCycles(teams).length > 0 && Property.CYCLE,
 ].filter(Boolean);
 
-// Whether all, some or none (null) of `values` equal `value`
 /**
+ * Whether all, some or none (null) of `values` equal `value`
  * @param {unknown[]} values
  * @param {unknown} value
- * @returns {Choice["mark"]}
+ * @return {Choice["mark"]}
  */
 export function markFor(values, value) {
   const count = values.filter((other) => other === value).length;
   return count === 0 ? null : count === values.length ? Mark.ALL : Mark.SOME;
 }
 
-// The issues to move to the status named `stateName`, by each team's state of that name: [[stateId, issueIds]]. An
-// issue already there, or whose team has no such state, stays
 /**
+ * The issues to move to the status named `stateName`, by each team's state of that name: [[stateId, issueIds]]. An
+ * issue already there, or whose team has no such state, stays
  * @param {Issue[]} issues
  * @param {Map<string, Team>} teams
  * @param {string} stateName

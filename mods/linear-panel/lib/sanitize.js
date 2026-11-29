@@ -13,7 +13,7 @@ const STRING_START = /(?:\u001b[\]PX^_]|[\u0090\u0098\u009d\u009e\u009f])/;
 const STRING_SEQUENCE = new RegExp(STRING_START.source + STRING_BODY.source + STRING_END.source, "g");
 /* eslint-enable no-control-regex */
 
-// The fields that are prose (Markdown): they keep their line breaks and tabs
+/** The fields that are prose (Markdown): they keep their line breaks and tabs */
 const PROSE_FIELDS = ["body", "description"];
 
 /**
@@ -34,7 +34,7 @@ export function cleanText(text, keepBreaks = false) {
  * Every string of an answer, however deep, cleaned
  * @param {any} value
  * @param {string} [field] the name the value has in its parent
- * @returns {any}
+ * @return {any}
  */
 export function cleanAnswer(value, field = "") {
   if (typeof value === "string") return cleanText(value, PROSE_FIELDS.includes(field));

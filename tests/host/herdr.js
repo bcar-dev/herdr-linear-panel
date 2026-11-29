@@ -1,8 +1,10 @@
-// A stand-in for Herdr's "herdr" module. `host` is the fake app behind it: a test sets what the app would answer
-// and reads back what the mod asked of it
+/**
+ * A stand-in for Herdr's "herdr" module. `host` is the fake app behind it: a test sets what the app would answer
+ * and reads back what the mod asked of it
+ */
 export const host = {};
 
-// A fresh app: macOS, the panel showing in the side panel, nothing stored. `changes` overrides any of it
+/** A fresh app: macOS, the panel showing in the side panel, nothing stored. `changes` overrides any of it */
 export function reset(changes = {}) {
   Object.assign(host, {
     props: undefined,

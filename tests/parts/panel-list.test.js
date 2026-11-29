@@ -251,7 +251,8 @@ describe("a property's choices from a row", () => {
   it("open right below the control pressed, and at the pointer on a right-click", async () => {
     const panel = await startPanel();
     enter(panel);
-    const root = panel.draw(), control = find(root, "estimate-back-1");
+    const root = panel.draw();
+    const control = find(root, "estimate-back-1");
     const bounds = { x: 1262, y: 190, width: 30, height: 20 };
     send(root, control, "on_mouse_down:left", { ...at(1270, 200), bounds }, panel.context);
     send(root, control, "on_click", at(1270, 200), panel.context);

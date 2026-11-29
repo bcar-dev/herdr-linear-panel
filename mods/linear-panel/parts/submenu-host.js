@@ -23,9 +23,9 @@ export class SubmenuHost {
   /** @param {{ bounds: Bounds }} event */
   noteMenuBounds = (event) => { this.menuBounds = event.bounds; this.#measuredAtZoom = zoom(); };
 
-  // An entry that opens no page (`opens` null) only closes the one showing. `opens(bounds)` opens the page and answers
-  // its overlay
   /**
+   * An entry that opens no page (`opens` null) only closes the one showing. `opens(bounds)` opens the page and answers
+   * its overlay
    * @param {string | null} id
    * @param {Bounds} bounds
    * @param {((bounds?: Bounds) => string) | null} opens
@@ -41,15 +41,17 @@ export class SubmenuHost {
     context.timer.after(PAGE_DELAY_MS, (context) => { if (this.#rested === id) this.turnTo(id, opens, context); });
   }
 
-  // An entry that opens a page stays lit: the pointer leaving the menu is on its way to that page
-  /** @param {Context} context */
+  /**
+   * An entry that opens a page stays lit: the pointer leaving the menu is on its way to that page
+   * @param {Context} context
+   */
   leave(context) {
     if (this.page || this.#rested === undefined || this.#restedOpensPage) return;
     this.#rested = undefined;
     context.notify();
   }
 
-  get lit() {
+  litEntryId() {
     return this.#rested === undefined ? this.page?.entryId ?? null : this.#rested;
   }
 
@@ -69,9 +71,11 @@ export class SubmenuHost {
     context.notify();
   }
 
-  // On a zoom change, Herdr keeps a popup where it opened and scales it from its top left corner: the page drifts from
-  // the menu, so it opens again against it. A moment later, as no popup opens while one is laid out
-  /** @param {Context} context */
+  /**
+   * On a zoom change, Herdr keeps a popup where it opened and scales it from its top left corner: the page drifts from
+   * the menu, so it opens again against it. A moment later, as no popup opens while one is laid out
+   * @param {Context} context
+   */
   followZoom(context) {
     if (this.page && zoom() !== this.#placedAtZoom) {
       context.timer.after(0, (context) => this.#reopenAgainstMenu(context));
@@ -80,7 +84,9 @@ export class SubmenuHost {
 
   /** @param {Context} context */
   #reopenAgainstMenu(context) {
-    const now = zoom(), ratio = now / this.#measuredAtZoom, { menuBounds: menu, page } = this;
+    const now = zoom();
+    const ratio = now / this.#measuredAtZoom;
+    const { menuBounds: menu, page } = this;
     if (!page || now === this.#placedAtZoom) return;
     if (menu && ratio !== 1) {
       /** @param {Bounds} inside */
@@ -95,7 +101,8 @@ export class SubmenuHost {
   }
 
   #entryAcrossMenu() {
-    const entry = this.#bounds, menu = this.menuBounds;
+    const entry = this.#bounds;
+    const menu = this.menuBounds;
     return entry && menu ? { ...entry, x: menu.x, width: menu.width } : entry;
   }
 

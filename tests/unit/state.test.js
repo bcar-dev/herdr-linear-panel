@@ -29,7 +29,7 @@ describe("Selection", () => {
     selection.click("b", false, order);
     assert.deepEqual(selection.list(), ["b"]);
     selection.click("b", false, order);
-    assert.equal(selection.size, 0);
+    assert.equal(selection.count(), 0);
   });
 
   it("with Shift, ticks from the last box clicked to this one", () => {
@@ -72,7 +72,7 @@ describe("Drag", () => {
     const drag = new Drag();
     drag.press("a", start);
     assert.equal(drag.follow({ x: 103, y: 100 }, { x: 3, y: 0 }), false);
-    assert.equal(drag.carrying, false);
+    assert.equal(drag.isCarrying(), false);
     assert.equal(drag.clicked("a"), true);
     assert.equal(drag.clicked("b"), false);
   });
@@ -217,7 +217,8 @@ describe("place beside, narrow", () => {
 });
 
 describe("tooltipSpot on the right", () => {
-  const frame = { x: 1000, y: 40, width: 400, height: 700 }, card = { width: 180, height: 100 };
+  const frame = { x: 1000, y: 40, width: 400, height: 700 };
+  const card = { width: 180, height: 100 };
 
   it("hangs beside the control, centered on it down the panel", () => {
     assert.deepEqual(tooltipSpot({ x: 1030, y: 300, width: 100, height: 24 }, frame, "right", card),

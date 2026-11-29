@@ -22,8 +22,10 @@ export const mine = () => [issue("BACK-1", "Fix login", BACK, "In Progress", {
 
 export const slideIn = (panel) => { panel.context.elapse(); return panel.draw(); };
 
-// A panel with these issues, a plain click on BACK-1's row opening its page, with everything the page reads. The
-// page is slid in when `slide` is set, and its read is not waited for when `wait` is false
+/**
+ * A panel with these issues, a plain click on BACK-1's row opening its page, with everything the page reads. The
+ * page is slid in when `slide` is set, and its read is not waited for when `wait` is false
+ */
 export async function openPage(issues, { slide = false, wait = true } = {}) {
   const panel = await startPanel({ issues });
   panel.server.comments = COMMENTS;
@@ -41,12 +43,13 @@ export function clickOn(panel, id) {
 
 export const OKR = { id: "l-okr", name: "OKR", color: "#f2c94c", parent: null };
 export const SPEC = { id: "l-spec", name: "Spec", color: "#f2c94c", parent: { id: "l-type" } };
-// The page of an issue that wears these labels, slid in
+/** The page of an issue that wears these labels, slid in */
 export const wearing = (...labels) => openPage([issue("BACK-1", "Fix login", BACK, "In Progress",
   { cycle: CURRENT_CYCLE, labels: { nodes: labels } })], { slide: true });
-// Presses a label of the issue's page, as a click with the control's place
+/** Presses a label of the issue's page, as a click with the control's place */
 export function pressLabel(panel, id) {
-  const root = panel.draw(), chip = find(root, `page-label-${id}`);
+  const root = panel.draw();
+  const chip = find(root, `page-label-${id}`);
   send(root, chip, "on_mouse_down:left", { ...at(950, 410), bounds: { x: 940, y: 400, width: 90, height: 24 } },
     panel.context);
   send(root, chip, "on_click", at(950, 410), panel.context);

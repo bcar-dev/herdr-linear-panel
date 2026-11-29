@@ -38,7 +38,8 @@ describe("deleting a comment", () => {
     const slid = slideIn(panel);
     if (!unmoved) send(slid, slid, "on_mouse_move", at(950, 100), panel.context);
     clickOn(panel, "more-c3");
-    const menu = mountOverlay(), root = menu.draw();
+    const menu = mountOverlay();
+    const root = menu.draw();
     click(root, find(root, "entry-delete"), menu.context);
     menu.view.close();
     panel.draw();
@@ -168,7 +169,8 @@ describe("copying a comment from its menu", () => {
     for (const [entry, copied, toast] of [["link", "https://tracker.test/c1", "Copied link to comment"],
       ["markdown", "Seen it too", "Copied comment as Markdown"]]) {
       clickOn(panel, "more-c1");
-      const menu = mountOverlay(), root = menu.draw();
+      const menu = mountOverlay();
+      const root = menu.draw();
       click(root, find(root, `entry-${entry}`), menu.context);
       panel.draw();
       panel.context.elapse();

@@ -2,14 +2,14 @@
 import { byTitle } from "./listing.js";
 import { commonMembers, memberName } from "./teams.js";
 
-// "No assignee" first, then the signed-in user and the issues' current assignees, then the members of the issues'
-// shared project (`projectMembers`, empty when they share none), then the members of all their teams
 /**
+ * "No assignee" first, then the signed-in user and the issues' current assignees, then the members of the issues'
+ * shared project (`projectMembers`, empty when they share none), then the members of all their teams
  * @param {Issue[]} targets
  * @param {Team[]} teams
  * @param {Member[]} projectMembers
  * @param {string} myId
- * @returns {{ member: Member | null, group: number, title?: string }[]}
+ * @return {{ member: Member | null, group: number, title?: string }[]}
  */
 export function assigneeRows(targets, teams, projectMembers, myId) {
   const teamMembers = commonMembers(teams);

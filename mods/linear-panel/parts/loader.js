@@ -32,9 +32,11 @@ export class Loader {
     this.spunAt = Date.now();
   }
 
-  // Stops the spinner once it has shown long enough, unless a load or a change is still under way: a quiet reload
-  // that ends must not hide the spinner of a change that has not
-  /** @param {Context} context */
+  /**
+   * Stops the spinner once it has shown long enough, unless a load or a change is still under way: a quiet reload
+   * that ends must not hide the spinner of a change that has not
+   * @param {Context} context
+   */
   unspin(context) {
     const idle = () => !this.loading && !this.changesUnderWay;
     if (!idle()) return;
@@ -52,15 +54,19 @@ export class Loader {
     this.changesUnderWay--;
   }
 
-  // A click or a key that asks for a reload must context.notify() to show the spinner
-  /** @param {Context} context */
+  /**
+   * A click or a key that asks for a reload must context.notify() to show the spinner
+   * @param {Context} context
+   */
   reload(context) {
     this.spin();
     this.#reload(context);
   }
 
-  // For reloads nobody asked for (the timer, the read back of a change under a page): they show no spinner
-  /** @param {Context} context */
+  /**
+   * For reloads nobody asked for (the timer, the read back of a change under a page): they show no spinner
+   * @param {Context} context
+   */
   reloadQuietly(context) {
     this.#reload(context);
   }

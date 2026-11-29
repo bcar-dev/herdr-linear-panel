@@ -12,9 +12,13 @@ import { isMac } from "../tracker.js";
  * @param {Context} context
  */
 export function detailKey(panel, page, event, context) {
-  const { modifiers } = event, mac = isMac(), typing = page.focusedFieldCount > 0;
+  const { modifiers } = event;
+  const mac = isMac();
+  const typing = page.focusedFieldCount > 0;
   const issue = page.current();
-  const copied = copyShortcut(event, mac), property = propertyOf(event), shortcut = pageShortcut(event, mac);
+  const copied = copyShortcut(event, mac);
+  const property = propertyOf(event);
+  const shortcut = pageShortcut(event, mac);
   if (event.key === "escape" && !typing) panel.closeDetail(context);
   else if (shortcut === PAGE_KEYS.TEAM) panel.openers.pickTeamByKey(issue);
   else if (!typing && copied && PAGE_COPY_ORDER.includes(copied)) {
@@ -33,8 +37,9 @@ export function detailKey(panel, page, event, context) {
  * @param {Context} context
  */
 export function listKey(panel, event, context) {
-  const { selection, highlightedId } = panel, store = panel.store;
-  const hasTicked = selection.size > 0;
+  const { selection, highlightedId } = panel;
+  const store = panel.store;
+  const hasTicked = selection.count() > 0;
   const lit = highlightedId !== null && panel.visibleIds.includes(highlightedId) ? store.index()
     .get(highlightedId) : null;
   const copied = hasTicked ? selection.list() : lit ? [lit.id] : [];

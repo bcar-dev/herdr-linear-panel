@@ -2,7 +2,8 @@
 import { SourceType } from "../enums.js";
 import { timeLabel } from "./history.js";
 
-const ELLIPSIS = "...", INITIALS_LENGTH = 2;
+const ELLIPSIS = "...";
+const INITIALS_LENGTH = 2;
 
 /** Where a merge request stands, as the tracker keeps it */
 export const MergeStatus = Object.freeze({
@@ -20,8 +21,10 @@ export const MergeStanding = Object.freeze({
 export const MergeTint = Object.freeze({ ...MergeStanding, MIXED: "mixed" });
 /** @typedef {typeof MergeTint[keyof typeof MergeTint]} MergeTint */
 
-// An attachment with no number is some other link of the same source (a commit, say), not a merge request
-/** @param {Issue} issue */
+/**
+ * An attachment with no number is some other link of the same source (a commit, say), not a merge request
+ * @param {Issue} issue
+ */
 export const merges = (issue) => issue.attachments.nodes.filter(({ metadata }) => typeof metadata.number === "number")
   .map(({ sourceType, metadata }) => /** @type {Merge} */ ({ ...metadata, sourceType }));
 
@@ -30,16 +33,16 @@ const STANDING_STATUSES = [MergeStatus.MERGED, MergeStatus.CLOSED, MergeStatus.D
 
 /**
  * @param {Merge} merge
- * @returns {MergeStanding}
+ * @return {MergeStanding}
  */
 export const standing = (merge) => (STANDING_STATUSES.includes(merge.status)
   ? /** @type {MergeStanding} */ (merge.status) : MergeStanding.OPEN);
 
-// The color of several merge requests together. The closed ones count only when all are closed, and the drafts are
-// grey only when all that are left are drafts: next to an open one, a draft counts as open
 /**
+ * The color of several merge requests together. The closed ones count only when all are closed, and the drafts are
+ * grey only when all that are left are drafts: next to an open one, a draft counts as open
  * @param {Merge[]} list
- * @returns {MergeTint}
+ * @return {MergeTint}
  */
 export function tint(list) {
   const live = list.map(standing).filter((status) => status !== MergeStanding.CLOSED);
@@ -49,8 +52,10 @@ export function tint(list) {
   return merged === live.length ? MergeTint.MERGED : merged ? MergeTint.MIXED : MergeTint.OPEN;
 }
 
-// GitLab numbers its merge requests "!3463", GitHub its pull requests "#47"
-/** @param {Merge} merge */
+/**
+ * GitLab numbers its merge requests "!3463", GitHub its pull requests "#47"
+ * @param {Merge} merge
+ */
 const numbered = (merge) => `${merge.sourceType === SourceType.GITLAB ? "!" : "#"}${merge.number}`;
 
 /**

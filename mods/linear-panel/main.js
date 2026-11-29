@@ -52,9 +52,11 @@ export default class IssuesPanel extends View {
     this.part = new Built(given, context);
   }
 
-  // Herdr calls this when a copy goes, however a popup was closed: by a choice, or by Herdr on Escape. Two cases keep
-  // the keyboard away from the panel: a press outside the popup closed it, and that press says where the keyboard
-  // goes; or the popup only made way for another one (`replaced`)
+  /**
+   * Herdr calls this when a copy goes, however a popup was closed: by a choice, or by Herdr on Escape. Two cases keep
+   * the keyboard away from the panel: a press outside the popup closed it, and that press says where the keyboard
+   * goes; or the popup only made way for another one (`replaced`)
+   */
   close() {
     const overlay = /** @type {PartProps} */ (props())?.overlay;
     if (!overlay) return;

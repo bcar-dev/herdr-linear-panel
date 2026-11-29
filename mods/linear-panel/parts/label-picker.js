@@ -47,13 +47,18 @@ export class LabelPicker {
     return group ? childrenOf(labels, group) : labels;
   }
 
-  // A group's labels are exclusive: adding one removes the group's other label
-  /** @param {AnyLabel} label */
+  /**
+   * A group's labels are exclusive: adding one removes the group's other label
+   * @param {AnyLabel} label
+   */
   toggle(label) {
-    const { issue, labels, standalone, overlay } = this.props, worn = this.worn(), has = worn.includes(label.id);
+    const { issue, labels, standalone, overlay } = this.props;
+    const worn = this.worn();
+    const has = worn.includes(label.id);
     const siblings = label.parent ? labels.filter((other) => other.parent?.id === label.parent?.id)
       .map((other) => other.id) : [];
-    const removed = has ? [label.id] : worn.filter((id) => siblings.includes(id)), added = has ? [] : [label.id];
+    const removed = has ? [label.id] : worn.filter((id) => siblings.includes(id));
+    const added = has ? [] : [label.id];
     wear(issue.id, [...worn.filter((id) => !removed.includes(id)), ...added]);
     ask({ ids: [issue.id], kind: RequestKind.UPDATE, input: {
       ...(added.length ? { addedLabelIds: added } : {}), ...(removed.length ? { removedLabelIds: removed } : {}) } });
@@ -81,12 +86,12 @@ export class LabelPicker {
    */
   row(theme, label, all, noted) {
     const dot = labelMark(label);
-    const ticked = this.worn()
-        .includes(label.id), note = noted ? groupOf(label, all) : "";
+    const ticked = this.worn().includes(label.id);
+    const note = noted ? groupOf(label, all) : "";
     if (label.isGroup) {
       return pillRow(theme, `label-${label.id}`, Height.MENU_ROW)
         .rounded(Radius.ROW)
-        .bg(this.pages.lit === label.id ? theme.selected : theme.popover)
+        .bg(this.pages.litEntryId() === label.id ? theme.selected : theme.popover)
         .on_mouse_move((event, context) => this.rest(label.id, /** @type {Bounds} */ (event.bounds), context))
         .child(dot)
         .child(div()
@@ -108,8 +113,8 @@ export class LabelPicker {
       .on_mouse_move((_event, context) => this.rest(null, NO_BOUNDS, context));
   }
 
-  // The box takes the label off; the rest of a group's row opens its page
   /**
+   * The box takes the label off; the rest of a group's row opens its page
    * @param {Theme} theme
    * @param {{ label: AnyLabel, child?: AnyLabel }} entry
    */
@@ -136,8 +141,10 @@ export class LabelPicker {
         .min_w(0)
         .truncate()
         .child(label.name));
-    if (!child) return row.on_click(() => this.toggle(label)).on_mouse_move((_event, context) =>
-      this.rest(null, NO_BOUNDS, context));
+    if (!child) {
+      return row.on_click(() => this.toggle(label))
+        .on_mouse_move((_event, context) => this.rest(null, NO_BOUNDS, context));
+    }
     return row.on_mouse_move((event, context) => this.rest(label.id, /** @type {Bounds} */ (event.bounds), context))
       .child(div()
         .flex_1()

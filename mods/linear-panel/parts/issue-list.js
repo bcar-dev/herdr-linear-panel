@@ -34,8 +34,10 @@ const GHOST_OFFSET_X_PX = 14;
 const GHOST_OFFSET_Y_PX = 10;
 const PERCENT = 100;
 const ROW_MARK_PX = 13;
-// The least target WCAG 2.2 asks. A negative margin would win back the width, but in a group sized by its content Herdr
-// then lays the group out as if it were empty, and the title draws over the identifier
+/**
+ * The least target WCAG 2.2 asks. A negative margin would win back the width, but in a group sized by its content Herdr
+ * then lays the group out as if it were empty, and the title draws over the identifier
+ */
 const STATUS_BUTTON_PX = 24;
 const STATUS_HOVER_BRIGHTNESS = 0.32;
 const STATUS_TIP_HEIGHT_PX = 36;
@@ -46,10 +48,10 @@ const STATUS_TIP_ROW_HEIGHT_PX = 24;
 const TICKED_ALPHA = 0.2;
 const TICKED_HOVER_ALPHA = 0.3;
 
-// Colors a small mark and brightens it under the pointer. A hover style would not do: it recolors text, but an icon
-// takes its color when it is described. So the panel notes which mark is under the pointer (`hoveredControl`) and
-// draws again
 /**
+ * Colors a small mark and brightens it under the pointer. A hover style would not do: it recolors text, but an icon
+ * takes its color when it is described. So the panel notes which mark is under the pointer (`hoveredControl`) and
+ * draws again
  * @param {Panel} panel
  * @param {NativeElement} mark
  * @param {string} id
@@ -90,15 +92,16 @@ const chip = (panel, theme, id, options) => warming(panel,
     .text_size(Text.CAPTION),
   id, theme.muted, theme.foreground, options);
 
-// Answers the element with its size, which places the tooltip, or null until the tracker has answered
 /**
+ * Answers the element with its size, which places the tooltip, or null until the tracker has answered
  * @param {Panel} panel
  * @param {Issue} issue
  * @param {Theme} theme
- * @returns {TooltipBody | null}
+ * @return {TooltipBody | null}
  */
 export function timeInStatus(panel, issue, theme) {
-  const spans = panel.store.historyByIssueId.get(issue.id), states = panel.store.teams.get(issue.team.id)?.states;
+  const spans = panel.store.historyByIssueId.get(issue.id);
+  const states = panel.store.teams.get(issue.team.id)?.states;
   if (!spans) return null;
   const times = timeInStatuses(spans, Date.now());
   // Beside a status's name: its icon, the time and the gaps between them
@@ -132,17 +135,18 @@ export function timeInStatus(panel, issue, theme) {
   return { element: card, width, height: STATUS_TIP_HEIGHT_PX + STATUS_TIP_ROW_HEIGHT_PX * times.length };
 }
 
-// The first line of a cycle's description is where a team writes its capacity
 /**
+ * The first line of a cycle's description is where a team writes its capacity
  * @param {Panel} panel
  * @param {Issue} issue
  * @param {IssueCycle} cycle
  * @param {Theme} theme
- * @returns {TooltipBody}
+ * @return {TooltipBody}
  */
 export function cycleCard(panel, issue, cycle, theme) {
-  const now = Date.now(), when = tense(cycle, panel.store.teams.get(issue.team.id)?.cycles ?? [], now),
-    left = weekdaysLeft(cycle, now);
+  const now = Date.now();
+  const when = tense(cycle, panel.store.teams.get(issue.team.id)?.cycles ?? [], now);
+  const left = weekdaysLeft(cycle, now);
   const facts = [TENSE_LABELS[when] ?? "",
     when === CycleTense.CURRENT ? `${left} ${left === 1 ? "weekday" : "weekdays"} left` : dateRange(cycle)]
     .filter(Boolean);
@@ -234,8 +238,8 @@ export function section(panel, group, look) {
     .children(rows);
 }
 
-// The figure is switched for every group by a click on any: estimate points (with the triangle) or issue count
 /**
+ * The figure is switched for every group by a click on any: estimate points (with the triangle) or issue count
  * @param {Panel} panel
  * @param {StatusGroup} group
  * @param {Theme} theme
@@ -295,16 +299,17 @@ function heading(panel, group, theme) {
       .child(note));
 }
 
-// The checkbox shows only on the highlighted row (under the pointer or reached with the arrow keys) or once ticked.
-// Its space is always kept, so the row never shifts
 /**
+ * The checkbox shows only on the highlighted row (under the pointer or reached with the arrow keys) or once ticked.
+ * Its space is always kept, so the row never shifts
  * @param {Panel} panel
  * @param {Issue} issue
  * @param {Theme} theme
  * @param {boolean} popupOpen
  */
 function tickBox(panel, issue, theme, popupOpen) {
-  const ticked = panel.selection.has(issue.id), shows = ticked || (!popupOpen && panel.highlightedId === issue.id);
+  const ticked = panel.selection.has(issue.id);
+  const shows = ticked || (!popupOpen && panel.highlightedId === issue.id);
   const box = div()
     .id(`tick-${issue.id}`)
     .size(14)
@@ -335,7 +340,8 @@ function tickBox(panel, issue, theme, popupOpen) {
  * @param {boolean} popupOpen
  */
 function priorityControl(panel, issue, theme, popupOpen) {
-  const finished = isFinished(issue), urgent = issue.priority === 1 && !finished;
+  const finished = isFinished(issue);
+  const urgent = issue.priority === 1 && !finished;
   const plain = priorityColor(theme, issue.priority, finished);
   const urgency = warming(panel, div()
     .size(14)
@@ -387,7 +393,9 @@ function statusControl(panel, issue, theme, popupOpen, team) {
  * @param {number} estimateWidth
  */
 function chips(panel, issue, theme, popupOpen, team, estimateWidth) {
-  const estimate = estimateLabel(team, issue.estimate), { cycle } = issue, linked = merges(issue);
+  const estimate = estimateLabel(team, issue.estimate);
+  const { cycle } = issue;
+  const linked = merges(issue);
   const size = warming(panel, h_flex()
     .h(20)
     .pr(4)
@@ -447,10 +455,12 @@ function chips(panel, issue, theme, popupOpen, team, estimateWidth) {
  * @param {{ above: boolean, below: boolean }} joined
  */
 function row(panel, issue, group, { theme, identifierWidth, estimateWidth, popupIssueId }, joined) {
-  const { selection, drag } = panel, team = panel.store.teams.get(issue.team.id), ticked = selection.has(issue.id);
+  const { selection, drag } = panel;
+  const team = panel.store.teams.get(issue.team.id);
+  const ticked = selection.has(issue.id);
   const popupOpen = popupIssueId !== null;
   const { pressed } = drag;
-  const carried = drag.carrying && pressed !== null && (pressed === issue.id || (ticked && selection.has(pressed)));
+  const carried = drag.isCarrying() && pressed !== null && (pressed === issue.id || (ticked && selection.has(pressed)));
   return h_flex()
     .id(`issue-${issue.id}`)
     .h(Height.ROW)
@@ -500,19 +510,20 @@ function row(panel, issue, group, { theme, identifierWidth, estimateWidth, popup
     .child(chips(panel, issue, theme, popupOpen, team, estimateWidth));
 }
 
-// It sits beside the pointer, not under it: the group beneath must still get the release
 /**
+ * It sits beside the pointer, not under it: the group beneath must still get the release
  * @param {Panel} panel
  * @param {Theme} theme
  */
 export function carried(panel, theme) {
-  const { selection } = panel, { pressed, ghost } = panel.drag;
+  const { selection } = panel;
+  const { pressed, ghost } = panel.drag;
   // Both are set while an issue is carried, which is when this is drawn
   if (pressed === null || ghost === null) return div();
   const issue = panel.store.index()
     .get(pressed);
   if (!issue) return div();
-  const others = selection.has(pressed) ? selection.size - 1 : 0;
+  const others = selection.has(pressed) ? selection.count() - 1 : 0;
   // The pointer's place comes in window pixels
   const scale = zoom();
   return h_flex()

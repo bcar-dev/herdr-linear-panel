@@ -2,8 +2,10 @@
 import { host } from "./herdr.js";
 import Mod from "../../mods/linear-panel/main.js";
 
-// A stand-in for the context Herdr hands every callback. A test waits for its tasks with `idle()` and runs its
-// timers, which do not run by themselves, with `elapse()` and `tick()`
+/**
+ * A stand-in for the context Herdr hands every callback. A test waits for its tasks with `idle()` and runs its
+ * timers, which do not run by themselves, with `elapse()` and `tick()`
+ */
 export function fakeContext() {
   const context = {
     notified: 0,
@@ -53,13 +55,17 @@ export function fakeContext() {
   return context;
 }
 
-// One copy of the mod with those props: { view, context, draw() }. `draw()` renders it and answers the root element.
-// `view` is there for `view.close()`, which Herdr calls when the copy goes, and for the tests that read or set
-// `view.part` directly. Herdr answers `props()` with the props of the running copy. `draw()`, the context and an
-// event sent to the root element (which remembers its copy, elements.js) set them first; reading `view.part` does
-// not
+/**
+ * One copy of the mod with those props: { view, context, draw() }. `draw()` renders it and answers the root element.
+ * `view` is there for `view.close()`, which Herdr calls when the copy goes, and for the tests that read or set
+ * `view.part` directly. Herdr answers `props()` with the props of the running copy. `draw()`, the context and an
+ * event sent to the root element (which remembers its copy, elements.js) set them first; reading `view.part` does
+ * not
+ */
 export function mount(props) {
-  const context = fakeContext(), view = new Mod(), close = view.close.bind(view);
+  const context = fakeContext();
+  const view = new Mod();
+  const close = view.close.bind(view);
   const mine = (run) => (...args) => { host.props = props; return run(...args); };
   view.close = mine(() => { context.closed = true; return close(); });
   mine(() => view.init(props, context))();
@@ -71,7 +77,9 @@ export function mount(props) {
   return { view, context, draw };
 }
 
-// The copy Herdr starts for an overlay the mod opened: the nth one (the latest by default), with its id in its props
+/**
+ * The copy Herdr starts for an overlay the mod opened: the nth one (the latest by default), with its id in its props
+ */
 export function mountOverlay(nth = host.overlays.length - 1) {
   const overlay = host.overlays[nth];
   return { overlay, ...mount({ ...overlay.props, overlay: overlay.id }) };

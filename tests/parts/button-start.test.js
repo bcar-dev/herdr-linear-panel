@@ -10,7 +10,8 @@ import { BACK, issue, startPanel } from "../fixtures.js";
 describe("panel button", () => {
   beforeEach(() => reset());
   function pressButton() {
-    const button = mount({ part: "button" }), root = button.draw();
+    const button = mount({ part: "button" });
+    const root = button.draw();
     click(root, find(root, "panel-linear"), button.context);
     return button;
   }

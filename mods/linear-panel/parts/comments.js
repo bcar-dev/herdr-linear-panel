@@ -8,7 +8,7 @@ import { focusSoon } from "../ui.js";
 
 const FIELD_MAX_ROWS = 8;
 const FIELD_MIN_ROWS = 1;
-// Passed to `send` for the field under the comments, which starts a new thread instead of replying
+/** Passed to `send` for the field under the comments, which starts a new thread instead of replying */
 export const NEW_THREAD = "";
 
 /** @typedef {import("gpui-base").TextareaState} Field */
@@ -56,7 +56,8 @@ export class Comments {
    * @param {Context} context
    */
   send(replyTo, context) {
-    const field = replyTo === NEW_THREAD ? this.composer : this.replies.get(replyTo), key = this.#replyKey(replyTo);
+    const field = replyTo === NEW_THREAD ? this.composer : this.replies.get(replyTo);
+    const key = this.#replyKey(replyTo);
     const body = field?.value()
       .trim();
     if (!field || !body || !this.#claim(key)) return;
@@ -87,11 +88,15 @@ export class Comments {
     });
   }
 
-  // The field stays, with what was typed, until the tracker has taken it
-  /** @param {Context} context */
+  /**
+   * The field stays, with what was typed, until the tracker has taken it
+   * @param {Context} context
+   */
   saveEdit(context) {
     if (!this.edited) return;
-    const { id, field } = this.edited, key = this.#editKey(id), body = field.value()
+    const { id, field } = this.edited;
+    const key = this.#editKey(id);
+    const body = field.value()
       .trim();
     if (!body || body === this.#postedBody(id)) return this.stopEdit(context);
     if (!this.#claim(key)) return;
@@ -104,8 +109,10 @@ export class Comments {
     });
   }
 
-  // Canceling an edit deletes its draft
-  /** @param {Context} context */
+  /**
+   * Canceling an edit deletes its draft
+   * @param {Context} context
+   */
   stopEdit(context) {
     if (this.edited) {
       this.panel.store.keepDrafts([[this.#editKey(this.edited.id), ""]]);
@@ -122,7 +129,8 @@ export class Comments {
     /** @type {[string, string][]} */
     const drafts = writing.map(([key, field]) => [key, field.value()]);
     if (this.edited) {
-      const { id, field } = this.edited, text = field.value();
+      const { id, field } = this.edited;
+      const text = field.value();
       drafts.push([this.#editKey(id), text.trim() === this.#postedBody(id) ? "" : text]);
     }
     this.panel.store.keepDrafts(drafts);
@@ -150,8 +158,10 @@ export class Comments {
     return field;
   }
 
-  // A second press while the first is on its way would send the text twice
-  /** @param {string} key */
+  /**
+   * A second press while the first is on its way would send the text twice
+   * @param {string} key
+   */
   #claim(key) {
     if (this.#sending.has(key)) return false;
     this.#sending.add(key);
@@ -189,8 +199,10 @@ export class Comments {
     return `${this.issue.id}:edit:${id}`;
   }
 
-  // Freeing a field is not a blur, and the page counts the fields that have the keyboard: it is given back first
-  /** @param {Field} field */
+  /**
+   * Freeing a field is not a blur, and the page counts the fields that have the keyboard: it is given back first
+   * @param {Field} field
+   */
   #finish(field) {
     field.blur();
     field.release();

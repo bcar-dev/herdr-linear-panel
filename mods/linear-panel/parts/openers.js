@@ -26,19 +26,21 @@ export class Openers {
     this.panel = panel;
   }
 
-  // My teams by key
+  /** My teams by key */
   myTeamsByKey() {
     return [...this.panel.store.myTeams].sort((first, second) => compareText(first.key, second.key));
   }
 
   compose() {
-    const teams = this.myTeamsByKey(), [only] = teams;
+    const teams = this.myTeamsByKey();
+    const [only] = teams;
     if (only && teams.length === 1) composeIssue(only);
     else if (teams.length) openTeamPicker(teams);
   }
 
   displayOptions() {
-    const { frame } = this.panel, scale = zoom();
+    const { frame } = this.panel;
+    const scale = zoom();
     const corner = frame && { x: frame.x + frame.width - CORNER_OFFSET_X_PX * scale,
       y: frame.y + (HEADER_HEIGHT_PX + CORNER_OFFSET_Y_PX) * scale };
     openDisplayOptions(this.panel.display, corner && { point: corner, frame });
@@ -46,7 +48,9 @@ export class Openers {
 
   /** @param {Page} page */
   commands(page = Page.ACTIONS) {
-    const { panel } = this, targets = panel.ticked(), teams = panel.store.teamsOf(targets);
+    const { panel } = this;
+    const targets = panel.ticked();
+    const teams = panel.store.teamsOf(targets);
     if (!targets.length || !teams.length) return;
     if (page !== Page.ACTIONS && !changeable(teams).includes(page)) return;
     openCommands(targets, teams, page, panel.store.myId);
@@ -59,7 +63,7 @@ export class Openers {
   /**
    * @param {"below" | "right" | "either side"} how
    * @param {Bounds} [bounds]
-   * @returns {Where}
+   * @return {Where}
    */
   placed(how, bounds = this.panel.pressedBounds) {
     const { frame, pressedAt, pointer } = this.panel;
@@ -98,7 +102,8 @@ export class Openers {
    * @param {Property} page
    */
   pickByKey(issue, page) {
-    const anchor = `page-${page}`, bounds = this.panel.detail?.spot(anchor);
+    const anchor = `page-${page}`;
+    const bounds = this.panel.detail?.spot(anchor);
     if (!bounds) return this.offer(issue, page, this.atPointer(), { hideIssueChip: false, anchor });
     this.offer(issue, page, this.propertyWhere(bounds), { hideIssueChip: true, anchor });
   }
@@ -110,7 +115,8 @@ export class Openers {
    * @param {{ hideIssueChip: boolean, anchor?: string }} options
    */
   offer(issue, page, where, { hideIssueChip, anchor }) {
-    const { panel } = this, teams = panel.store.teamsOf([issue]);
+    const { panel } = this;
+    const teams = panel.store.teamsOf([issue]);
     if (!changeable(teams).includes(page)) return;
     openChoices([issue], teams, page, panel.store.myId, where, { hideIssueChip, anchor });
   }
@@ -135,18 +141,22 @@ export class Openers {
     if (teams.length) openTeamPicker(teams, issue, where, "page-team");
   }
 
-  // Where a picker of a property opens, from the page: with one column of properties, on the right of the longest line;
-  // with several, under the line pressed, since the next column is on its right
-  /** @param {Bounds} [bounds] */
+  /**
+   * Where a picker of a property opens, from the page: with one column of properties, on the right of the longest line;
+   * with several, under the line pressed, since the next column is on its right
+   * @param {Bounds} [bounds]
+   */
   propertyWhere(bounds = this.panel.pressedBounds) {
     const columns = this.panel.detail?.columns ?? 1;
     if (bounds && columns === 1) return this.placed("right", this.widenedToLongestLine(bounds));
     return { ...this.placed("below", bounds), gap: PROPERTY_GAP_PX };
   }
 
-  // A property line's bounds as wide as the longest line of the page's properties: a picker opened beside it then
-  // starts past all of them, at one place whichever line was pressed
-  /** @param {Bounds} bounds */
+  /**
+   * A property line's bounds as wide as the longest line of the page's properties: a picker opened beside it then
+   * starts past all of them, at one place whichever line was pressed
+   * @param {Bounds} bounds
+   */
   widenedToLongestLine(bounds) {
     return { ...bounds, width: Math.max(bounds.width, (this.panel.detail?.widestLinePx ?? 0) * zoom()) };
   }
@@ -157,9 +167,10 @@ export class Openers {
    * @param {Bounds} [rowBounds]
    */
   openMenu(issue, at, rowBounds) {
-    const { panel } = this, { selection } = panel;
+    const { panel } = this;
+    const { selection } = panel;
     panel.handle.focus();
-    const together = selection.size > 1 && selection.has(issue.id);
+    const together = selection.count() > 1 && selection.has(issue.id);
     const issues = together ? panel.inListOrder(panel.ticked()) : [issue];
     openIssueMenu(issues, panel.store.teamsOf(issues), panel.store.myId, { point: at, frame: panel.frame },
       panel.agent()?.name ?? null, rowBounds);
@@ -167,7 +178,8 @@ export class Openers {
 
   /** @param {PageComment} comment */
   commentMenu(comment) {
-    const { panel } = this, page = panel.detail;
+    const { panel } = this;
+    const page = panel.detail;
     if (page) openCommentMenu(page.issue, comment, comment.user?.id === panel.store.myId, this.placed("below"));
   }
 
@@ -180,16 +192,17 @@ export class Openers {
     if (comment) openConfirmDelete(page.issue, comment, this.panel.frame);
   }
 
-  // The page of a label of the issue: for a label of a group, the group's labels, to change it or take it off; for any
-  // other, the picker
   /**
+   * The page of a label of the issue: for a label of a group, the group's labels, to change it or take it off; for any
+   * other, the picker
    * @param {Issue} issue
    * @param {IssueLabel} label
    * @param {Context} context
    * @param {string} [anchor] the label's control, kept lit while its popup is open
    */
   chooseLabel(issue, label, context, anchor) {
-    const { panel } = this, offered = panel.store.labels.get(issue.team.id);
+    const { panel } = this;
+    const offered = panel.store.labels.get(issue.team.id);
     if (!label.parent || !offered || !panel.pressedBounds) return this.chooseLabels(issue, context, anchor);
     openLabels(issue, offered, frequent([...panel.store.index()
       .values()], offered), this.placed("either side"),
@@ -210,7 +223,8 @@ export class Openers {
    * @param {Context} context
    */
   chooseLabelsByKey(issue, context) {
-    const anchor = addLabelsId(issue), bounds = this.panel.detail?.spot(anchor);
+    const anchor = addLabelsId(issue);
+    const bounds = this.panel.detail?.spot(anchor);
     this.#labels(issue, bounds ? this.placed("either side", bounds) : this.atPointer(), context, anchor);
   }
 
@@ -221,7 +235,8 @@ export class Openers {
    * @param {string} [anchor]
    */
   #labels(issue, where, context, anchor) {
-    const { panel } = this, offered = panel.store.labels.get(issue.team.id);
+    const { panel } = this;
+    const offered = panel.store.labels.get(issue.team.id);
     if (!offered) {
       panel.loadLabels(issue.team.id, context);
       return;

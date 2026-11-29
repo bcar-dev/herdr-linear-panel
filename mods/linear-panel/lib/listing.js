@@ -3,7 +3,9 @@ import { Completed, Ordering, StateType } from "../enums.js";
 import { DAY_MS } from "./history.js";
 import { compareText } from "./text.js";
 
-const DAYS_IN_MONTH = 30, DAYS_IN_WEEK = 7, NO_PRIORITY_URGENCY = 5;
+const DAYS_IN_MONTH = 30;
+const DAYS_IN_WEEK = 7;
+const NO_PRIORITY_URGENCY = 5;
 
 const COMPLETED_PERIOD_MS = {
   [Completed.DAY]: DAY_MS, [Completed.WEEK]: DAYS_IN_WEEK * DAY_MS, [Completed.MONTH]: DAYS_IN_MONTH * DAY_MS,
@@ -26,27 +28,31 @@ const UNFINISHED = { state: { type: { nin: FINISHED } } };
 /** @param {Issue} issue */
 export const isFinished = (issue) => FINISHED.includes(issue.state.type);
 
-// The mod runtime's localeCompare compares code units (no ICU, options ignored), so the tracker's order is spelled out
-/** @param {string} character */
+/**
+ * The mod runtime's localeCompare compares code units (no ICU, options ignored), so the tracker's order is spelled out
+ * @param {string} character
+ */
 const rank = (character) =>
   (/\s/u.test(character) ? 0 : /\p{L}/u.test(character) ? 3 : /\p{N}/u.test(character) ? 2 : 1);
 
-// Sorts titles ignoring case: spaces, then punctuation, then digits, then letters
 /**
+ * Sorts titles ignoring case: spaces, then punctuation, then digits, then letters
  * @param {string} first
  * @param {string} second
  */
 export function byTitle(first, second) {
-  const lowerFirst = first.toLowerCase(), lowerSecond = second.toLowerCase();
+  const lowerFirst = first.toLowerCase();
+  const lowerSecond = second.toLowerCase();
   for (let nth = 0; nth < lowerFirst.length && nth < lowerSecond.length; nth++) {
-    const one = lowerFirst.charAt(nth), other = lowerSecond.charAt(nth);
+    const one = lowerFirst.charAt(nth);
+    const other = lowerSecond.charAt(nth);
     if (one !== other) return rank(one) - rank(other) || (one < other ? -1 : 1);
   }
   return lowerFirst.length - lowerSecond.length;
 }
 
-// Issues by team key, then by number taken as a number, so BACK-9 comes before BACK-100
 /**
+ * Issues by team key, then by number taken as a number, so BACK-9 comes before BACK-100
  * @param {Issue} first
  * @param {Issue} second
  */
@@ -71,17 +77,17 @@ const WITHIN_GROUP = {
 
 /** @param {Issue} issue */
 const finishedAt = (issue) => issue.completedAt ?? issue.canceledAt ?? "";
-// ISO dates compare as text
 /**
+ * ISO dates compare as text
  * @param {Issue} first
  * @param {Issue} second
  */
 const byRecency = (first, second) =>
   compareText(finishedAt(second), finishedAt(first)) || byIdentifier(first, second);
 
-// The "Completed issues" option as an API filter on finished issues: "all", "day", "week", "month" (finished since
-// then), "cycle" (those of the active cycle) or "none". Unfinished issues always pass. Null lets every issue through
 /**
+ * The "Completed issues" option as an API filter on finished issues: "all", "day", "week", "month" (finished since
+ * then), "cycle" (those of the active cycle) or "none". Unfinished issues always pass. Null lets every issue through
  * @param {Completed} completed
  * @param {number} now
  */
@@ -112,18 +118,18 @@ export function completedNote(completed, recency) {
     .join(" · ");
 }
 
-// An issue without an estimate counts for its team's default
 /**
+ * An issue without an estimate counts for its team's default
  * @param {Pick<Issue, "estimate" | "team">[]} issues
  * @param {Map<string, Team>} teams
  */
 export const points = (issues, teams) =>
   issues.reduce((sum, issue) => sum + (issue.estimate ?? teams.get(issue.team.id)?.defaultIssueEstimate ?? 0), 0);
 
-// `by` orders the issues inside a group ("priority": most urgent first, "title": A to Z) or the groups themselves
-// ("status": in progress first); `reversed` flips only that one. With `recency`, finished groups ignore both and
-// list their most recently finished issue first
 /**
+ * `by` orders the issues inside a group ("priority": most urgent first, "title": A to Z) or the groups themselves
+ * ("status": in progress first); `reversed` flips only that one. With `recency`, finished groups ignore both and
+ * list their most recently finished issue first
  * @param {Issue[]} issues
  * @param {Partial<Display>} display
  */
@@ -135,8 +141,10 @@ export function groups(issues, { by = Ordering.PRIORITY, reversed = false, recen
     if (!group) byState.set(issue.state.name, group = { state: issue.state, issues: [] });
     group.issues.push(issue);
   }
-  const byStatus = by === Ordering.STATUS, flip = reversed ? -1 : 1;
-  const inside = byStatus ? 1 : flip, across = byStatus ? flip : 1;
+  const byStatus = by === Ordering.STATUS;
+  const flip = reversed ? -1 : 1;
+  const inside = byStatus ? 1 : flip;
+  const across = byStatus ? flip : 1;
   const within = WITHIN_GROUP[by] ?? byUrgency;
   for (const group of byState.values()) {
     const inGroup = (/** @type {Issue} */ first, /** @type {Issue} */ second) => inside * within(first, second);

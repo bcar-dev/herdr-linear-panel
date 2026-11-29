@@ -6,19 +6,25 @@ const DRAG_THRESHOLD_PX = 5;
 export class Drag {
   /** @type {string | null} */
   pressed = null;
-  // Null while the pointer is over the pressed issue's own group
-  /** @type {string | null} */
+  /**
+   * Null while the pointer is over the pressed issue's own group
+   * @type {string | null}
+   */
   targetGroup = null;
-  // Where the carried issue is drawn, in panel coordinates. Null until the pointer moves DRAG_THRESHOLD_PX
-  /** @type {Point | null} */
+  /**
+   * Where the carried issue is drawn, in panel coordinates. Null until the pointer moves DRAG_THRESHOLD_PX
+   * @type {Point | null}
+   */
   ghost = null;
-  // In window coordinates
-  /** @type {Point | null} */
+  /**
+   * In window coordinates
+   * @type {Point | null}
+   */
   #pressedAt = null;
   // Set by `press`, read and cleared by `settle`
   #pressedOnRow = false;
 
-  get carrying() { return this.ghost !== null; }
+  isCarrying() { return this.ghost !== null; }
 
   /**
    * @param {string} id
@@ -32,8 +38,10 @@ export class Drag {
     this.#pressedOnRow = true;
   }
 
-  // The panel calls this on every press, after a row's `press`. A press off the rows cancels a drag released outside
-  // the panel, which never saw that release and would otherwise drop the issue on a later, unrelated one
+  /**
+   * The panel calls this on every press, after a row's `press`. A press off the rows cancels a drag released outside
+   * the panel, which never saw that release and would otherwise drop the issue on a later, unrelated one
+   */
   settle() {
     if (!this.#pressedOnRow) this.cancel();
     this.#pressedOnRow = false;
@@ -45,8 +53,8 @@ export class Drag {
     return hadPress;
   }
 
-  // Returns whether the target group changed
   /**
+   * Returns whether the target group changed
    * @param {string} group
    * @param {boolean} isOwnGroup
    */
@@ -57,8 +65,8 @@ export class Drag {
     return true;
   }
 
-  // Returns whether the carried issue moved
   /**
+   * Returns whether the carried issue moved
    * @param {Point} windowPoint
    * @param {Point} panelPoint
    */

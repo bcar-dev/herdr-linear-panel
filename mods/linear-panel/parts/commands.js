@@ -15,8 +15,10 @@ import { issuesName } from "../lib/text.js";
 import { boxed, caption, rule, searchField } from "./menu.js";
 import { Height, Radius, Space, Text } from "../style.js";
 
-// Herdr closes a popup or a dialog on Escape before the mod sees the key. A binding of the mod's own, in a context
-// only this window declares, comes first: Escape can then go back one page instead of closing everything
+/**
+ * Herdr closes a popup or a dialog on Escape before the mod sees the key. A binding of the mod's own, in a context
+ * only this window declares, comes first: Escape can then go back one page instead of closing everything
+ */
 const CONTEXT = "IssueCommands";
 const ESCAPE = `${MOD.replace(/-/g, "_")}_escape`;
 
@@ -48,13 +50,17 @@ const hasBreakBefore = (rows, nth) => (nth === 0 ? Boolean(rows[0]?.title) : row
 export const breaksHeight = (rows) => rows.reduce((sum, row, nth) =>
   sum + (!hasBreakBefore(rows, nth) ? 0 : row.title ? GROUP_TITLE_HEIGHT_PX : MENU_RULE_HEIGHT_PX), 0);
 
-// With its border: shorter, the popup would squeeze its list
-/** @param {{ breaksPx: number, hideIssueChip: boolean, visible: number }} props */
+/**
+ * With its border: shorter, the popup would squeeze its list
+ * @param {{ breaksPx: number, hideIssueChip: boolean, visible: number }} props
+ */
 export const heightFor = ({ breaksPx, hideIssueChip, visible }) => 2 * (BORDER_PX + INSET_PX) + Height.FIELD
   + HEAD_RULE_PX + breaksPx + (hideIssueChip ? 0 : CAPTION_HEIGHT_PX) + visible * Height.MENU_ROW;
 
-// How far down the popup the middle of its first choice is
-/** @param {{ hideIssueChip: boolean }} props */
+/**
+ * How far down the popup the middle of its first choice is
+ * @param {{ hideIssueChip: boolean }} props
+ */
 export const leadFor = ({ hideIssueChip }) => BORDER_PX + INSET_PX + (hideIssueChip ? 0 : CAPTION_HEIGHT_PX)
   + Height.FIELD
   + HEAD_RULE_PX + Height.MENU_ROW / 2;
@@ -93,8 +99,8 @@ export class Commands {
   /** @type {number} -1 when no row is lit */ litRow = -1;
   scroll = ScrollHandle.new();
 
-  // `page` is "actions" or the page to open at; `asPopup` shows one property's page in a popup
   /**
+   * `page` is "actions" or the page to open at; `asPopup` shows one property's page in a popup
    * @param {Opened<CommandsProps>} props
    * @param {Context} context
    */
@@ -109,8 +115,10 @@ export class Commands {
     // Escape on a page goes back to the actions when the window opened at them, and closes a window opened at a page
     this.fromActions = page === Page.ACTIONS;
     this.handle = context.focus_handle();
-    // The pages filtered by typing, each with a field of its own: a field takes its placeholder only when it is made
-    /** @type {Partial<Record<Page, ReturnType<typeof InputState.new>>>} */
+    /**
+     * The pages filtered by typing, each with a field of its own: a field takes its placeholder only when it is made
+     * @type {Partial<Record<Page, ReturnType<typeof InputState.new>>>}
+     */
     this.fields = { [Property.STATUS]: this.field("Change status…"),
       [Property.PRIORITY]: this.field(`${this.verb("priority")} priority to…`),
       [Property.ESTIMATE]: this.field(`${this.verb("estimate")} estimate to…`),
@@ -138,7 +146,7 @@ export class Commands {
     return input;
   }
 
-  // What is typed in the page's field, or null on a page without one
+  /** What is typed in the page's field, or null on a page without one */
   typed() {
     return this.fields[this.page]?.value()
       .trim()
@@ -156,7 +164,8 @@ export class Commands {
     this.page = page;
     const field = this.fields[page];
     if (field?.value()) field.set_value("");
-    const rows = page === Page.ACTIONS ? [] : this.rowsOf(page), held = rows.findIndex((row) => row.mark === Mark.ALL);
+    const rows = page === Page.ACTIONS ? [] : this.rowsOf(page);
+    const held = rows.findIndex((row) => row.mark === Mark.ALL);
     this.litRow = held >= 0 ? held : this.asPopup ? -1 : 0;
     this.reveal(rows);
     this.focus();
@@ -168,8 +177,10 @@ export class Commands {
     return choiceRows(page, { targets, teams, myId, projectMembers: projectMembersOf(targets) });
   }
 
-  // The list's children include the rules and titles between blocks of rows
-  /** @param {{ group?: number, title?: string }[]} rows */
+  /**
+   * The list's children include the rules and titles between blocks of rows
+   * @param {{ group?: number, title?: string }[]} rows
+   */
   reveal(rows) {
     if (this.litRow < 0) return;
     const between = rows.slice(0, this.litRow + 1).filter((_row, nth) => hasBreakBefore(rows, nth)).length;
@@ -186,10 +197,10 @@ export class Commands {
     return this.targets.every((issue) => !issue[field]) ? "Set" : "Change";
   }
 
-  // The rows of the open page
   /**
+   * The rows of the open page
    * @param {Theme} theme
-   * @returns {Choice[]}
+   * @return {Choice[]}
    */
   choices(theme) {
     const { teams } = this;
@@ -236,7 +247,8 @@ export class Commands {
    * @param {Context} context
    */
   key(event, context) {
-    const rows = this.rows, modifiers = event.modifiers;
+    const rows = this.rows;
+    const modifiers = event.modifiers;
     const row = rows.find((candidate) => candidate.key === spelled(event));
     if (event.key === "down") { this.litRow = (this.litRow + 1) % Math.max(1, rows.length); this.reveal(rows); }
     else if (event.key === "up") {
@@ -331,7 +343,8 @@ export class Commands {
   render(theme) {
     const rows = this.rows = this.choices(theme);
     if (this.litRow >= rows.length) this.litRow = 0;
-    const field = this.fields[this.page], besideMenu = Boolean(this.props.parent);
+    const field = this.fields[this.page];
+    const besideMenu = Boolean(this.props.parent);
     const heading = field ? searchField(theme, field, 13) : div()
       .child("Actions");
     // A dialog has a height to fill and its list takes what is left. A popup is as tall as its content, where a list

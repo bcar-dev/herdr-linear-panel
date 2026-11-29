@@ -30,7 +30,8 @@ const diffLinks = (issues) => [...new Set(issues.flatMap(merges)
 
 /** @param {PageComment} comment */
 const commentText = (comment) => {
-  const author = escapeMarkdown(comment.user?.name ?? "Someone"), day = comment.createdAt.slice(0, ISO_DATE_LENGTH);
+  const author = escapeMarkdown(comment.user?.name ?? "Someone");
+  const day = comment.createdAt.slice(0, ISO_DATE_LENGTH);
   return `**${author}** (${day}):${PARAGRAPH_BREAK}${comment.body.trim()}`;
 };
 
@@ -46,18 +47,21 @@ const paragraphs = (parts) => parts.filter(Boolean).join(PARAGRAPH_BREAK);
 function issueText(what, issue, { description, comments = [] } = {}, tracker) {
   const field = FIELDS[what];
   if (field) return field(issue);
-  const body = (description ?? "").trim(), markdown = paragraphs([`# ${issue.title}`, body]);
+  const body = (description ?? "").trim();
+  const markdown = paragraphs([`# ${issue.title}`, body]);
   if (what === CopyWhat.MARKDOWN) return markdown;
-  if (what === CopyWhat.EVERYTHING) return paragraphs([markdown, ...(comments.length ? [COMMENTS_HEADING] : []),
-    ...comments.map(commentText)]);
+  if (what === CopyWhat.EVERYTHING) {
+    return paragraphs([markdown, ...(comments.length ? [COMMENTS_HEADING] : []),
+      ...comments.map(commentText)]);
+  }
   const opening = ["Work on", tracker, `issue ${issue.identifier}: ${issue.title}`].filter(Boolean).join(" ");
   return paragraphs([opening, body, issue.url]);
 }
 
-// `details[nth]` holds the description and comments of `issues[nth]`, which only the Markdown, Everything and Prompt
-// entries use. Several issues give a line each, the title after its identifier, or a document each, with a rule
-// between documents
 /**
+ * `details[nth]` holds the description and comments of `issues[nth]`, which only the Markdown, Everything and Prompt
+ * entries use. Several issues give a line each, the title after its identifier, or a document each, with a rule
+ * between documents
  * @param {CopyWhat} what
  * @param {Issue[]} issues
  * @param {IssueDetails[]} details
@@ -67,8 +71,10 @@ export function copyText(what, issues, details = [], tracker = "") {
   if (what === CopyWhat.DIFFS) return diffLinks(issues);
   const [only] = issues;
   if (only && issues.length === 1) return issueText(what, only, details[0], tracker);
-  if (what === CopyWhat.TITLE) return issues.map((issue) => `${issue.identifier}: ${issue.title}`)
-    .join("\n");
+  if (what === CopyWhat.TITLE) {
+    return issues.map((issue) => `${issue.identifier}: ${issue.title}`)
+      .join("\n");
+  }
   return issues.map((issue, nth) => issueText(what, issue, details[nth], tracker))
     .join(DOCUMENTS.includes(what) ? RULE : "\n");
 }

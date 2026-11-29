@@ -33,8 +33,8 @@ const DETAIL_RELEASE_DELAY_MS = SLIDE_MS + 60;
 const DETAIL_SETTLE_DELAY_MS = SLIDE_MS + 40;
 const ICON_BUTTON_GLYPH_PX = 14;
 
-// The stored value when it is the id of one of the options
 /**
+ * The stored value when it is the id of one of the options
  * @template {string} T
  * @param {string} name
  * @param {NamedOption<T>[]} options
@@ -115,8 +115,10 @@ export class Panel {
     context.timer.every(RELOAD_EVERY_MS, (context) => this.poll(context));
   }
 
-  // The first load shows a spinner, a catch-up does not
-  /** @param {Context} context */
+  /**
+   * The first load shows a spinner, a catch-up does not
+   * @param {Context} context
+   */
   poll(context) {
     if (!dock.isShown() || Date.now() < this.loader.pausedUntil) return;
     if (this.loader.loadedAt === 0) this.loader.reload(context);
@@ -140,9 +142,11 @@ export class Panel {
     return [...issues].sort((first, second) => order.indexOf(first.id) - order.indexOf(second.id));
   }
 
-  // A reload the person asked for (R, the reload button) also reads again what the panel otherwise reads once a run:
-  // the teams, projects and labels
-  /** @param {Context} context */
+  /**
+   * A reload the person asked for (R, the reload button) also reads again what the panel otherwise reads once a run:
+   * the teams, projects and labels
+   * @param {Context} context
+   */
   refresh(context) {
     this.store.askAgainWhenNeeded();
     this.loader.reload(context);
@@ -158,17 +162,20 @@ export class Panel {
     this.requests.settle(store.allLabels(), "the labels of an issue", context);
     // The issues wait for the teams never seen; the others show with what was kept, and are updated when the answer
     // comes
-    const unseen = store.unseenTeams(), teams = store.loadTeams();
+    const unseen = store.unseenTeams();
+    const teams = store.loadTeams();
     if (!teams) return;
     if (unseen) return teams;
     this.requests.settle(teams, "the teams", context);
   }
 
-  // Takes the keyboard back once a popup opened from the panel has gone (channel.js), unless another popup is still
-  // open. Herdr hands the keyboard to the terminal a few milliseconds after a popup closes, whoever had it before:
-  // the panel takes it again right after, several times because the moment is not known (`focusSoon`). It cannot take
-  // it here, while drawing. Meanwhile it keeps its focused look (`retaking`), so its outline does not blink
-  /** @param {Context} context */
+  /**
+   * Takes the keyboard back once a popup opened from the panel has gone (channel.js), unless another popup is still
+   * open. Herdr hands the keyboard to the terminal a few milliseconds after a popup closes, whoever had it before:
+   * the panel takes it again right after, several times because the moment is not known (`focusSoon`). It cannot take
+   * it here, while drawing. Meanwhile it keeps its focused look (`retaking`), so its outline does not blink
+   * @param {Context} context
+   */
   retake(context) {
     const at = channel.givenBack();
     if (!at || at === this.keyboardAt) return;
@@ -275,8 +282,8 @@ export class Panel {
     context.notify();
   }
 
-  // The tooltip of an issue's status mark tells its stays in each status
   /**
+   * The tooltip of an issue's status mark tells its stays in each status
    * @param {Issue} issue
    * @param {Context} context
    */
@@ -284,8 +291,8 @@ export class Panel {
     this.requests.settle(this.store.loadStatusHistory(issue), "the status history", context);
   }
 
-  // The tooltip of a cycle to come tells the points planned in it
   /**
+   * The tooltip of a cycle to come tells the points planned in it
    * @param {Cycle} cycle
    * @param {Context} context
    */
@@ -293,8 +300,8 @@ export class Panel {
     this.requests.settle(this.store.loadPlannedPoints(cycle, this.loader.loadedAt), "the planned points", context);
   }
 
-  // The tooltip of an issue's merge requests tells what they changed and who reviewed them
   /**
+   * The tooltip of an issue's merge requests tells what they changed and who reviewed them
    * @param {Issue} issue
    * @param {Context} context
    */
@@ -303,8 +310,8 @@ export class Panel {
       context);
   }
 
-  // Until the labels arrive, a press that wants the label picker only asks for them and opens nothing
   /**
+   * Until the labels arrive, a press that wants the label picker only asks for them and opens nothing
    * @param {string} team
    * @param {Context} context
    */
@@ -333,10 +340,10 @@ export class Panel {
     context.notify();
   }
 
-  // Makes an element a control of its own: a press on it gives the panel the keyboard, notes where it was pressed
-  // (`pressedBounds`, where the popups it opens go), is not the start of a drag, and ends one left hanging by a release
-  // outside the panel. `action(context, event)` runs on a click
   /**
+   * Makes an element a control of its own: a press on it gives the panel the keyboard, notes where it was pressed
+   * (`pressedBounds`, where the popups it opens go), is not the start of a drag, and ends one left hanging by a release
+   * outside the panel. `action(context, event)` runs on a click
    * @param {NativeElement} element
    * @param {(context: Context, event: ClickEvent) => void} action
    */
@@ -366,9 +373,9 @@ export class Panel {
     if (this.drag.aim(group.state.name, isOwnGroup)) context.notify();
   }
 
-  // A release on a row. Where the press began, before the pointer carried anything, it ends a click, which opens the
-  // issue's page in the panel, or with the command key held, in the tracker. Otherwise it is a drop
   /**
+   * A release on a row. Where the press began, before the pointer carried anything, it ends a click, which opens the
+   * issue's page in the panel, or with the command key held, in the tracker. Otherwise it is a drop
    * @param {Issue} issue
    * @param {StatusGroup} group
    * @param {Context} context
@@ -381,9 +388,9 @@ export class Panel {
     else this.openDetail(issue, context);
   }
 
-  // Slides the issue's page in from the right: it is drawn first at the panel's edge, and a moment later where it
-  // stays, which is what the page's transition animates
   /**
+   * Slides the issue's page in from the right: it is drawn first at the panel's edge, and a moment later where it
+   * stays, which is what the page's transition animates
    * @param {Issue} issue
    * @param {Context} context
    */
@@ -433,7 +440,8 @@ export class Panel {
    * @param {Context} context
    */
   drop(group, context) {
-    const pressed = this.drag.drop(), loaded = this.store.index();
+    const pressed = this.drag.drop();
+    const loaded = this.store.index();
     context.notify();
     if (pressed === null) return;
     const dragged = this.selection.has(pressed) ? this.selection.list() : [pressed];
@@ -441,10 +449,10 @@ export class Panel {
     if (ids.length) this.requests.perform({ kind: RequestKind.STATUS, ids, name: group.state.name }, context);
   }
 
-  // A round button with an icon, a tooltip and a click. Under the pointer the icon goes brighter and the circle around
-  // it stays as it is. A hover style does not recolor an icon, which takes its color when it is described, so the panel
-  // notes which button is under the pointer (`hoveredControl`)
   /**
+   * A round button with an icon, a tooltip and a click. Under the pointer the icon goes brighter and the circle around
+   * it stays as it is. A hover style does not recolor an icon, which takes its color when it is described, so the panel
+   * notes which button is under the pointer (`hoveredControl`)
    * @param {Theme} theme
    * @param {{ id: string, name: string, label: string, action: (context: Context) => void, caps?: string[],
    *   glyph?: number, size?: number, bordered?: boolean, side?: Tooltip["side"] }} button

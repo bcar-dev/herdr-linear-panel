@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { timeInStatuses, timeLabel } from "../../mods/linear-panel/lib/history.js";
 
-const TRIAGE = { id: "triage", name: "Triage" }, DOING = { id: "doing", name: "In Progress" },
-  REVIEW = { id: "review", name: "Code Review" };
+const TRIAGE = { id: "triage", name: "Triage" };
+const DOING = { id: "doing", name: "In Progress" };
+const REVIEW = { id: "review", name: "Code Review" };
 const at = (time) => `2026-11-19T${time}.000Z`;
 const NOW = Date.parse("2026-11-22T16:00:00.000Z");
 
@@ -37,7 +38,10 @@ describe("timeInStatuses", () => {
 
 describe("timeLabel", () => {
   it("tells a time in its longest unit, cut down to whole units, in days up to a month", () => {
-    const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
+    const SECOND = 1000;
+    const MINUTE = 60 * SECOND;
+    const HOUR = 60 * MINUTE;
+    const DAY = 24 * HOUR;
     assert.deepEqual(
       [0, 5 * SECOND, 2_620_000, 3 * HOUR, 7.6 * HOUR, 2.97 * DAY, 15 * DAY, 100 * DAY, 364 * DAY, 800 * DAY]
         .map(timeLabel),

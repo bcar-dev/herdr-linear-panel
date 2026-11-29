@@ -3,9 +3,11 @@ import { describe, it } from "node:test";
 import { byTitle, completedNote, filters, groups, isFinished, points } from "../../mods/linear-panel/lib/listing.js";
 
 const state = (name, type, position) => ({ id: name, name, type, position });
-const backlog = state("Backlog", "backlog", 0), todo = state("Todo", "unstarted", 1),
-  doing = state("In Progress", "started", 2);
-const review = state("In Review", "started", 3), done = state("Done", "completed", 4);
+const backlog = state("Backlog", "backlog", 0);
+const todo = state("Todo", "unstarted", 1);
+const doing = state("In Progress", "started", 2);
+const review = state("In Review", "started", 3);
+const done = state("Done", "completed", 4);
 const issue = (identifier, priority, status, title = identifier) => ({ identifier, priority, state: status, title });
 const names = (list) => list.map((group) => group.state.name);
 const ids = (list) => list.map((group) => group.issues.map((issue) => issue.identifier));

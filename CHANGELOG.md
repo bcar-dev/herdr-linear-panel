@@ -17,6 +17,10 @@
 - `choices.js` builds each property's rows in a function of its own, one field per line.
 - Every fixed color is named once, in the `Palette` of `style.js`, instead of a hex value in the file that draws it. A
   test fails on a hex color anywhere else, except `tracker.js`, which maps the tracker's own colors.
+- The linter asks for one variable per declaration, braces around a body on several lines, `===` except against
+  `null`, `const` wherever nothing reassigns, and a few more rules against error-prone code. A comment that describes a
+  function, class, constant or field now opens its JSDoc block, JSDoc says `@return`, and the three getters are
+  methods: `Selection.count()`, `Drag.isCarrying()` and `SubmenuHost.litEntryId()`.
 - The version is the date of the latest entry in this changelog: 2026.11.29.
 
 ## 2026-11-28

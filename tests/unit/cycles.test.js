@@ -13,7 +13,7 @@ const C88 = cycle(88, "2026-11-09T23:00:00.000Z", "2026-11-23T23:00:00.000Z");
 const C89 = cycle(89, "2026-11-23T23:00:00.000Z", "2026-12-07T23:00:00.000Z");
 const C90 = cycle(90, "2026-12-07T23:00:00.000Z", "2026-12-21T23:00:00.000Z");
 const CYCLES = [C90, C86, C88, C87, C89];
-// Monday 23 November, the last day of cycle 88
+/** Monday 23 November, the last day of cycle 88 */
 const NOW = Date.parse("2026-11-23T10:00:00.000Z");
 
 describe("tense", () => {

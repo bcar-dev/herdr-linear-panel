@@ -26,9 +26,11 @@ export const KEYCAP_MIN_WIDTH_PX = 20;
 export const KEYCAP_SIDE_PADDING_PX = 5;
 const BUTTON_HOVER_OPACITY = 0.88;
 
-// How many window pixels one pixel of a style takes: the person's zoom. Herdr scales every length a mod gives it,
-// and tells where the pointer and an element are in window pixels: a place read from an event is divided by this
-// before it is given back as a length, and a length is multiplied by it before it is compared with such a place
+/**
+ * How many window pixels one pixel of a style takes: the person's zoom. Herdr scales every length a mod gives it,
+ * and tells where the pointer and an element are in window pixels: a place read from an event is divided by this
+ * before it is given back as a length, and a length is multiplied by it before it is compared with such a place
+ */
 export const zoom = () => Number(settings().zoom) || 1;
 
 /**
@@ -66,7 +68,7 @@ export function chordCaps(keys) {
  * @param {Theme} theme
  * @param {number} priority
  * @param {boolean} finished
- * @returns {Color}
+ * @return {Color}
  */
 export const priorityColor = (theme, priority, finished) => (priority !== 1 || finished ? theme.muted
   : isDark(theme.background) ? Palette.URGENT_ORANGE : Palette.URGENT_ORANGE_ON_LIGHT);
@@ -82,8 +84,8 @@ export const priorityMark = (theme, priority, finished) =>
     .flex_none()
     .text_color(priorityColor(theme, priority, finished));
 
-// `states`, the states of its team, set how full a started state's pie is
 /**
+ * `states`, the states of its team, set how full a started state's pie is
  * @param {WorkflowState} state
  * @param {WorkflowState[]} [states]
  */
@@ -122,8 +124,10 @@ export function mergeMark(tint, size) {
   const mark = () => svg(icon(glyphOf))
     .size(size)
     .flex_none();
-  if (tint !== MergeTint.MIXED) return mark()
-    .text_color(MERGE_COLORS[tint]);
+  if (tint !== MergeTint.MIXED) {
+    return mark()
+      .text_color(MERGE_COLORS[tint]);
+  }
   const half = size / 2;
   return h_flex()
     .w(size)
@@ -144,8 +148,8 @@ export function mergeMark(tint, size) {
         .text_color(MERGE_COLORS[MergeStanding.OPEN])));
 }
 
-// A mod cannot show a picture from an address
 /**
+ * A mod cannot show a picture from an address
  * @param {string} initials
  * @param {Color} color
  * @param {number} [size]
@@ -179,9 +183,9 @@ export const pillRow = (theme, id, height, { px = 10, gap = Space.M, hoverable =
   .cursor_pointer()
   .when(hoverable, (row) => row.hover((style) => style.bg(theme.hover)));
 
-// A button with a word on it. `quiet` has no fill and lights under the pointer; `plain` has a raised fill and a border;
-// `danger` is filled with the theme's danger color
 /**
+ * A button with a word on it. `quiet` has no fill and lights under the pointer; `plain` has a raised fill and a border;
+ * `danger` is filled with the theme's danger color
  * @param {Theme} theme
  * @param {{ id: string, label: string, tone?: "quiet" | "plain" | "danger", action: OnClick }} options
  */
@@ -246,9 +250,9 @@ export const chevron = (theme) => svg(shipped("chevron-right"))
  */
 export const lit = (theme, on) => (on ? theme.foreground : theme.muted);
 
-// The tracker's other icons come as names of its own set, and a workspace's custom emoji as a picture: neither can
-// be drawn from the API
 /**
+ * The tracker's other icons come as names of its own set, and a workspace's custom emoji as a picture: neither can
+ * be drawn from the API
  * @param {{ name: string, icon: string | null, color: Color | null }} team
  * @param {number} size
  */
@@ -284,8 +288,8 @@ export function focusSoon(context, focus, done) {
   if (done) context.timer.after(/** @type {number} */ (FOCUS_RETRY_MS.at(-1)), done);
 }
 
-// A popup takes the keyboard at once, and again in case it was not ready
 /**
+ * A popup takes the keyboard at once, and again in case it was not ready
  * @param {{ focus(): void }} target
  * @param {Context} context
  */

@@ -12,14 +12,16 @@ import { errorMessage, issuesName } from "../lib/text.js";
 import { composeIssue, openPage } from "../tracker.js";
 
 /** @typedef {Exclude<Work, { kind: "clipboard" | "comment" }> & { ids: string[] }} Performed */
-// The parts of the panel the requests use; the type check rejects any other
 /**
+ * The parts of the panel the requests use; the type check rejects any other
  * @typedef {Pick<Panel, "agent" | "detail" | "hints" | "inListOrder" | "loader" | "openers" | "redisplay" | "settings"
  *   | "store">} RequestsPanel
  */
 
-// Whether carrying it out changes issues in the tracker: they are then read back
-/** @type {Record<Performed["kind"], boolean>} */
+/**
+ * Whether carrying it out changes issues in the tracker: they are then read back
+ * @type {Record<Performed["kind"], boolean>}
+ */
 export const MUTATES = {
   [RequestKind.COPY]: false,
   [RequestKind.OPEN]: false,
@@ -39,8 +41,8 @@ export class Requests {
     this.lastServedAt = channel.pending()?.at ?? 0;
   }
 
-  // Shows the failure in the panel, and logs it in full to Herdr's console, for bug reports
   /**
+   * Shows the failure in the panel, and logs it in full to Herdr's console, for bug reports
    * @param {string} what
    * @param {unknown} error
    */
@@ -49,9 +51,11 @@ export class Requests {
     console.error(what, error);
   }
 
-  // The requests the popups left since the last drawing. The panel serves them from a drawing, where it may write
-  // nothing, so a clipboard write waits for a timer
-  /** @param {Context} context */
+  /**
+   * The requests the popups left since the last drawing. The panel serves them from a drawing, where it may write
+   * nothing, so a clipboard write waits for a timer
+   * @param {Context} context
+   */
   serveAsked(context) {
     for (const request of channel.requestsAfter(this.lastServedAt)) {
       this.lastServedAt = request.at;
@@ -85,7 +89,9 @@ export class Requests {
    * @param {() => void} [undo] runs when the tracker refuses the change
    */
   perform(request, context, undo) {
-    const { loader, store, detail } = this.panel, loaded = store.index(), page = detail?.issue;
+    const { loader, store, detail } = this.panel;
+    const loaded = store.index();
+    const page = detail?.issue;
     const targets = request.ids.flatMap((id) => loaded.get(id) ?? (page?.id === id ? page : []));
     if (!targets.length) return;
     const changes = MUTATES[request.kind];
@@ -110,9 +116,9 @@ export class Requests {
     });
   }
 
-  // Page work that isn't an update (a comment). Unlike a property change on the page, it shows the spinner, because the
-  // comment's field waits for it. `then` runs only if it succeeds
   /**
+   * Page work that isn't an update (a comment). Unlike a property change on the page, it shows the spinner, because the
+   * comment's field waits for it. `then` runs only if it succeeds
    * @param {() => Promise<unknown>} task
    * @param {Issue} issue
    * @param {Context} context
@@ -136,8 +142,8 @@ export class Requests {
     });
   }
 
-  // Lets what was asked end on its own: a failure is shown, and asked again the next time it is needed
   /**
+   * Lets what was asked end on its own: a failure is shown, and asked again the next time it is needed
    * @param {Promise<unknown> | undefined} pending
    * @param {string} what
    * @param {Context} context

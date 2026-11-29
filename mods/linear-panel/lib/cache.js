@@ -2,14 +2,14 @@
 // tracker's data that hardly ever changes (a team's states, members and cycles, a project's members, the labels).
 // Storage can be missing or full, so nothing here throws
 
-// Bumped with any change to what is kept: older entries are never read
+/** Bumped with any change to what is kept: older entries are never read */
 const PREFIX = "cache.v1.";
 
 /**
  * @param {string} name
  * @param {unknown} [fallback] returned when the entry is missing, corrupt, or not of the fallback's kind (list or
  *   record)
- * @returns {any}
+ * @return {any}
  */
 export function readCache(name, fallback = null) {
   try {

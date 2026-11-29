@@ -23,10 +23,12 @@ export function markdownView(id, source, selectable = false) {
     .children(markdownBlocks(source)
       .map((block, index) => {
         const key = index === 0 ? id : `${id}-${index}`;
-        if ("markdown" in block) return div()
-          .w_full()
-          .child(view(key, block.markdown)
-            .text_size(TEXT_SIZE_PX));
+        if ("markdown" in block) {
+          return div()
+            .w_full()
+            .child(view(key, block.markdown)
+              .text_size(TEXT_SIZE_PX));
+        }
         const { level, text } = block.heading;
         return div()
           .pt(index === 0 ? 0 : HEADING_GAP_TOP_PX)

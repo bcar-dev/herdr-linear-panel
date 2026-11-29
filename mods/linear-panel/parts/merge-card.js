@@ -78,10 +78,11 @@ const heading = (merge, lines, below, theme) => [
  * @param {Panel} panel
  * @param {Issue} issue
  * @param {Theme} theme
- * @returns {TooltipBody}
+ * @return {TooltipBody}
  */
 export function mergeCard(panel, issue, theme) {
-  const list = merges(issue), [only] = list;
+  const list = merges(issue);
+  const [only] = list;
   if (only && list.length === 1) return mergeCardOf(panel, issue, only, theme);
   const answered = panel.store.mergeDetailsByIssueId.get(issue.id);
   return several(list, (merge) => answered?.find((found) => found.url === merge.url), theme);
@@ -92,7 +93,7 @@ export function mergeCard(panel, issue, theme) {
  * @param {Issue} issue
  * @param {Merge} merge
  * @param {Theme} theme
- * @returns {TooltipBody}
+ * @return {TooltipBody}
  */
 export function mergeCardOf(panel, issue, merge, theme) {
   const answered = panel.store.mergeDetailsByIssueId.get(issue.id);
@@ -104,13 +105,15 @@ export function mergeCardOf(panel, issue, merge, theme) {
  * @param {MergeDetails | undefined} details
  * @param {boolean} pending
  * @param {Theme} theme
- * @returns {TooltipBody}
+ * @return {TooltipBody}
  */
 function single(merge, details, pending, theme) {
   const said = [when(merge, Date.now()), details ? `${details.files} files` : pending && "…"].filter(Boolean)
     .join(" · ");
-  const added = details ? `+${details.added}` : "", removed = details ? `-${details.removed}` : "";
-  const reviewers = details?.reviewers ?? [], below = reference(merge, false);
+  const added = details ? `+${details.added}` : "";
+  const removed = details ? `-${details.removed}` : "";
+  const reviewers = details?.reviewers ?? [];
+  const below = reference(merge, false);
   const width = Math.ceil(Math.min(CARD_MAX_WIDTH_PX, CARD_PADDING_PX + Math.max(
     TITLE_BESIDE_PX + textWidth(merge.title), TITLE_INDENT_PX + textWidth(below), TITLE_INDENT_PX + textWidth(said)
     + (details ? DETAILS_GAP_PX + textWidth(added) + textWidth(removed) : 0) + REVIEWER_WIDTH_PX * reviewers.length)));
@@ -158,10 +161,11 @@ function single(merge, details, pending, theme) {
  * @param {Merge[]} list
  * @param {(merge: Merge) => MergeDetails | undefined} detailsOf
  * @param {Theme} theme
- * @returns {TooltipBody}
+ * @return {TooltipBody}
  */
 function several(list, detailsOf, theme) {
-  const shown = list.slice(0, MOST_BLOCKS_SHOWN), more = list.length - shown.length;
+  const shown = list.slice(0, MOST_BLOCKS_SHOWN);
+  const more = list.length - shown.length;
   const blocks = shown.map((merge) => ({ merge, below: [reference(merge, true),
     reviewedBy((detailsOf(merge)?.reviewers ?? []).map((reviewer) => reviewer.name))].filter(Boolean).join(" · ") }));
   const width = Math.ceil(Math.min(CARD_MAX_WIDTH_PX, CARD_PADDING_PX + Math.max(...blocks

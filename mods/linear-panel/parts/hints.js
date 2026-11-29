@@ -28,8 +28,10 @@ export class Hints {
   tooltip = null;
   /** @type {Tooltip | null} */
   #waiting = null;
-  // The tooltips of the render under way
-  /** @type {Set<string>} */
+  /**
+   * The tooltips of the render under way
+   * @type {Set<string>}
+   */
   #drawnIds = new Set();
   // Until this time, hovering a control shows its tooltip right away
   #noDelayUntil = 0;
@@ -38,9 +40,11 @@ export class Hints {
   /** @type {string | null} */
   #pressed = null;
 
-  // `covered()` says whether something is open over the panel (a popup): the pointer is then taken from the controls
-  // beneath it, which are told it left without its having left them, and a pressed control stays pressed
-  /** @param {() => boolean} [covered] */
+  /**
+   * `covered()` says whether something is open over the panel (a popup): the pointer is then taken from the controls
+   * beneath it, which are told it left without its having left them, and a pressed control stays pressed
+   * @param {() => boolean} [covered]
+   */
   constructor(covered = () => false) { this.#covered = covered; }
   #covered;
 
@@ -53,9 +57,9 @@ export class Hints {
     this.held = NOTHING_HELD;
   }
 
-  // The panel never hears the keys let go while a popup has the keyboard. A pointer move tells which modifiers are
-  // down, so the hints read them again and count any other key as let go
   /**
+   * The panel never hears the keys let go while a popup has the keyboard. A pointer move tells which modifiers are
+   * down, so the hints read them again and count any other key as let go
    * @param {KeyEvent["modifiers"]} modifiers
    * @param {Context} context
    */
@@ -75,18 +79,18 @@ export class Hints {
     if (this.tooltip?.caps.length) context.notify();
   }
 
-  // A control that went away while the pointer was on it is never told the pointer left
+  /** A control that went away while the pointer was on it is never told the pointer left */
   showing() {
     if (this.tooltip && !this.#drawnIds.has(this.tooltip.id)) this.tooltip = null;
     if (this.#waiting && !this.#drawnIds.has(this.#waiting.id)) this.#waiting = null;
     return this.tooltip;
   }
 
-  // The element needs an id. Pass `id` to tell tooltips apart when several controls share a label. `body(theme)`
-  // draws more above the label, or answers null for nothing. Under a body, an empty label leaves the tooltip to the
-  // body alone. An element takes one hover handler and the tooltip needs it, so the tooltip's handler runs `hover` for
-  // the element's own use
   /**
+   * The element needs an id. Pass `id` to tell tooltips apart when several controls share a label. `body(theme)`
+   * draws more above the label, or answers null for nothing. Under a body, an empty label leaves the tooltip to the
+   * body alone. An element takes one hover handler and the tooltip needs it, so the tooltip's handler runs `hover` for
+   * the element's own use
    * @param {NativeElement} element
    * @param {string} label
    * @param {{
@@ -140,8 +144,10 @@ export class Hints {
     if (this.tooltip) { this.tooltip = null; context.notify(); }
   }
 
-  // A control gives this to its own press handler, since that one stops the press and the tooltip's own never sees it
-  /** @param {Context} context */
+  /**
+   * A control gives this to its own press handler, since that one stops the press and the tooltip's own never sees it
+   * @param {Context} context
+   */
   press(context) {
     if (this.#hovered) this.#press(this.#hovered, context);
   }
@@ -151,15 +157,16 @@ export class Hints {
     this.#noDelayUntil = 0;
   }
 
-  // Drawn inside the panel: a mod cannot draw outside its block. `frame` is the panel's bounds
   /**
+   * Drawn inside the panel: a mod cannot draw outside its block. `frame` is the panel's bounds
    * @param {Theme} theme
    * @param {Bounds} frame
    */
   draw(theme, frame) {
     // There is one: the panel draws it only when `showing` answered it
     const { label, caps, side, bounds, body } = /** @type {Tooltip} */ (this.tooltip);
-    const card = body?.(theme) ?? null, lined = !card || label !== "";
+    const card = body?.(theme) ?? null;
+    const lined = !card || label !== "";
     const line = h_flex()
       .h(26)
       .flex_none()
@@ -195,7 +202,8 @@ export class Hints {
     const size = { width: Math.max(lineWidth, card?.width ?? 0) + TOOLTIP_FRAME_WIDTH_PX,
       height: (card ? card.height + (lined ? 1 : 0) : 0) + (lined ? TOOLTIP_FRAME_HEIGHT_PX : 2) };
     // The control and the panel are known in window pixels; the tooltip is placed in the pixels of a style
-    const scale = zoom(), within = unzoomed(frame, scale);
+    const scale = zoom();
+    const within = unzoomed(frame, scale);
     const { left, right, center, top, bottom } = tooltipSpot(unzoomed(bounds, scale), within, side, size);
     // Centered, the tooltip sits in the middle of a row that reaches as far on each side of the control's middle as
     // the nearer edge of the panel: its own width, which is only reckoned, does not shift it

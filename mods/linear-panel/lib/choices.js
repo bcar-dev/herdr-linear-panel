@@ -42,7 +42,7 @@ const DIGIT_KEYS_MAX = 9;
 
 /**
  * @param {Omit<ChoiceRow, "group" | "searchText"> & { group?: number, searchText?: string }} row
- * @returns {ChoiceRow}
+ * @return {ChoiceRow}
  */
 const choice = (row) => ({
   group: 0,
@@ -113,7 +113,8 @@ function assigneeChoiceRows({ targets, teams, myId, projectMembers }) {
 
 /** @param {ChoiceContext} context */
 function cycleRows({ targets, teams, now }) {
-  const cycles = commonCycles(teams), cycleIds = targets.map((issue) => issue.cycle?.id ?? null);
+  const cycles = commonCycles(teams);
+  const cycleIds = targets.map((issue) => issue.cycle?.id ?? null);
   const noCycle = choice({
     label: "No cycle",
     key: "0",
@@ -146,6 +147,6 @@ const ROWS = {
 /**
  * @param {Property} property
  * @param {Omit<ChoiceContext, "now"> & { now?: number }} context
- * @returns {ChoiceRow[]}
+ * @return {ChoiceRow[]}
  */
 export const choiceRows = (property, { now = Date.now(), ...context }) => ROWS[property]({ ...context, now });

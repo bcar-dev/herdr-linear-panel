@@ -101,10 +101,12 @@ describe("copyText", () => {
 
 describe("startState", () => {
   const state = (name, type, position) => ({ id: name, name, type, position });
-  const backlog = state("Backlog", "backlog", 0), todo = state("Todo", "unstarted", 1),
-    hold = state("On Hold", "started", 1.5);
-  const doing = state("In Progress", "started", 2), review = state("In Review", "started", 3),
-    done = state("Done", "completed", 4);
+  const backlog = state("Backlog", "backlog", 0);
+  const todo = state("Todo", "unstarted", 1);
+  const hold = state("On Hold", "started", 1.5);
+  const doing = state("In Progress", "started", 2);
+  const review = state("In Review", "started", 3);
+  const done = state("Done", "completed", 4);
   const duplicate = state("Duplicate", "duplicate", 9);
   const states = [duplicate, done, review, todo, doing, backlog, hold];
 

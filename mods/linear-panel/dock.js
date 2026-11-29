@@ -9,7 +9,7 @@ const STACK = "panel-body";
 /**
  * @param {LayoutNode} node
  * @param {string} id
- * @returns {LayoutNode | null}
+ * @return {LayoutNode | null}
  */
 function find(node, id) {
   if (node?.id === id) return node;
@@ -21,7 +21,8 @@ function find(node, id) {
 }
 
 export function isShown() {
-  const root = /** @type {LayoutNode} */ (layout()), panel = find(root, PANEL);
+  const root = /** @type {LayoutNode} */ (layout());
+  const panel = find(root, PANEL);
   return panel !== null && !panel.hidden && find(root, STACK)?.active === SLOT;
 }
 
@@ -32,7 +33,7 @@ export function show() {
 
 export const hide = () => run("layout.hide", { id: PANEL });
 
-// The tab bar restores a space's side panel only when that panel is in this list
+/** The tab bar restores a space's side panel only when that panel is in this list */
 export function register() {
   const panels = /** @type {string[]} */ (shared(PANELS)) ?? ["files", "changes"];
   if (!panels.includes(SLOT)) setShared(PANELS, [...panels, SLOT]);

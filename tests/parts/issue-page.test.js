@@ -590,7 +590,7 @@ describe("a list the tracker answers a page at a time", () => {
   });
 });
 
-// Four blocks: each heading splits the text
+/** Four blocks: each heading splits the text */
 const DESCRIPTION = "# Title\n\nfirst line\nsecond line\n\n## Next\n\nlast";
 
 const views = (panel) => [...walk(find(slideIn(panel), "issue-page"))]

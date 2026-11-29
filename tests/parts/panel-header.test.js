@@ -50,7 +50,8 @@ describe("header", () => {
   it("shows a control's name and shortcut while the pointer is on it", async () => {
     const panel = await startPanel();
     enter(panel);
-    const root = panel.draw(), reload = find(root, "reload");
+    const root = panel.draw();
+    const reload = find(root, "reload");
     send(root, reload, "on_mouse_move", { ...at(1270, 60), bounds: { x: 1260, y: 48, width: 26, height: 26 } },
       panel.context);
     assert.doesNotMatch(text(panel.draw()), /Reload R$/);
@@ -112,7 +113,8 @@ describe("header", () => {
       const panel = await startPanel();
       enter(panel);
       const rest = (id) => {
-        const root = panel.draw(), bounds = { x: 1090, y: 190, width: 18, height: 18 };
+        const root = panel.draw();
+        const bounds = { x: 1090, y: 190, width: 18, height: 18 };
         send(root, find(root, id), "on_mouse_move", { ...at(1100, 200), bounds }, panel.context);
         enter(panel);
       };
@@ -158,7 +160,8 @@ describe("header", () => {
     rest();
     assert.deepEqual(caps(), ["theme.muted", "theme.muted"]);
     press(panel.draw(), "e", panel.context, { shift: true });
-    const picker = mountOverlay(), drawn = picker.draw();
+    const picker = mountOverlay();
+    const drawn = picker.draw();
     send(drawn, drawn, "on_mouse_down_out", at(100, 100), picker.context);
     picker.view.close();
     rest();
@@ -168,7 +171,8 @@ describe("header", () => {
   it("shows no tooltip on a control that was pressed, until the pointer has left it", async () => {
     const panel = await startPanel();
     enter(panel);
-    const root = panel.draw(), bounds = { x: 1090, y: 190, width: 18, height: 18 };
+    const root = panel.draw();
+    const bounds = { x: 1090, y: 190, width: 18, height: 18 };
     const control = find(root, "priority-back-1");
     send(root, control, "on_mouse_down:left", at(1100, 200), panel.context);
     send(root, control, "on_mouse_move", { ...at(1100, 200), bounds }, panel.context);
@@ -183,7 +187,8 @@ describe("header", () => {
   it("keeps a pressed control's tooltip away while a popup covers it, and after the popup goes", async () => {
     const panel = await startPanel();
     enter(panel);
-    const root = panel.draw(), bounds = { x: 1090, y: 190, width: 18, height: 18 };
+    const root = panel.draw();
+    const bounds = { x: 1090, y: 190, width: 18, height: 18 };
     const control = find(root, "priority-back-1");
     send(root, control, "on_mouse_down:left", at(1100, 200), panel.context);
     opened("menu");
@@ -246,7 +251,8 @@ describe("header", () => {
     for (const id of ["back-2", "back-10"]) issues.find((issue) => issue.id === id).cycle = NEXT_CYCLE;
     const panel = await startPanel({ issues, app: { stored: { view: "all" } } });
     enter(panel);
-    const root = panel.draw(), mark = find(root, "cycle-back-2");
+    const root = panel.draw();
+    const mark = find(root, "cycle-back-2");
     hover(mark, true, panel.context);
     send(root, mark, "on_mouse_move", { ...at(1240, 200), bounds: { x: 1225, y: 190, width: 34, height: 20 } },
       panel.context);
@@ -260,8 +266,9 @@ describe("header", () => {
   });
 
   // BACK-1 has one merged MR, BACK-2 a merged one and an open one
-  const FRONT = mr("gitlab", "worklife-io/nuxt-frontend", 3463, "merged"),
-    IAM = mr("gitlab", "worklife-io/iam", 599, "merged"), PHOENIX = mr("github", "WorklifeCare/phoenix", 47, "open");
+  const FRONT = mr("gitlab", "worklife-io/nuxt-frontend", 3463, "merged");
+  const IAM = mr("gitlab", "worklife-io/iam", 599, "merged");
+  const PHOENIX = mr("github", "WorklifeCare/phoenix", 47, "open");
   function withMerges() {
     const issues = sampleIssues();
     issues[0].attachments.nodes = [FRONT];
@@ -328,7 +335,8 @@ describe("header", () => {
   // The tooltip of a row's MRs, once the tracker has answered unless `waiting`
   async function mergeCard(panel, id, { waiting = false } = {}) {
     enter(panel);
-    const root = panel.draw(), mark = find(root, `merges-${id}`);
+    const root = panel.draw();
+    const mark = find(root, `merges-${id}`);
     hover(mark, true, panel.context);
     send(root, mark, "on_mouse_move", { ...at(1200, 200), bounds: { x: 1180, y: 190, width: 50, height: 20 } },
       panel.context);
@@ -401,7 +409,8 @@ describe("header", () => {
   it("names what a click on a row's priority does, and its key", async () => {
     const panel = await startPanel();
     enter(panel);
-    const root = panel.draw(), bounds = { x: 930, y: 193, width: 14, height: 14 };
+    const root = panel.draw();
+    const bounds = { x: 930, y: 193, width: 14, height: 14 };
     send(root, find(root, "priority-back-1"), "on_mouse_move", { ...at(937, 200), bounds }, panel.context);
     panel.context.elapse();
     assert.equal(text(find(panel.draw(), "tooltip")), "Change priority P");
@@ -417,7 +426,8 @@ describe("header", () => {
     ];
     enter(panel);
     const visit = () => {
-      const root = panel.draw(), mark = find(root, "status-back-1");
+      const root = panel.draw();
+      const mark = find(root, "status-back-1");
       hover(mark, true, panel.context);
       send(root, mark, "on_mouse_move", { ...at(1000, 200), bounds: { x: 1090, y: 190, width: 18, height: 18 } },
         panel.context);
@@ -427,7 +437,8 @@ describe("header", () => {
     const mark = visit();
     await panel.context.idle();
     panel.context.elapse();
-    const tooltip = find(panel.draw(), "tooltip"), [card] = tooltip.$.children;
+    const tooltip = find(panel.draw(), "tooltip");
+    const [card] = tooltip.$.children;
     assert.equal(text(card), "Time in status Todo 2h In Progress 3d Change status S");
     // Centered on the status, under it: the panel has room there for its title, two statuses and last line
     assert.deepEqual([tooltip.$.style.left, tooltip.$.style.w, tooltip.$.style.top], [0, 398, 174]);
@@ -445,7 +456,8 @@ describe("header", () => {
     const panel = await startPanel();
     enter(panel);
     panel.server.error = "No history";
-    const root = panel.draw(), mark = find(root, "status-back-1");
+    const root = panel.draw();
+    const mark = find(root, "status-back-1");
     hover(mark, true, panel.context);
     send(root, mark, "on_mouse_move", { ...at(1000, 200), bounds: { x: 990, y: 190, width: 18, height: 18 } },
       panel.context);
@@ -457,7 +469,8 @@ describe("header", () => {
   it("shows no tooltip when the pointer leaves before a second, even if it comes back", async () => {
     const panel = await startPanel();
     enter(panel);
-    const root = panel.draw(), reload = find(root, "reload");
+    const root = panel.draw();
+    const reload = find(root, "reload");
     const move = () =>
       send(root, reload, "on_mouse_move", { ...at(1270, 60), bounds: { x: 1260, y: 48, width: 26, height: 26 } },
         panel.context);
@@ -514,7 +527,8 @@ describe("a picker that does not fit below its control", () => {
     enter(panel);
     const open = async (y) => {
       host.overlays.length = 0;
-      const root = panel.draw(), control = find(root, "estimate-back-1");
+      const root = panel.draw();
+      const control = find(root, "estimate-back-1");
       send(root, control, "on_mouse_down:left", { ...at(1270, y + 10), bounds: { x: 1262, y, width: 30, height: 20 } },
         panel.context);
       send(root, control, "on_click", at(1270, y + 10), panel.context);

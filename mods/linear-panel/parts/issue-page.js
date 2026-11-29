@@ -30,7 +30,7 @@ const COMMENT_AVATAR_PX = 22;
 const COMMENT_MENU_BUTTON_PX = 26;
 const COMMENT_MENU_GLYPH_PX = 15;
 const COMPOSER_AVATAR_PX = 20;
-// Set here rather than left to Herdr, so three lines add up exactly to the box's minimum height
+/** Set here rather than left to Herdr, so three lines add up exactly to the box's minimum height */
 const COMPOSER_LINE_PX = 21;
 const COMPOSER_MIN_LINES = 3;
 const COMPOSER_PADDING_Y_PX = 6;
@@ -117,7 +117,7 @@ export class IssuePage {
     });
   }
 
-  // The issue as of the last load, or the one the page opened with until a load includes it
+  /** The issue as of the last load, or the one the page opened with until a load includes it */
   current() {
     return this.panel.store.index()
       .get(this.issue.id) ?? this.issue;
@@ -125,7 +125,8 @@ export class IssuePage {
 
   /** @param {Context} context */
   saveTitle(context) {
-    const issue = this.current(), title = this.title.value()
+    const issue = this.current();
+    const title = this.title.value()
       .trim();
     if (!title) { this.title.set_value(issue.title); return; }
     if (title === issue.title || title === this.lastSavedTitle) return;
@@ -140,9 +141,11 @@ export class IssuePage {
     this.scroll.release();
   }
 
-  // Herdr tells where an element is only on a pointer event: noted at every move, for a key to open its control's
-  // popup where a click would
-  /** @param {string} id */
+  /**
+   * Herdr tells where an element is only on a pointer event: noted at every move, for a key to open its control's
+   * popup where a click would
+   * @param {string} id
+   */
   noteBounds(id) {
     return (/** @type {{ bounds: Bounds }} */ event) => {
       if (this.settled) this.notedBounds.set(id, { bounds: event.bounds, scrolled: this.scroll.offset().y });
@@ -151,7 +154,8 @@ export class IssuePage {
 
   /** @param {string} id */
   spot(id) {
-    const noted = this.notedBounds.get(id), view = this.notedBounds.get(SCROLL_ID)?.bounds;
+    const noted = this.notedBounds.get(id);
+    const view = this.notedBounds.get(SCROLL_ID)?.bounds;
     if (!noted) return undefined;
     const bounds = { ...noted.bounds, y: noted.bounds.y - (this.scroll.offset().y - noted.scrolled) * zoom() };
     return view && (bounds.y + bounds.height <= view.y || bounds.y >= view.y + view.height) ? undefined : bounds;
@@ -201,9 +205,9 @@ export class IssuePage {
         .child(label));
   }
 
-  // As wide as its content (`self_start`), so a tooltip beside it sits at the content's end; the negative margin takes
-  // back its padding
   /**
+   * As wide as its content (`self_start`), so a tooltip beside it sits at the content's end; the negative margin takes
+   * back its padding
    * @param {Theme} theme
    * @param {string} id
    */
@@ -223,7 +227,8 @@ export class IssuePage {
   diffs(theme, issue) {
     const list = merges(issue);
     if (!list.length) return [];
-    const shown = this.diffsOpen ? list : list.slice(0, DIFFS_SHOWN), hidden = list.length - DIFFS_SHOWN;
+    const shown = this.diffsOpen ? list : list.slice(0, DIFFS_SHOWN);
+    const hidden = list.length - DIFFS_SHOWN;
     const more = list.length > DIFFS_SHOWN ? [this.panel.control(this.pageLine(theme, "page-diffs-more")
       .text_color(theme.muted), (context) => { this.diffsOpen = !this.diffsOpen; context.notify(); })
       .child(div()
@@ -236,7 +241,8 @@ export class IssuePage {
           .size(ICON_PX)))
       .child(this.diffsOpen ? "Show less" : `Show ${hidden} more`)] : [];
     return [this.heading(theme, "Diffs"), ...shown.map((merge) => {
-      const id = `page-merge-${merge.url}`, underPointer = this.panel.hoveredControl === id;
+      const id = `page-merge-${merge.url}`;
+      const underPointer = this.panel.hoveredControl === id;
       return this.panel.control(this.panel.hints.on(this.pageLine(theme, id), "", {
         id, side: Side.RIGHT, body: (theme) => mergeCardOf(this.panel, issue, merge, theme),
         hover: (hovered, context) => {
@@ -268,7 +274,9 @@ export class IssuePage {
    * @param {Issue} issue
    */
   properties(theme, issue) {
-    const { panel } = this, team = panel.store.teams.get(issue.team.id), { cycle } = issue;
+    const { panel } = this;
+    const team = panel.store.teams.get(issue.team.id);
+    const { cycle } = issue;
     const estimate = estimateText(team, issue.estimate);
     /** @param {Property} page */
     const choose = (page) => () => panel.openers.pickBeside(issue, page);
@@ -330,7 +338,8 @@ export class IssuePage {
    * @param {Issue} issue
    */
   labels(theme, issue) {
-    const { nodes } = issue.labels, adds = addLabelsId(issue);
+    const { nodes } = issue.labels;
+    const adds = addLabelsId(issue);
     const open = (/** @type {Context} */ context) => this.panel.openers.chooseLabels(issue, context, adds);
     const tooltip = { caps: PAGE_KEYS.LABELS.caps, id: "page-add-labels", side: Side.RIGHT };
     const plus = this.panel.iconButton(theme, { id: "page-add-label", name: "plus", label: PAGE_KEYS.LABELS.tooltip,
@@ -609,9 +618,9 @@ export class IssuePage {
           .text_color(theme.foreground)));
   }
 
-  // The page is as wide as the panel, which can be resized while the page shows; `width` only says how far right it
-  // waits
   /**
+   * The page is as wide as the panel, which can be resized while the page shows; `width` only says how far right it
+   * waits
    * @param {Theme} theme
    * @param {number} width
    * @param {(context: Context) => void} close

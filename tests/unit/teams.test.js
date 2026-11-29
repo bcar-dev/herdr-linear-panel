@@ -166,7 +166,8 @@ describe("moves", () => {
 });
 
 describe("estimateText", () => {
-  const fibonacci = { issueEstimationType: "fibonacci" }, shirts = { issueEstimationType: "tShirt" };
+  const fibonacci = { issueEstimationType: "fibonacci" };
+  const shirts = { issueEstimationType: "tShirt" };
 
   it("words a number of points as a picker and a property line do, one point in the singular", () => {
     assert.deepEqual([0, 1, 3, 21].map((value) => estimateText(fibonacci, value)),

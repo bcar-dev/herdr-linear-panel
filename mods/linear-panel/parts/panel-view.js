@@ -25,8 +25,10 @@ const ISLAND_SLIDE_MS = 180;
 const NEW_ISSUE_GLYPH_PX = 15;
 const SPINNER_TURN_MS = 900;
 
-// How wide the longest of the texts is, in pixels of a style
-/** @param {string[]} texts */
+/**
+ * How wide the longest of the texts is, in pixels of a style
+ * @param {string[]} texts
+ */
 const widest = (texts) => textWidth(
   texts.reduce((longest, text) => (text.length > longest.length ? text : longest), ""), COLUMN_CHARACTER_WIDTH_PX);
 
@@ -77,9 +79,9 @@ function header(panel, theme) {
       .child(reloadButton(panel, theme)));
 }
 
-// A click on the pill cannot reach a row behind it: it has its own strip under the list. The strip is always there,
-// flat while nothing is ticked: its height is what Herdr animates, and the pill, hung from its top, rises from below
 /**
+ * A click on the pill cannot reach a row behind it: it has its own strip under the list. The strip is always there,
+ * flat while nothing is ticked: its height is what Herdr animates, and the pill, hung from its top, rises from below
  * @param {Panel} panel
  * @param {Theme} theme
  */
@@ -87,13 +89,14 @@ function island(panel, theme) {
   const strip = h_flex()
     .id("island")
     .flex_none()
-    .h(panel.selection.size > 0 ? ISLAND_HEIGHT_PX : 0)
+    .h(panel.selection.count() > 0 ? ISLAND_HEIGHT_PX : 0)
     .overflow_hidden()
     .items_start()
     .justify_center()
     .transition("height", { duration: ISLAND_SLIDE_MS, easing: "ease-out" });
-  if (!panel.selection.size) return strip;
-  const targets = panel.ticked(), total = points(targets, panel.store.teams);
+  if (!panel.selection.count()) return strip;
+  const targets = panel.ticked();
+  const total = points(targets, panel.store.teams);
   const actions = h_flex()
     .id("actions")
     .h(Height.ROW)
@@ -159,15 +162,16 @@ function pageOf(panel, theme, page) {
   return page.render(theme, width, (context) => panel.closeDetail(context));
 }
 
-// The total of the view, in the mode the groups' totals are in: the number of issues, or their estimates. Like
-// theirs, it brightens under the pointer, and a click switches the mode of all of them
 /**
+ * The total of the view, in the mode the groups' totals are in: the number of issues, or their estimates. Like
+ * theirs, it brightens under the pointer, and a click switches the mode of all of them
  * @param {Panel} panel
  * @param {Theme} theme
  * @param {Issue[]} issues
  */
 function totalButton(panel, theme, issues) {
-  const counting = panel.totals === "count", cut = panel.store.hasMoreByView[panel.view];
+  const counting = panel.totals === "count";
+  const cut = panel.store.hasMoreByView[panel.view];
   return panel.control(warming(panel, h_flex()
     .h(22)
     .px(5)
@@ -247,7 +251,8 @@ const toolbar = (panel, theme) => h_flex()
  * @param {StatusGroup[]} sections
  */
 function list(panel, theme, sections) {
-  const { store } = panel, issues = store.issues[panel.view];
+  const { store } = panel;
+  const issues = store.issues[panel.view];
   const look = {
     theme,
     identifierWidth: widest(issues.map((issue) => issue.identifier)),
@@ -371,5 +376,5 @@ export function drawPanel(panel, theme, sections) {
     .children(panel.detail ? [pageOf(panel, theme, panel.detail)] : [])
     .when(panel.loader.spinning, (element) => element.child(spinner(theme)))
     .children(panel.hints.showing() && panel.frame ? [panel.hints.draw(theme, panel.frame)] : [])
-    .when(panel.drag.carrying, (element) => element.child(carried(panel, theme)));
+    .when(panel.drag.isCarrying(), (element) => element.child(carried(panel, theme)));
 }

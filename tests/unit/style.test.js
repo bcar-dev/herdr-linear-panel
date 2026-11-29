@@ -9,17 +9,19 @@ import { it } from "node:test";
 const CHECKED = /\.(js|ts|json|md)$|^\.editorconfig$/;
 const MOST = 120;
 const ROOT = new URL("../..", import.meta.url).pathname;
-// Herdr writes this file, so the project does not wrap its lines
+/** Herdr writes this file, so the project does not wrap its lines */
 const SKIPPED = ["gpui-kit.d.ts"];
 
-// The project's files as git sees them, new ones included. Git leaves out what .gitignore lists, such as an editor's or
-// a tool's own folder
+/**
+ * The project's files as git sees them, new ones included. Git leaves out what .gitignore lists, such as an editor's or
+ * a tool's own folder
+ */
 const files = () => execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"],
   { cwd: ROOT, encoding: "utf8" })
   .split("\n")
   .filter((path) => CHECKED.test(basename(path)) && !SKIPPED.includes(basename(path)));
 
-// A row of a Markdown table cannot be broken, nor the package manager's name with its checksum
+/** A row of a Markdown table cannot be broken, nor the package manager's name with its checksum */
 const unbreakable = (path, line) => (path.endsWith(".md") && line.startsWith("|"))
   || (path.endsWith("package.json") && line.includes('"packageManager"'));
 
@@ -50,7 +52,7 @@ it("sizes text, corners and gaps from the shared scale in style.js", () => {
   assert.deepEqual(found, []);
 });
 
-// tracker.js maps the tracker's colors to the ones the panel draws, which only it knows
+/** tracker.js maps the tracker's colors to the ones the panel draws, which only it knows */
 const COLOR_EXCEPTIONS = ["/style.js", "/tracker.js"];
 
 it("takes every fixed color from the palette in style.js", () => {
@@ -61,8 +63,10 @@ it("takes every fixed color from the palette in style.js", () => {
   assert.deepEqual(found, []);
 });
 
-// Inside a group sized by its content, Herdr lays the group out as if it were empty when a child has a negative
-// margin. These three sit in a box of fixed width or a column, where the margin is safe
+/**
+ * Inside a group sized by its content, Herdr lays the group out as if it were empty when a child has a negative
+ * margin. These three sit in a box of fixed width or a column, where the margin is safe
+ */
 const SAFE_NEGATIVE_MARGINS = [
   "mods/linear-panel/parts/commands.js: .mx(-INSET_PX)",
   "mods/linear-panel/parts/issue-page.js: .mx(-10)",

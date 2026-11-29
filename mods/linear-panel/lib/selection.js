@@ -1,13 +1,14 @@
 // The ticked issues
 
-// The ids from `from` to `to` in `order`, both included, whichever comes first. Only `to` when either is not in it
 /**
+ * The ids from `from` to `to` in `order`, both included, whichever comes first. Only `to` when either is not in it
  * @param {string[]} order
  * @param {string} from
  * @param {string} to
  */
 export function span(order, from, to) {
-  const fromAt = order.indexOf(from), toAt = order.indexOf(to);
+  const fromAt = order.indexOf(from);
+  const toAt = order.indexOf(to);
   return fromAt < 0 || toAt < 0 ? [to] : order.slice(Math.min(fromAt, toAt), Math.max(fromAt, toAt) + 1);
 }
 
@@ -17,14 +18,14 @@ export class Selection {
   /** @type {string | null} */
   #anchor = null;
 
-  get size() { return this.#ids.size; }
+  count() { return this.#ids.size; }
   /** @param {string} id */
   has(id) { return this.#ids.has(id); }
   list() { return [...this.#ids]; }
 
-  // `order` is the ids as the list shows them, whatever their groups. A range needs a tick to start from: while nothing
-  // is ticked, the last box clicked is ignored
   /**
+   * `order` is the ids as the list shows them, whatever their groups. A range needs a tick to start from: while nothing
+   * is ticked, the last box clicked is ignored
    * @param {string} id
    * @param {boolean} extend
    * @param {string[]} order

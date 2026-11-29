@@ -2,7 +2,8 @@
 import { StatusIcon, startedIcon } from "./teams.js";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const SATURDAY = 6, SUNDAY = 0;
+const SATURDAY = 6;
+const SUNDAY = 0;
 
 /**
  * Where a cycle stands among its team's. `NEXT` is the first to come and `FUTURE` any after it; `PREVIOUS` is the last
@@ -34,10 +35,11 @@ export const cycleName = (cycle) => cycle.name || `Cycle ${cycle.number}`;
  * @param {Cycle} cycle
  * @param {Cycle[]} cycles
  * @param {number} now
- * @returns {CycleTense}
+ * @return {CycleTense}
  */
 export function tense(cycle, cycles, now) {
-  const starts = Date.parse(cycle.startsAt), ends = Date.parse(cycle.endsAt);
+  const starts = Date.parse(cycle.startsAt);
+  const ends = Date.parse(cycle.endsAt);
   if (starts > now) {
     return cycles.some((other) => now < Date.parse(other.startsAt) && Date.parse(other.startsAt) < starts)
       ? CycleTense.FUTURE : CycleTense.NEXT;
@@ -47,9 +49,9 @@ export function tense(cycle, cycles, now) {
     : CycleTense.PREVIOUS;
 }
 
-// The cycles the picker offers, in its order: the current one, those to come by start date, then the previous one. A
-// past cycle is left out: it was the previous one when the tracker sent the team's cycles, and another has ended since
 /**
+ * The cycles the picker offers, in its order: the current one, those to come by start date, then the previous one. A
+ * past cycle is left out: it was the previous one when the tracker sent the team's cycles, and another has ended since
  * @param {Cycle[]} cycles
  * @param {number} now
  */
@@ -60,8 +62,10 @@ export function pickable(cycles, now) {
   return [...only([CycleTense.CURRENT, CycleTense.NEXT, CycleTense.FUTURE]), ...only([CycleTense.PREVIOUS])];
 }
 
-// "Nov 10 - Nov 23", in local time. The range ends on the cycle's last day: `endsAt` is the midnight after it
-/** @param {Cycle} cycle */
+/**
+ * "Nov 10 - Nov 23", in local time. The range ends on the cycle's last day: `endsAt` is the midnight after it
+ * @param {Cycle} cycle
+ */
 export function dateRange(cycle) {
   /** @param {number} time */
   const day = (time) => `${MONTHS[new Date(time)
@@ -78,13 +82,14 @@ export function dateRange(cycle) {
 export const cycleNote = (cycle, cycles, now) =>
   [dateRange(cycle), TENSE_LABELS[tense(cycle, cycles, now)]].filter(Boolean).join(" · ");
 
-// Counts today: on the cycle's last Friday, 1 is left
 /**
+ * Counts today: on the cycle's last Friday, 1 is left
  * @param {Cycle} cycle
  * @param {number} now
  */
 export function weekdaysLeft(cycle, now) {
-  const ends = Date.parse(cycle.endsAt), day = new Date(now);
+  const ends = Date.parse(cycle.endsAt);
+  const day = new Date(now);
   day.setHours(0, 0, 0, 0);
   let left = 0;
   for (; day.getTime() < ends; day.setDate(day.getDate() + 1)) {

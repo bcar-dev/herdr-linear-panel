@@ -8,7 +8,7 @@ import { button, takeKeyboard } from "../ui.js";
 import { boxed } from "./menu.js";
 import { Space, Text } from "../style.js";
 
-// The ring around Delete shows that Enter presses it
+/** The ring around Delete shows that Enter presses it */
 const RING_GAP_PX = 2;
 
 export class ConfirmDelete {

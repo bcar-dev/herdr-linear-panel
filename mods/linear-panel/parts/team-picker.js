@@ -14,8 +14,10 @@ const ISSUE_CHROME_PX = 52;
 const TEAM_KEY_COLUMN_WIDTH_PX = 52;
 const TEAM_MARK_SIZE_PX = 18;
 
-// A row a team, and the caption or search line above them
-/** @param {{ teams: MyTeam[], issue?: Issue }} props */
+/**
+ * A row a team, and the caption or search line above them
+ * @param {{ teams: MyTeam[], issue?: Issue }} props
+ */
 export const heightFor = ({ teams, issue }) =>
   teams.length * Height.MENU_ROW + (issue ? ISSUE_CHROME_PX : CHROME_PX);
 
@@ -43,7 +45,8 @@ export class TeamPicker {
 
   /** @param {Theme} theme */
   render(theme) {
-    const { issue, teams } = this.props, words = this.query.trim()
+    const { issue, teams } = this.props;
+    const words = this.query.trim()
       .toLowerCase();
     const shown = teams.filter((team) => `${team.name} ${team.key}`.toLowerCase()
       .includes(words));

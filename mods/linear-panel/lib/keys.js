@@ -8,27 +8,31 @@ export const Keycap = Object.freeze({ ALT: "Alt", COMMAND: "⌘", CTRL: "Ctrl", 
 /** @param {KeyEvent} event */
 export const spelled = (event) => (event.modifiers.shift ? event.key.toUpperCase() : event.key);
 
-// Whether none of Control, Alt and the platform key is held: a plain letter, with Shift or not
-/** @param {KeyEvent["modifiers"]} modifiers */
+/**
+ * Whether none of Control, Alt and the platform key is held: a plain letter, with Shift or not
+ * @param {KeyEvent["modifiers"]} modifiers
+ */
 export const noChordModifier = (modifiers) => !modifiers.control && !modifiers.alt && !modifiers.platform;
 
-// Whether the command key is down: Cmd on a Mac, Ctrl elsewhere
 /**
+ * Whether the command key is down: Cmd on a Mac, Ctrl elsewhere
  * @param {KeyEvent["modifiers"]} modifiers
  * @param {boolean} mac
  */
 export const commandDown = (modifiers, mac) => (mac ? modifiers.platform : modifiers.control);
 
-// Whether the command key is down without the other of Cmd and Ctrl. Shift and Alt may be down too
 /**
+ * Whether the command key is down without the other of Cmd and Ctrl. Shift and Alt may be down too
  * @param {KeyEvent["modifiers"]} modifiers
  * @param {boolean} mac
  */
 const commandWithoutOther = (modifiers, mac) =>
   (mac ? modifiers.platform && !modifiers.control : modifiers.control && !modifiers.platform);
 
-// The key is as `spelled` names it, the caps as menus show it. This is the one place a property's shortcut is written
-/** @type {{ page: Property, label: string, tooltip: string, key: string, caps: string[], icon: string }[]} */
+/**
+ * The key is as `spelled` names it, the caps as menus show it. This is the one place a property's shortcut is written
+ * @type {{ page: Property, label: string, tooltip: string, key: string, caps: string[], icon: string }[]}
+ */
 export const PROPERTIES = [
   { page: Property.STATUS, label: "Status", tooltip: "Change status", key: "s", caps: ["S"], icon: "status" },
   { page: Property.PRIORITY, label: "Priority", tooltip: "Change priority", key: "p", caps: ["P"], icon: "priority-2" },
@@ -38,7 +42,7 @@ export const PROPERTIES = [
   { page: Property.CYCLE, label: "Cycle", tooltip: "Change cycle", key: "C", caps: [Keycap.SHIFT, "C"], icon: "cycle" },
 ];
 
-// The issue page's shortcuts outside PROPERTIES. With `command`, the command key comes before `caps`
+/** The issue page's shortcuts outside PROPERTIES. With `command`, the command key comes before `caps` */
 export const PAGE_KEYS = Object.freeze({
   TEAM: { key: "m", shift: true, command: true, caps: [Keycap.SHIFT, "M"], tooltip: "Move to a different team" },
   LABELS: { key: "l", shift: false, command: false, caps: ["L"], tooltip: "Add labels" },
@@ -48,7 +52,7 @@ export const PAGE_KEYS = Object.freeze({
 /**
  * @param {KeyEvent} event
  * @param {boolean} mac
- * @returns {PageShortcut | null}
+ * @return {PageShortcut | null}
  */
 export function pageShortcut(event, mac) {
   const { modifiers } = event;
@@ -78,9 +82,11 @@ export function propertyTooltip(page) {
 const propertyEntry = (page) =>
   /** @type {typeof PROPERTIES[number]} */ (PROPERTIES.find((entry) => entry.page === page));
 
-// Every copy shortcut needs the command key, which `caps` leave out: `chordCaps` adds it. `keys` lists each character
-// a keyboard may report for the key, as Shift or Option changes it
-/** @type {CopyKey[]} */
+/**
+ * Every copy shortcut needs the command key, which `caps` leave out: `chordCaps` adds it. `keys` lists each character
+ * a keyboard may report for the key, as Shift or Option changes it
+ * @type {CopyKey[]}
+ */
 const COPY_KEYS = [
   { what: CopyWhat.ID, keys: ["."], held: {}, caps: ["."] },
   { what: CopyWhat.URL, keys: [",", "<"], held: { shift: true }, caps: [Keycap.SHIFT, ","] },
@@ -93,8 +99,10 @@ const COPY_KEYS = [
   { what: CopyWhat.PROMPT, keys: ["p", "π"], held: { alt: true }, caps: [Keycap.OPTION, "P"] },
 ];
 
-// Null when the entry has no shortcut
-/** @param {CopyWhat} what */
+/**
+ * Null when the entry has no shortcut
+ * @param {CopyWhat} what
+ */
 export const copyCaps = (what) => COPY_KEYS.find((entry) => entry.what === what)?.caps ?? null;
 
 /**
@@ -102,7 +110,8 @@ export const copyCaps = (what) => COPY_KEYS.find((entry) => entry.what === what)
  * @param {boolean} mac
  */
 export function copyShortcut(event, mac) {
-  const modifiers = event.modifiers, key = event.key.toLowerCase();
+  const modifiers = event.modifiers;
+  const key = event.key.toLowerCase();
   if (!commandWithoutOther(modifiers, mac)) return null;
   /** @param {CopyKey} entry */
   const held = ({ keys, held: want }) => keys.includes(key) && Boolean(want.shift) === Boolean(modifiers.shift) &&
@@ -113,10 +122,12 @@ export function copyShortcut(event, mac) {
 /**
  * @param {KeyEvent} event
  * @param {{ mac: boolean, viewCount: number, hasTicked: boolean, hasLit: boolean, canCopy: boolean }} state
- * @returns {KeyAsk | null}
+ * @return {KeyAsk | null}
  */
 export function panelKey(event, { mac, viewCount, hasTicked, hasLit, canCopy }) {
-  const modifiers = event.modifiers, page = PROPERTY_OF_KEY[spelled(event)], nth = Number(event.key) - 1;
+  const modifiers = event.modifiers;
+  const page = PROPERTY_OF_KEY[spelled(event)];
+  const nth = Number(event.key) - 1;
   const what = copyShortcut(event, mac);
   if (commandWithoutOther(modifiers, mac) && !modifiers.alt && !modifiers.shift && event.key === "k") {
     return { do: KeyAction.COMMANDS };
@@ -138,18 +149,20 @@ export function panelKey(event, { mac, viewCount, hasTicked, hasLit, canCopy }) 
   return null;
 }
 
-// The characters each shortcut key can arrive as, by the key its keycap shows: Shift turns "," into "<", Option turns
-// "p" into "π". Only the copy shortcuts use Option, or Shift on punctuation, so they are the only source
-/** @type {Record<string, string[]>} */
+/**
+ * The characters each shortcut key can arrive as, by the key its keycap shows: Shift turns "," into "<", Option turns
+ * "p" into "π". Only the copy shortcuts use Option, or Shift on punctuation, so they are the only source
+ * @type {Record<string, string[]>}
+ */
 const SPELLINGS = {};
 for (const { keys, caps } of COPY_KEYS) {
   const cap = /** @type {string} */ (caps.at(-1)).toLowerCase();
   SPELLINGS[cap] = [...new Set([...SPELLINGS[cap] ?? [], ...keys])];
 }
 
-// Whether the key a keycap shows is down. `cap` is a Keycap or a key; `held` is the modifiers down and the last key
-// pressed
 /**
+ * Whether the key a keycap shows is down. `cap` is a Keycap or a key; `held` is the modifiers down and the last key
+ * pressed
  * @param {string} cap
  * @param {{ modifiers: KeyEvent["modifiers"], key: string | null }} held
  * @param {boolean} mac

@@ -2,31 +2,37 @@
 import { Completed, CopyWhat, Ordering, ViewKey } from "./enums.js";
 import { copyCaps } from "./lib/keys.js";
 
-// The name of this mod's folder under Herdr's home, which addresses its files and overlays: rename the folder with it
+/**
+ * The name of this mod's folder under Herdr's home, which addresses its files and overlays: rename the folder with it
+ */
 export const MOD = "linear-panel";
 
 /** @param {string} name */
 export const icon = (name) => `mods/${MOD}/icons/${name}.svg`;
 /** @param {string} name */
 export const shipped = (name) => `mods/workspace-chrome/${name}.svg`;
-// The tracker's logo, as the tracker publishes it (brand/README.md)
-/** @param {boolean} onDark */
+/**
+ * The tracker's logo, as the tracker publishes it (brand/README.md)
+ * @param {boolean} onDark
+ */
 export const logo = (onDark) => `mods/${MOD}/brand/logo-${onDark ? "light" : "dark"}.svg`;
 
 export const MIN_SPIN_MS = 600;
 export const RELOAD_EVERY_MS = 60_000;
 export const TOAST_MS = 1500;
 
-// Also the height of the row of pills and buttons the list starts with: the display options open under it
+/** Also the height of the row of pills and buttons the list starts with: the display options open under it */
 export const HEADER_HEIGHT_PX = 42;
 export const MENU_RULE_HEIGHT_PX = 9;
 export const PICK_MAX_ROWS = 16;
-// 1 is a list, 3 makes 2 rows of 3 (lib/grid.js)
+/** 1 is a list, 3 makes 2 rows of 3 (lib/grid.js) */
 export const PROPERTY_COLUMNS = 3;
 
-// The first view is "1", and a view added here gets the next digit. A view is its key, label and icon here, an alias of
-// its key in the issues query (api.js) and its filter (lib/listing.js)
-/** @type {{ id: ViewKey, label: string, icon: string }[]} */
+/**
+ * The first view is "1", and a view added here gets the next digit. A view is its key, label and icon here, an alias of
+ * its key in the issues query (api.js) and its filter (lib/listing.js)
+ * @type {{ id: ViewKey, label: string, icon: string }[]}
+ */
 export const VIEWS = [
   { id: ViewKey.CYCLE, label: "Current cycle", icon: "view-cycle" },
   { id: ViewKey.ALL, label: "My issues", icon: "view-all" },
@@ -55,10 +61,10 @@ export const PRIORITIES = [
 /** @param {number | null | undefined} priority */
 export const priorityEntry = (priority) => PRIORITIES.find(({ id }) => id === priority) ?? NO_PRIORITY;
 
-// `many` is null when it is not offered for several issues
-// Only the entries with a `pageLabel` show on an issue's page
-// Their shortcuts are in lib/keys.js
 /**
+ * `many` is null when it is not offered for several issues
+ * Only the entries with a `pageLabel` show on an issue's page
+ * Their shortcuts are in lib/keys.js
  * @type {{ what: CopyWhat, icon: string, one: string, many: string | null, done: string, doneMany: string | null,
  *   pageLabel?: string }[]}
  */

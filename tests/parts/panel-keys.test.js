@@ -140,7 +140,8 @@ describe("keys", () => {
       assert.equal(panel.draw().$.style.border_color, "theme.border");
       hover(row(panel.draw(), "back-1"), true, panel.context);
       press(panel.draw(), "p", panel.context);
-      const popup = mountOverlay(), before = focuses(panel.draw());
+      const popup = mountOverlay();
+      const before = focuses(panel.draw());
       assert.equal(panel.draw().$.style.border_color, "theme.accent");
       popup.view.close();
       assert.equal(panel.draw().$.style.border_color, "theme.accent");
@@ -155,7 +156,8 @@ describe("keys", () => {
     for (const key of ["p", "s"]) {
       hover(row(panel.draw(), "back-1"), true, panel.context);
       press(panel.draw(), key, panel.context);
-      const popup = mountOverlay(), before = focuses(panel.draw());
+      const popup = mountOverlay();
+      const before = focuses(panel.draw());
       popup.view.close();
       panel.draw();
       panel.context.elapse();
@@ -167,7 +169,8 @@ describe("keys", () => {
     const panel = await startPanel();
     const root = panel.draw();
     send(root, row(root, "back-1"), "on_mouse_down:right", at(950, 200), panel.context);
-    const menu = mountOverlay(), before = focuses(panel.draw());
+    const menu = mountOverlay();
+    const before = focuses(panel.draw());
     host.overlays.push({ id: "overlay-2", props: { part: "copy-menu", issues: [], parent: menu.overlay.id } });
     const page = mountOverlay();
     page.view.close();

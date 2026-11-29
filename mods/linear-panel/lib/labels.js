@@ -1,10 +1,11 @@
 // Which labels the label picker lists, and in what order
 import { compareText } from "./text.js";
 
-const FREQUENT_MAX = 3, FREQUENT_MIN_USES = 2;
+const FREQUENT_MAX = 3;
+const FREQUENT_MIN_USES = 2;
 
-// The ids of the `max` labels `issues` wear most, each worn at least twice
 /**
+ * The ids of the `max` labels `issues` wear most, each worn at least twice
  * @param {Issue[]} issues
  * @param {AnyLabel[]} offered
  * @param {number} [max]
@@ -25,8 +26,8 @@ export function frequent(issues, offered, max = FREQUENT_MAX) {
  */
 export const groupOf = (label, all) => all.find((other) => other.id === label.parent?.id)?.name ?? "";
 
-// Leaves out the groups: an issue wears a group's labels, never the group
 /**
+ * Leaves out the groups: an issue wears a group's labels, never the group
  * @param {AnyLabel[]} all
  * @param {string} query
  */
@@ -35,8 +36,8 @@ export const matching = (all, query) => all.filter((label) => !label.isGroup
     .includes(query.trim()
       .toLowerCase()));
 
-// One row per worn label, except that a label of a group shows as `{ label: group, child: label }`, once per group
 /**
+ * One row per worn label, except that a label of a group shows as `{ label: group, child: label }`, once per group
  * @param {AnyLabel[]} all
  * @param {string[]} wornIds
  */
@@ -54,8 +55,10 @@ export function wornRows(all, wornIds) {
   return rows;
 }
 
-// Ignores case: "incident" sorts between "EPIC" and "Legal"
-/** @param {AnyLabel[]} labels */
+/**
+ * Ignores case: "incident" sorts between "EPIC" and "Legal"
+ * @param {AnyLabel[]} labels
+ */
 const alphabetical = (labels) =>
   [...labels].sort((left, right) => compareText(left.name.toLowerCase(), right.name.toLowerCase()));
 
@@ -69,8 +72,8 @@ export const childrenOf = (all, group) => alphabetical(all.filter((label) => lab
 const ordered = (labels) => [...alphabetical(labels.filter((label) => label.isGroup)),
   ...alphabetical(labels.filter((label) => !label.isGroup))];
 
-// The picker's blocks: the frequent labels, then the team's and the workspace's, each with its groups first
 /**
+ * The picker's blocks: the frequent labels, then the team's and the workspace's, each with its groups first
  * @param {AnyLabel[]} all
  * @param {string[]} frequentIds
  */
@@ -83,8 +86,8 @@ export function blocks(all, frequentIds) {
   ].filter((block) => block.labels.length);
 }
 
-// The labels of `group`, or those in no group when `group` is undefined
 /**
+ * The labels of `group`, or those in no group when `group` is undefined
  * @param {AnyLabel[]} labels
  * @param {string | undefined} group
  */

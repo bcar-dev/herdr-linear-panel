@@ -13,10 +13,11 @@ import { Height } from "../style.js";
 /**
  * @param {PageComment} comment
  * @param {boolean} isMine
- * @returns {Entry[][]}
+ * @return {Entry[][]}
  */
 function entriesOf(comment, isMine) {
-  const resolved = Boolean(comment.resolvedAt), { id, url, body } = comment;
+  const resolved = Boolean(comment.resolvedAt);
+  const { id, url, body } = comment;
   /** @param {CommentChange | "start-edit" | "confirm-delete"} what */
   const change = (what) => /** @type {Request} */ ({ kind: RequestKind.COMMENT, change: what, comment: id });
   /**

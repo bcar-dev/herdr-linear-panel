@@ -56,8 +56,8 @@ export class DisplayOptions {
     context.notify();
   }
 
-  // A closed dropdown: the option's value, and a click opens its choices
   /**
+   * A closed dropdown: the option's value, and a click opens its choices
    * @param {Theme} theme
    * @param {"by" | "completed"} name
    */
@@ -91,7 +91,8 @@ export class DisplayOptions {
 
   /** @param {Theme} theme */
   render(theme) {
-    const display = this.display, field = this.openDropdown;
+    const display = this.display;
+    const field = this.openDropdown;
     /** @type {(change: Partial<Display>) => OnClick} */
     const set = (change) => (_event, context) => this.set(change, context);
     const root = frame(theme, "display-options", this.handle);

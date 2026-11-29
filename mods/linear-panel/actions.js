@@ -35,7 +35,7 @@ export async function copy(issues, what, context) {
   notify({ title: `${done} · ${copied}`, timeout: TOAST_MS });
 }
 
-// Windows drives and UNC paths count as absolute too
+/** Windows drives and UNC paths count as absolute too */
 const ABSOLUTE_PATH = /^([a-z]:)?[\\/]/i;
 
 async function worktreesFolder() {
@@ -63,7 +63,8 @@ async function worktreesFolder() {
  */
 export async function start(issue, states, agent, parts) {
   if (!agent) throw new Error("No agent to start: install one, or name one in the panel's settings");
-  const space = spaces().find((candidate) => candidate.active), pane = focused();
+  const space = spaces().find((candidate) => candidate.active);
+  const pane = focused();
   if (space?.machine) throw new Error("Start only works in a space on this computer");
   const cwd = panes()
     .find((listed) => listed.pane === pane?.pane)?.cwd || pane?.cwd || space?.folder;
@@ -74,7 +75,9 @@ export async function start(issue, states, agent, parts) {
   const list = cwd ? await git(["worktree", "list", "--porcelain"]) : null;
   if (!list || list.code !== 0) throw new Error("Start needs the focused pane to be in a git repository");
   const description = await api.description(issue.id);
-  const checkouts = worktrees(list.stdout), branch = issue.branchName, [main] = checkouts;
+  const checkouts = worktrees(list.stdout);
+  const branch = issue.branchName;
+  const [main] = checkouts;
   if (!main) throw new Error("Start needs the focused pane to be in a git repository");
   let path = checkouts.find((checkout) => checkout.branch === branch)?.path;
   if (!path) {

@@ -11,7 +11,7 @@ import { CHIP_PX, CHOICES_CHROME_PX, FIRST_CHOICE_LEAD_PX, ROW_PX, RULE_PX } fro
 import { FRAME_CHROME_PX } from "../../mods/linear-panel/parts/menu.js";
 
 const [fixLogin, auditLog, , landingPage] = sampleIssues();
-// What a popup asked of the panel, without the time it asked
+/** What a popup asked of the panel, without the time it asked */
 function asked() {
   const { at: _at, ...request } = pending() ?? {};
   return request;
@@ -287,7 +287,8 @@ describe("copy menu on several issues", () => {
   });
 
   it("asks the panel to copy them all", () => {
-    const menu = open(), root = menu.draw();
+    const menu = open();
+    const root = menu.draw();
     click(root, find(root, "entry-title"), menu.context);
     assert.deepEqual(asked(), { ids: ["back-1", "back-2"], kind: "copy", what: "title" });
   });

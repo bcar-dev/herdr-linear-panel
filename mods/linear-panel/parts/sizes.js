@@ -13,11 +13,14 @@ const SEARCH_CHROME_PX = 55;
 export const MENU_CHROME_PX = 47;
 export const START_CHROME_PX = 56;
 
-// Under its caption: the properties, then Copy after a rule, Open for a single issue, and Start under a rule of its own
-// when there is an agent to start
-/** @param {{ issues: Issue[], teams: Team[], agentName: string | null }} props */
+/**
+ * Under its caption: the properties, then Copy after a rule, Open for a single issue, and Start under a rule of its own
+ * when there is an agent to start
+ * @param {{ issues: Issue[], teams: Team[], agentName: string | null }} props
+ */
 export function menuHeightFor({ issues, teams, agentName }) {
-  const single = issues.length === 1, starts = single && agentName !== null;
+  const single = issues.length === 1;
+  const starts = single && agentName !== null;
   const rows = changeable(teams).length + 1 + (single ? 1 : 0) + (starts ? 1 : 0);
   return rows * Height.MENU_ROW + (starts ? START_CHROME_PX : MENU_CHROME_PX);
 }
@@ -26,8 +29,10 @@ export function menuHeightFor({ issues, teams, agentName }) {
 export const copyHeightFor = ({ issues }) =>
   copiesFor(issues.length).length * Height.MENU_ROW + FRAME_CHROME_PX;
 
-// What the page has besides its list: the frame, and for a group opened from the issue's labels a search line
-/** @param {{ group?: string, standalone: boolean }} props */
+/**
+ * What the page has besides its list: the frame, and for a group opened from the issue's labels a search line
+ * @param {{ group?: string, standalone: boolean }} props
+ */
 export const chromeFor = ({ group, standalone }) =>
   (group ? (standalone ? SEARCH_CHROME_PX : FRAME_CHROME_PX) : ROOT_CHROME_PX);
 

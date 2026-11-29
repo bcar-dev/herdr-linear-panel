@@ -52,8 +52,10 @@ const ISSUES = `query($cycle: IssueFilter, $mine: IssueFilter) {
 }
 ${ISSUE}`;
 
-// Explicit page sizes: the API scores a query's complexity by them (for its rate limit), and the defaults (50 x 50)
-// exceed the limit of one query
+/**
+ * Explicit page sizes: the API scores a query's complexity by them (for its rate limit), and the defaults (50 x 50)
+ * exceed the limit of one query
+ */
 const TEAMS = `query($ids: [ID!], $after: String) {
   teams(first: ${TEAMS_PER_PAGE}, after: $after, filter: { id: { in: $ids } }) {
     nodes {
@@ -78,16 +80,18 @@ const DESCRIPTION = "query($id: String!) { issue(id: $id) { description } }";
 const HISTORY = "query($id: String!, $after: String) { issue(id: $id) { "
   + `stateHistory(first: ${HISTORY_PER_PAGE}, after: $after) { `
   + "nodes { startedAt endedAt state { id name type color position } } pageInfo { hasNextPage endCursor } } } }";
-// All the labels of one issue, for the rare issue that has more than the issues query reads
+/** All the labels of one issue, for the rare issue that has more than the issues query reads */
 const ISSUE_LABELS = `query($id: String!, $after: String) { issue(id: $id) { labels(first: ${LABELS_PER_PAGE}, `
   + "after: $after) { nodes { id name color parent { id } } pageInfo { hasNextPage endCursor } } } }";
 const LABELS = `query($team: ID!, $after: String) { issueLabels(first: ${LABELS_PER_PAGE}, after: $after, `
   + "filter: { or: [{ team: { id: { eq: $team } } }, { team: { null: true } }] }) { "
   + "nodes { id name color isGroup parent { id } team { id } } pageInfo { hasNextPage endCursor } } }";
-// The changes and reviewers of the merge requests with these numbers. The tracker's own app reads these records and its
-// API answers, but its schema hides them, so the tracker may change them without notice; a merge request's card then
-// goes without them (Store.loadMergeDetails). A filter on both repository and number inside `or` answers unrelated
-// merge requests, so the query asks by numbers and by repository names, though each alone matches many others
+/**
+ * The changes and reviewers of the merge requests with these numbers. The tracker's own app reads these records and its
+ * API answers, but its schema hides them, so the tracker may change them without notice; a merge request's card then
+ * goes without them (Store.loadMergeDetails). A filter on both repository and number inside `or` answers unrelated
+ * merge requests, so the query asks by numbers and by repository names, though each alone matches many others
+ */
 const MERGES = `query($numbers: [Float!], $repos: [String!], $after: String) { pullRequests(first: ${MERGES_PER_PAGE}, `
   + "after: $after, filter: { number: { in: $numbers }, repository: { name: { in: $repos } } }) { nodes { "
   + "url diffStats { fileCount additions deletions } reviewerStates { lastSubmittedDecision reviewer { "
@@ -105,8 +109,10 @@ const PROJECTS = `query($ids: [ID!], $after: String) { projects(first: ${PROJECT
   + "filter: { id: { in: $ids } }) { nodes { id "
   + `members(first: ${MEMBERS_PER_GROUP}) { nodes { id name displayName initials avatarBackgroundColor } } } `
   + "pageInfo { hasNextPage endCursor } } }";
-// Changes whenever a query whose answer the store keeps between runs changes (parts/store.js), so an answer saved in
-// an older shape is never read back
+/**
+ * Changes whenever a query whose answer the store keeps between runs changes (parts/store.js), so an answer saved in
+ * an older shape is never read back
+ */
 export const KEPT_SHAPE = fingerprint(TEAMS + PROJECTS + LABELS);
 
 const UPDATE = "mutation($ids: [UUID!]!, $input: IssueUpdateInput!) "
@@ -117,9 +123,9 @@ let cachedKey = "";
 /** @type {((ms: number) => Promise<void>) | null} */
 let wait = null;
 
-// A new panel starts from its own address and asks for the key again. Herdr's fetch never gives up and the mod has no
-// timer of its own, so the panel lends its timer, `pause`. Without it, a request waits as long as its answer takes
 /**
+ * A new panel starts from its own address and asks for the key again. Herdr's fetch never gives up and the mod has no
+ * timer of its own, so the panel lends its timer, `pause`. Without it, a request waits as long as its answer takes
  * @param {string | undefined} address
  * @param {(ms: number) => Promise<void>} [pause]
  */
@@ -179,7 +185,7 @@ async function allNodes(query, variables, connection) {
 
 /**
  * @param {(ms: number) => Promise<void>} pause
- * @returns {Promise<never>}
+ * @return {Promise<never>}
  */
 async function givenUp(pause) {
   await pause(ANSWER_TIMEOUT_MS);
@@ -189,7 +195,7 @@ async function givenUp(pause) {
 /**
  * @param {string} query
  * @param {Record<string, unknown>} variables
- * @returns {Promise<ApiData>}
+ * @return {Promise<ApiData>}
  */
 async function request(query, variables) {
   const address = checkedEndpoint(endpoint);
@@ -203,8 +209,10 @@ async function request(query, variables) {
   // The host cannot cancel a request, so after the timeout the mod stops waiting and ignores the answer if one comes
   const response = await (wait ? Promise.race([sent, givenUp(wait)]) : sent);
   if (response.status === UNAUTHORIZED) cachedKey = "";
-  // A gateway in front of the API can answer an error page: say which HTTP status, not that the page failed to parse
-  /** @type {ApiAnswer | null} */
+  /**
+   * A gateway in front of the API can answer an error page: say which HTTP status, not that the page failed to parse
+   * @type {ApiAnswer | null}
+   */
   let body = null;
   try {
     body = /** @type {ApiAnswer} */ (await response.json());
@@ -291,12 +299,12 @@ export async function stateHistory(id) {
 /** @param {string} id */
 export const planned = async (id) => (await allNodes(PLANNED, { id }, (data) => data.cycle.issues)).nodes;
 
-// Reviewers are those who submitted a review. One the tracker tells without its changes is left out, a reviewer it
-// cannot name too, so the others still show
 /**
+ * Reviewers are those who submitted a review. One the tracker tells without its changes is left out, a reviewer it
+ * cannot name too, so the others still show
  * @param {number[]} numbers
  * @param {string[]} repos
- * @returns {Promise<MergeDetails[]>}
+ * @return {Promise<MergeDetails[]>}
  */
 export async function mergeDetails(numbers, repos) {
   const found = (await allNodes(MERGES, { numbers, repos }, (data) => data.pullRequests)).nodes;
