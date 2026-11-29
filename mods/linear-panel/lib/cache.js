@@ -6,15 +6,15 @@
 const PREFIX = "cache.v1.";
 
 /**
+ * Beyond its kind, the entry is trusted to have the fallback's type: its name tells the shape it was kept in
+ * @template T
  * @param {string} name
- * @param {unknown} [fallback] returned when the entry is missing, corrupt, or not of the fallback's kind (list or
- *   record)
- * @return {any}
+ * @param {T} fallback returned when the entry is missing, corrupt, or not of the fallback's kind (list or record)
+ * @return {T}
  */
-export function readCache(name, fallback = null) {
+export function readCache(name, fallback) {
   try {
     const value = JSON.parse(localStorage.getItem(`${PREFIX}${name}`) ?? "null");
-    if (fallback === null) return value;
     return value !== null && typeof value === "object" && Array.isArray(value) === Array.isArray(fallback)
       ? value : fallback;
   } catch {

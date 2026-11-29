@@ -9,6 +9,11 @@ import { PENDING } from "../lib/lookups.js";
 import { textWidth } from "../lib/placement.js";
 import { ICON_PX, Palette, Space } from "../style.js";
 
+/**
+ * The parts of the panel a merge request's card reads; the type check rejects any other
+ * @typedef {Pick<Panel, "store">} CardPanel
+ */
+
 const BLOCK_GAP_PX = Space.S;
 const BLOCK_HEIGHT_PX = 46;
 const CARD_MAX_WIDTH_PX = 360;
@@ -76,7 +81,7 @@ const heading = (merge, titleLines, subtitle, theme) => [
 ];
 
 /**
- * @param {Panel} panel
+ * @param {CardPanel} panel
  * @param {Issue} issue
  * @param {Theme} theme
  * @return {TooltipBody}
@@ -90,7 +95,7 @@ export function mergeCard(panel, issue, theme) {
 }
 
 /**
- * @param {Panel} panel
+ * @param {CardPanel} panel
  * @param {Issue} issue
  * @param {Merge} merge
  * @param {Theme} theme

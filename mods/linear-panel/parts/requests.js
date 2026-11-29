@@ -22,7 +22,7 @@ import { composeIssue, openPage } from "../tracker.js";
  * Whether carrying it out changes issues in the tracker: they are then read back
  * @type {Record<Performed["kind"], boolean>}
  */
-export const MUTATES = {
+const MUTATES = {
   [RequestKind.COPY]: false,
   [RequestKind.OPEN]: false,
   [RequestKind.START]: true,

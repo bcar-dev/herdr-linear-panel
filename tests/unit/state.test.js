@@ -3,26 +3,28 @@ import { describe, it } from "node:test";
 import { brighten, isDark, mix } from "../../mods/linear-panel/lib/color.js";
 import { Drag } from "../../mods/linear-panel/lib/drag.js";
 import { fitWidth, listFit, place, sideOf, textWidth, tooltipSpot } from "../../mods/linear-panel/lib/placement.js";
-import { Selection, span } from "../../mods/linear-panel/lib/selection.js";
+import { Selection } from "../../mods/linear-panel/lib/selection.js";
 import { compareText, errorMessage } from "../../mods/linear-panel/lib/text.js";
-
-describe("span", () => {
-  const shown = ["a", "b", "c", "d", "e"];
-
-  it("takes everything between the two, in either direction", () => {
-    assert.deepEqual(span(shown, "b", "d"), ["b", "c", "d"]);
-    assert.deepEqual(span(shown, "d", "a"), ["a", "b", "c", "d"]);
-    assert.deepEqual(span(shown, "c", "c"), ["c"]);
-  });
-
-  it("takes only the target when the start is not shown", () => {
-    assert.deepEqual(span(shown, "gone", "d"), ["d"]);
-    assert.deepEqual(span(shown, null, "d"), ["d"]);
-  });
-});
 
 describe("Selection", () => {
   const order = ["a", "b", "c", "d"];
+  /** Ticks `first`, then `last` with Shift, and returns the ticked ids sorted */
+  const shiftTicked = (first, last) => {
+    const selection = new Selection();
+    selection.click(first, false, order);
+    selection.click(last, true, order);
+    return selection.list().sort(compareText);
+  };
+
+  it("with Shift, ticks everything between the two boxes, in either direction", () => {
+    assert.deepEqual(shiftTicked("b", "d"), ["b", "c", "d"]);
+    assert.deepEqual(shiftTicked("d", "a"), ["a", "b", "c", "d"]);
+    assert.deepEqual(shiftTicked("c", "c"), ["c"]);
+  });
+
+  it("with Shift after a box that is no longer shown, ticks only the new one", () => {
+    assert.deepEqual(shiftTicked("gone", "d"), ["d", "gone"]);
+  });
 
   it("ticks and unticks an issue", () => {
     const selection = new Selection();

@@ -6,7 +6,13 @@ import { PAGE_KEYS, copyShortcut, pageShortcut, panelKey, propertyOf } from "../
 import { isMac } from "../tracker.js";
 
 /**
- * @param {Panel} panel
+ * The parts of the panel its keys use; the type check rejects any other
+ * @typedef {Pick<Panel, "closeDetail" | "highlightedId" | "moveCursor" | "openDetail" | "openers" | "refresh"
+ *   | "requests" | "selection" | "show" | "store" | "tick" | "view" | "visibleIds">} KeysPanel
+ */
+
+/**
+ * @param {KeysPanel} panel
  * @param {import("./issue-page.js").IssuePage} page
  * @param {KeyEvent} event
  * @param {Context} context
@@ -34,7 +40,7 @@ export function detailKey(panel, page, event, context) {
 }
 
 /**
- * @param {Panel} panel
+ * @param {KeysPanel} panel
  * @param {KeyEvent} event
  * @param {Context} context
  */

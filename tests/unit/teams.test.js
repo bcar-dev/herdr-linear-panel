@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { changeable, commonEstimates, commonMembers, commonStates, estimateLabel, estimateText, estimates, markFor,
-  moves, startedIcon, statusIcon, workflow } from "../../mods/linear-panel/lib/teams.js";
+import { changeable, commonEstimates, commonMembers, commonStates, estimateLabel, estimateText, markFor, moves,
+  startedIcon, statusIcon, workflow } from "../../mods/linear-panel/lib/teams.js";
 
 const state = (name, type, position) => ({ id: name, name, type, position });
 
@@ -52,16 +52,15 @@ describe("startedIcon", () => {
   });
 });
 
-describe("estimates", () => {
+describe("commonEstimates of one team", () => {
   it("offers the team's scale, with zero and the extended values when the team allows them", () => {
-    assert.deepEqual(estimates({ issueEstimationType: "fibonacci", issueEstimationAllowZero: true,
-      issueEstimationExtended: true }), [0, 1, 2, 3, 5, 8, 13, 21]);
-    assert.deepEqual(estimates({ issueEstimationType: "exponential" }), [1, 2, 4, 8, 16]);
+    assert.deepEqual(commonEstimates([{ issueEstimationType: "fibonacci", issueEstimationAllowZero: true,
+      issueEstimationExtended: true }]), [0, 1, 2, 3, 5, 8, 13, 21]);
+    assert.deepEqual(commonEstimates([{ issueEstimationType: "exponential" }]), [1, 2, 4, 8, 16]);
   });
 
-  it("offers nothing when the team does not estimate or is unknown", () => {
-    assert.deepEqual(estimates({ issueEstimationType: "notUsed" }), []);
-    assert.deepEqual(estimates(undefined), []);
+  it("offers nothing when the team does not estimate", () => {
+    assert.deepEqual(commonEstimates([{ issueEstimationType: "notUsed" }]), []);
   });
 });
 

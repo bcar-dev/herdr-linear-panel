@@ -25,5 +25,6 @@ export function fingerprint(text) {
   return hash.toString(BASE_36);
 }
 
-/** @param {any} error */
-export const errorMessage = (error) => String(error?.message ?? error);
+/** @param {unknown} error */
+export const errorMessage = (error) =>
+  String(typeof error === "object" && error !== null && "message" in error ? error.message : error);

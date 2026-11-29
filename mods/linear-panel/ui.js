@@ -8,6 +8,7 @@ import { isDark, mix } from "./lib/color.js";
 import { CycleTense, cycleIcon } from "./lib/cycles.js";
 import { Keycap } from "./lib/keys.js";
 import { MergeStanding, MergeTint } from "./lib/merges.js";
+import { required } from "./lib/required.js";
 import { statusIcon } from "./lib/teams.js";
 import { Height, ICON_PX, Palette, Radius, Space, Text } from "./style.js";
 
@@ -312,7 +313,7 @@ export const glyph = (theme, name) => svg(icon(name))
  */
 export function focusSoon(context, focus, done) {
   for (const delay of FOCUS_RETRY_MS) context.timer.after(delay, focus);
-  if (done) context.timer.after(/** @type {number} */ (FOCUS_RETRY_MS.at(-1)), done);
+  if (done) context.timer.after(required(FOCUS_RETRY_MS.at(-1), "the last focus delay"), done);
 }
 
 /**

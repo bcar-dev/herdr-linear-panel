@@ -1,6 +1,7 @@
 // What a team offers its issues (workflow states, an estimate scale, members) and what several teams have in common
 import { Mark, Property, StateType } from "../enums.js";
 import { byTitle } from "./listing.js";
+import { required } from "./required.js";
 
 const PIE_EIGHTHS = 8;
 
@@ -55,7 +56,7 @@ const STATUS_ICONS = {
  */
 export function startedIcon(fraction) {
   const eighths = Math.min(PIE_EIGHTHS - 1, Math.max(1, Math.round(fraction * PIE_EIGHTHS) || 1));
-  return /** @type {string} */ (STARTED_ICONS[eighths - 1]);
+  return required(STARTED_ICONS[eighths - 1], `the started icon of ${eighths} eighths`);
 }
 
 /**
@@ -83,7 +84,7 @@ const SCALES = {
 const SHIRTS = { 1: "XS", 2: "S", 3: "M", 5: "L", 8: "XL", 13: "XXL", 21: "XXXL" };
 
 /** @param {Team} team */
-export function estimates(team) {
+function estimates(team) {
   const scale = SCALES[team?.issueEstimationType];
   if (!scale) return [];
   return [...(team.issueEstimationAllowZero ? [0] : []), ...scale.values,

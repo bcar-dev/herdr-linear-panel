@@ -17,6 +17,19 @@ import { mergeCard } from "./merge-card.js";
 import { estimateLabel, estimateText, statusIcon } from "../lib/teams.js";
 import { Height, ICON_PX, Palette, Radius, Space, Text } from "../style.js";
 
+/**
+ * The parts of the panel a status's or cycle's tooltip reads
+ * @typedef {Pick<Panel, "store">} TooltipPanel
+ */
+
+/**
+ * The parts of the panel the list uses; the type check rejects any other
+ * @typedef {Pick<Panel, "aim" | "control" | "display" | "drag" | "drop" | "fold" | "folded" | "handle"
+ *   | "highlightedId" | "hints" | "hover" | "hoverControl" | "hoveredControl" | "loadMergeDetails"
+ *   | "loadPlannedPoints" | "loadStatusHistory" | "openers" | "release" | "selection" | "store" | "switchTotals"
+ *   | "tick" | "totals">} ListPanel
+ */
+
 const CARRIED_OPACITY = 0.5;
 const CYCLE_CARD_HEIGHT_PX = 76;
 const CYCLE_CARD_MAX_WIDTH_PX = 320;
@@ -53,7 +66,7 @@ const WORD_BEFORE_SCOPE = "of";
 /**
  * Colors a small mark and brightens it under the pointer. A hover style recolors text but not an icon, whose color is
  * set when the element is built, so the panel notes the mark under the pointer (`hoveredControl`) and draws again
- * @param {Panel} panel
+ * @param {ListPanel} panel
  * @param {NativeElement} mark
  * @param {string} id
  * @param {Color} color
@@ -86,7 +99,7 @@ function valued(property, value) {
 }
 
 /**
- * @param {Panel} panel
+ * @param {ListPanel} panel
  * @param {Theme} theme
  * @param {string} id
  * @param {Parameters<typeof brightenOnHover>[5]} options
@@ -106,7 +119,7 @@ const chip = (panel, theme, id, options) => brightenOnHover(panel,
 
 /**
  * Returns the element and its size, which places the tooltip, or null until the tracker answers
- * @param {Panel} panel
+ * @param {TooltipPanel} panel
  * @param {Issue} issue
  * @param {Theme} theme
  * @return {TooltipBody | null}
@@ -148,7 +161,7 @@ export function timeInStatus(panel, issue, theme) {
 
 /**
  * The first line of a cycle's description is where a team writes its capacity
- * @param {Panel} panel
+ * @param {TooltipPanel} panel
  * @param {Issue} issue
  * @param {IssueCycle} cycle
  * @param {Theme} theme
@@ -223,7 +236,7 @@ export function cycleCard(panel, issue, cycle, theme) {
 }
 
 /**
- * @param {Panel} panel
+ * @param {ListPanel} panel
  * @param {StatusGroup} group
  * @param {Look} look
  */
@@ -248,7 +261,7 @@ export function section(panel, group, look) {
 /**
  * The figure is the group's estimate points (with the estimate icon) or its issue count. A click on any group's figure
  * switches every group
- * @param {Panel} panel
+ * @param {ListPanel} panel
  * @param {StatusGroup} group
  * @param {Theme} theme
  */
@@ -311,7 +324,7 @@ function heading(panel, group, theme) {
 /**
  * The checkbox shows only on the highlighted row (under the pointer or reached with the arrow keys) or once ticked.
  * Its space is always kept, so the row never shifts
- * @param {Panel} panel
+ * @param {ListPanel} panel
  * @param {Issue} issue
  * @param {Theme} theme
  * @param {boolean} popupOpen
@@ -344,7 +357,7 @@ function tickBox(panel, issue, theme, popupOpen) {
 }
 
 /**
- * @param {Panel} panel
+ * @param {ListPanel} panel
  * @param {Issue} issue
  * @param {Theme} theme
  * @param {boolean} popupOpen
@@ -367,7 +380,7 @@ function priorityControl(panel, issue, theme, popupOpen) {
 }
 
 /**
- * @param {Panel} panel
+ * @param {ListPanel} panel
  * @param {Issue} issue
  * @param {Theme} theme
  * @param {boolean} popupOpen
@@ -395,7 +408,7 @@ function statusControl(panel, issue, theme, popupOpen, team) {
 }
 
 /**
- * @param {Panel} panel
+ * @param {ListPanel} panel
  * @param {Issue} issue
  * @param {Theme} theme
  * @param {boolean} popupOpen
@@ -468,7 +481,7 @@ function chips(panel, issue, theme, popupOpen, team, estimateWidth) {
 }
 
 /**
- * @param {Panel} panel
+ * @param {ListPanel} panel
  * @param {Issue} issue
  * @param {StatusGroup} group
  * @param {Look} look
@@ -533,7 +546,7 @@ function row(panel, issue, group, { theme, identifierWidth, estimateWidth, popup
 
 /**
  * The carried issue sits beside the pointer, not under it: the group beneath must still get the release
- * @param {Panel} panel
+ * @param {ListPanel} panel
  * @param {Theme} theme
  */
 export function carriedIssue(panel, theme) {

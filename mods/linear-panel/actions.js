@@ -5,6 +5,7 @@ import { TOAST_MS, copiesFor } from "./config.js";
 import { CopyWhat } from "./enums.js";
 import { NAME } from "./tracker.js";
 import { copyText } from "./lib/copy.js";
+import { required } from "./lib/required.js";
 import { issuesName } from "./lib/text.js";
 import { firstMessage, slug, startState, worktrees } from "./lib/start.js";
 
@@ -31,7 +32,8 @@ export async function copy(issues, what, context) {
     return;
   }
   context.write_to_clipboard(text);
-  const { done } = /** @type {{ done: string }} */ (copiesFor(issues.length).find((entry) => entry.what === what));
+  const { done } = required(copiesFor(issues.length).find((entry) => entry.what === what),
+    `a "${what}" copy of ${issues.length} issues`);
   notify({ title: `${done} · ${issuesLabel}`, timeout: TOAST_MS });
 }
 

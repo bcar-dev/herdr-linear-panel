@@ -99,6 +99,8 @@ export class DisplayOptions {
     const root = frame(theme, "display-options", this.handle, "dialog");
     // The popup cannot grow, so an open dropdown's choices replace the popup's content until one is picked
     if (openDropdown) {
+      // A computed key types the object by its value alone: `openDropdown` names a field of Display, `value` one of its
+      // options
       /** @param {string} value */
       const pick = (value) => applyOnClick(/** @type {Partial<Display>} */ ({ [openDropdown]: value }));
       return root.children(OPTIONS[openDropdown].map(({ id: value, label }) =>

@@ -19,13 +19,17 @@ import { Height } from "../style.js";
 function entriesOf(comment, isMine) {
   const isResolved = Boolean(comment.resolvedAt);
   const { id, url, body } = comment;
-  /** @param {CommentChange | CommentAction} what */
-  const change = (what) => /** @type {Request} */ ({ kind: RequestKind.COMMENT, change: what, comment: id });
+  /**
+   * @param {CommentChange | CommentAction} what
+   * @return {Request}
+   */
+  const change = (what) => ({ kind: RequestKind.COMMENT, change: what, comment: id });
   /**
    * @param {string} text
    * @param {string} label
+   * @return {Request}
    */
-  const copy = (text, label) => /** @type {Request} */ ({ kind: RequestKind.CLIPBOARD, text, label });
+  const copy = (text, label) => ({ kind: RequestKind.CLIPBOARD, text, label });
   /** @type {Entry[][]} */
   const groups = [];
   if (isMine) {
