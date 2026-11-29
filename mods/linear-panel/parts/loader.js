@@ -62,7 +62,8 @@ export class Loader {
   }
 
   /**
-   * A click or a key that asks for a reload must context.notify() to show the spinner
+   * Reloads the issues with the spinner. A click or a key that asks for a reload must context.notify() to show the
+   * spinner
    * @param {Context} context
    */
   reload(context) {
@@ -71,7 +72,7 @@ export class Loader {
   }
 
   /**
-   * For reloads the user did not ask for (the timer, reading back a change made on a page): they show no spinner
+   * For the reloads the user did not ask for: the timer, reading back a change made on a page
    * @param {Context} context
    */
   reloadQuietly(context) {

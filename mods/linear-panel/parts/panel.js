@@ -32,12 +32,11 @@ const PAGE_APPEAR_DELAY_MS = 30;
 const PAGE_RELEASE_DELAY_MS = SLIDE_MS + 60;
 const PAGE_SETTLE_DELAY_MS = SLIDE_MS + 40;
 
-/** How a setting stores a boolean */
-const Flag = Object.freeze({ OFF: "0", ON: "1" });
-/** @typedef {typeof Flag[keyof typeof Flag]} Flag */
+const StoredBoolean = Object.freeze({ OFF: "0", ON: "1" });
+/** @typedef {typeof StoredBoolean[keyof typeof StoredBoolean]} StoredBoolean */
 
 /**
- * The stored value when it is the id of one of the options
+ * Returns the stored setting when it is the id of one of the options
  * @template {string} T
  * @param {string} name
  * @param {NamedOption<T>[]} options
@@ -91,8 +90,8 @@ export class Panel {
     this.view = stored("view", VIEWS) ?? ViewKey.CYCLE;
     this.display = {
       by: stored("order", ORDERINGS) ?? Ordering.PRIORITY,
-      reversed: readSetting("reversed") === Flag.ON,
-      recency: readSetting("recency") !== Flag.OFF,
+      reversed: readSetting("reversed") === StoredBoolean.ON,
+      recency: readSetting("recency") !== StoredBoolean.OFF,
       completed: stored("completed", COMPLETED) ?? Completed.WEEK,
     };
     this.totals = readSetting("totals") === Totals.COUNT ? Totals.COUNT : Totals.POINTS;
@@ -121,7 +120,7 @@ export class Panel {
   }
 
   /**
-   * The first load shows a spinner, a catch-up does not
+   * Loads the issues while the panel shows. The first load shows a spinner, a catch-up does not
    * @param {Context} context
    */
   poll(context) {
@@ -151,7 +150,7 @@ export class Panel {
   }
 
   /**
-   * A reload the user asks for (R or the reload button) also reloads what the panel otherwise loads once per run: the
+   * Reloads at the user's request (R or the reload button), including what the panel otherwise loads once per run: the
    * teams, projects and labels
    * @param {Context} context
    */
@@ -205,8 +204,8 @@ export class Panel {
   redisplay(change, context) {
     Object.assign(this.display, change);
     writeSetting("order", this.display.by);
-    writeSetting("reversed", this.display.reversed ? Flag.ON : Flag.OFF);
-    writeSetting("recency", this.display.recency ? Flag.ON : Flag.OFF);
+    writeSetting("reversed", this.display.reversed ? StoredBoolean.ON : StoredBoolean.OFF);
+    writeSetting("recency", this.display.recency ? StoredBoolean.ON : StoredBoolean.OFF);
     writeSetting("completed", this.display.completed);
     if (change.completed) this.loader.reload(context);
   }
@@ -295,7 +294,7 @@ export class Panel {
   }
 
   /**
-   * The status mark's tooltip shows how long the issue stayed in each status
+   * Loads how long the issue stayed in each status, for the status mark's tooltip
    * @param {Issue} issue
    * @param {Context} context
    */
@@ -304,7 +303,7 @@ export class Panel {
   }
 
   /**
-   * An upcoming cycle's tooltip shows the points planned in it
+   * Loads the points planned in an upcoming cycle, for its tooltip
    * @param {Cycle} cycle
    * @param {Context} context
    */
@@ -313,7 +312,7 @@ export class Panel {
   }
 
   /**
-   * The merge requests' tooltip shows what they changed and who reviewed them
+   * Loads what the issue's merge requests changed and who reviewed them, for their tooltip
    * @param {Issue} issue
    * @param {Context} context
    */
@@ -388,8 +387,8 @@ export class Panel {
   }
 
   /**
-   * A release on a row. On the pressed row, before anything was carried, it ends a click: it opens the issue's page, or
-   * the issue in the tracker with the command key held. Otherwise it is a drop
+   * Ends a press on a row. On the pressed row, before anything was carried, it ends a click: it opens the issue's page,
+   * or the issue in the tracker with the command key held. Otherwise it is a drop
    * @param {Issue} issue
    * @param {StatusGroup} group
    * @param {Context} context
@@ -468,9 +467,9 @@ export class Panel {
   }
 
   /**
-   * A round button with an icon, a tooltip and a click. Under the pointer the icon goes brighter and the circle around
-   * it stays as it is. A hover style does not recolor an icon, whose color is set when the element is built, so the
-   * panel notes which button is under the pointer (`hoveredControl`)
+   * Under the pointer the icon goes brighter and the circle around it stays as it is. A hover style does not recolor an
+   * icon, whose color is set when the element is built, so the panel notes which button is under the pointer
+   * (`hoveredControl`)
    * @param {Theme} theme
    * @param {{ id: string, name: string, label: string, action: (context: Context) => void, caps?: string[],
    *   glyphPx?: number, size?: number, bordered?: boolean, side?: Tooltip["side"] }} button

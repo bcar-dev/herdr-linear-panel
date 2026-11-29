@@ -11,7 +11,7 @@ export const FRAME_CHROME_PX = 2 * (FRAME_INSET_PX + BORDER_PX);
 const SEARCH_ROW_HEIGHT_PX = 34;
 
 /**
- * The box around a popup. The mod draws it: Herdr's own has corners that cannot be made rounder
+ * Draws the box around a popup: Herdr's own has corners that cannot be made rounder
  * @param {Theme} theme
  * @param {NativeElement} element
  */
@@ -136,7 +136,7 @@ export function searchField(theme, input, textSize = Text.BODY) {
 }
 
 /**
- * A popup's search line: the field, then the keys that open the popup
+ * Draws a popup's search line: the field, then the keys that open the popup
  * @param {Theme} theme
  * @param {import("gpui-base").InputState} input
  * @param {string[]} [caps]

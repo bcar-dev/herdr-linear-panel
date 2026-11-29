@@ -33,7 +33,7 @@ const NEW_ISSUE_GLYPH_PX = 15;
 const SPINNER_TURN_MS = 900;
 
 /**
- * How wide the longest of the texts is, in pixels before zoom
+ * Returns how wide the longest of the texts is, in pixels before zoom
  * @param {string[]} texts
  */
 function widest(texts) {
@@ -94,8 +94,9 @@ function header(panel, theme) {
 }
 
 /**
- * The pill sits in a strip of its own under the list, so a click on it never reaches a row behind. The strip stays,
- * flat while nothing is ticked: Herdr animates its height, and the pill, hung from its top, rises from below
+ * Draws the pill of the ticked issues. The pill sits in a strip of its own under the list, so a click on it never
+ * reaches a row behind. The strip stays, flat while nothing is ticked: Herdr animates its height, and the pill, hung
+ * from its top, rises from below
  * @param {DrawnPanel} panel
  * @param {Theme} theme
  */
@@ -194,8 +195,8 @@ function issueCount(count, hasMore) {
 }
 
 /**
- * The total of the view, in the mode the groups' totals are in: the number of issues, or their estimates. Like
- * theirs, it brightens under the pointer, and a click switches the mode of all of them
+ * Draws the view's total, in the mode the groups' totals are in: the number of issues, or their estimates. Like theirs,
+ * it brightens under the pointer, and a click switches the mode of all of them
  * @param {DrawnPanel} panel
  * @param {Theme} theme
  * @param {Issue[]} issues

@@ -6,7 +6,7 @@ const FREQUENT_MIN_USES = 2;
 export const FREQUENT_TITLE = "Frequently used";
 
 /**
- * The ids of the `max` labels used most on `issues`, each on at least two of them
+ * Returns the ids of the `max` labels used most on `issues`, each on at least two of them
  * @param {Issue[]} issues
  * @param {AnyLabel[]} offered
  * @param {number} [max]
@@ -46,7 +46,8 @@ export function matching(all, query) {
 }
 
 /**
- * One row per applied label, except that a label of a group shows as `{ label: group, child: label }`, once per group
+ * Returns one row per applied label, except that a label of a group shows as `{ label: group, child: label }`, once per
+ * group
  * @param {AnyLabel[]} all
  * @param {string[]} appliedIds
  */
@@ -67,7 +68,7 @@ export function appliedRows(all, appliedIds) {
 }
 
 /**
- * Ignores case: "incident" sorts between "EPIC" and "Legal"
+ * Sorts labels by name, ignoring case: "incident" sorts between "EPIC" and "Legal"
  * @param {AnyLabel[]} labels
  */
 function alphabetical(labels) {
@@ -89,7 +90,7 @@ function ordered(labels) {
 }
 
 /**
- * The picker's blocks: the frequent labels, then the team's and the workspace's, each with its groups first
+ * Returns the picker's blocks: the frequent labels, then the team's and the workspace's, each with its groups first
  * @param {AnyLabel[]} all
  * @param {string[]} frequentIds
  */
@@ -103,7 +104,7 @@ export function blocks(all, frequentIds) {
 }
 
 /**
- * The labels of `group`, or those in no group when `group` is undefined
+ * Returns the labels of `group`, or those in no group when `group` is undefined
  * @param {AnyLabel[]} labels
  * @param {string | undefined} group
  */

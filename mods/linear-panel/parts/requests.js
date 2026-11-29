@@ -123,8 +123,8 @@ export class Requests {
   }
 
   /**
-   * Page work that is not an update (a comment). Unlike a property change on the page, it shows the spinner, because
-   * the comment's field waits for it
+   * Runs page work that is not an update (a comment). Unlike a property change on the page, it shows the spinner,
+   * because the comment's field waits for it
    * @param {() => Promise<unknown>} task
    * @param {Issue} issue
    * @param {Context} context

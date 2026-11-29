@@ -10,7 +10,7 @@ import { COMMENTS, openFixLoginPage, slideIn } from "./issue-page-helpers.js";
 import { clickOn } from "./panel-helpers.js";
 
 const [fixLogin] = sampleIssues();
-/** The role and name a screen reader announces for the element with this id */
+/** Returns the role and name a screen reader announces for the element with this id */
 function announced(root, id) {
   const { role, accessibility_label: name } = find(root, id).$.style;
   return [role, name];

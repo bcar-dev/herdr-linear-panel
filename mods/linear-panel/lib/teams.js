@@ -18,8 +18,8 @@ export function workflow(states) {
 }
 
 /**
- * The fraction of its pie a started state fills, by its place among the team's started states: half for the only
- * one, half then three quarters for two, even steps for more. Half when the team's states are not known
+ * Returns the fraction of its pie a started state fills, by its place among the team's started states: half for the
+ * only one, half then three quarters for two, even steps for more. Half when the team's states are not known
  * @param {WorkflowState} state
  * @param {WorkflowState[]} states
  */
@@ -52,7 +52,7 @@ const STATUS_ICONS = {
 };
 
 /**
- * The pie nearest to `fraction`, never empty or full: those are the unstarted and completed icons
+ * Returns the pie nearest to `fraction`, never empty or full: those are the unstarted and completed icons
  * @param {number} fraction
  */
 export function startedIcon(fraction) {
@@ -102,7 +102,7 @@ export function estimateLabel(team, value) {
 }
 
 /**
- * "3 Points", "1 Point", "No estimate"; a T-shirt scale's size as it is ("M")
+ * Words an estimate: "3 Points", "1 Point", "No estimate"; a T-shirt scale's size as it is ("M")
  * @param {Team | undefined} team
  * @param {number | null} value
  */
@@ -113,7 +113,7 @@ export function estimateText(team, value) {
 }
 
 /**
- * Matched by name, in the first team's order
+ * Returns the states every team has, matched by name, in the first team's order
  * @param {Team[]} teams
  */
 export function commonStates(teams) {
@@ -127,7 +127,7 @@ export function memberName(member) {
 }
 
 /**
- * Matched by id, sorted by the name the panel shows
+ * Returns the members every team has, matched by id, sorted by the name the panel shows
  * @param {Team[]} teams
  */
 export function commonMembers(teams) {
@@ -144,7 +144,7 @@ export function commonEstimates([first, ...rest]) {
 }
 
 /**
- * A cycle belongs to one team: only issues of a single team share any
+ * Returns the cycles the issues share. A cycle belongs to one team: only issues of a single team share any
  * @param {Team[]} teams
  */
 export function commonCycles([first, ...rest]) {
@@ -152,7 +152,8 @@ export function commonCycles([first, ...rest]) {
 }
 
 /**
- * Without a team (none is loaded yet), only the priority, which every issue has
+ * Returns the properties the issues of these teams can change together. Without a team (none is loaded yet), only the
+ * priority, which every issue has
  * @param {Team[]} teams
  */
 export function changeable(teams) {
@@ -166,7 +167,7 @@ export function changeable(teams) {
 }
 
 /**
- * Whether all, some or none (null) of `values` equal `value`
+ * Tells whether all, some or none (null) of `values` equal `value`
  * @param {unknown[]} values
  * @param {unknown} value
  * @return {Choice["mark"]}
@@ -177,8 +178,8 @@ export function markFor(values, value) {
 }
 
 /**
- * The issues to move to the status named `stateName`, by each team's state of that name: [[stateId, issueIds]]. An
- * issue already there, or whose team has no such state, stays
+ * Returns the issues to move to the status named `stateName`, by each team's state of that name: [[stateId, issueIds]].
+ * An issue already there, or whose team has no such state, stays
  * @param {Issue[]} issues
  * @param {Map<string, Team>} teams
  * @param {string} stateName

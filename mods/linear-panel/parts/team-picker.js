@@ -16,7 +16,7 @@ const TEAM_KEY_COLUMN_WIDTH_PX = 52;
 const TEAM_MARK_SIZE_PX = 18;
 
 /**
- * One row per team, under the caption or the search line
+ * Returns the picker's height: one row per team, under the caption or the search line
  * @param {{ teams: MyTeam[], issue?: Issue }} props
  */
 export function heightFor({ teams, issue }) {
@@ -36,7 +36,7 @@ function teamKey(theme, team) {
 }
 
 /**
- * A row of the picker on an issue's page: the team's mark, its name, then its key
+ * Draws a row of the picker on an issue's page: the team's mark, its name, then its key
  * @param {Theme} theme
  * @param {MyTeam} team
  */
@@ -51,7 +51,7 @@ function moveLabel(theme, team) {
 }
 
 /**
- * A row of the picker for a new issue: the team's key in a column, then its name
+ * Draws a row of the picker for a new issue: the team's key in a column, then its name
  * @param {Theme} theme
  * @param {MyTeam} team
  */

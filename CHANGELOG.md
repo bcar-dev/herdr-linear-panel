@@ -13,14 +13,15 @@
 - Start finds the repository and the branch's checkout first (`focusedFolder`, `checkoutsIn`, `checkoutOf`), then moves
   the issue and opens the space. A folder with no checkout in git's list now fails before the description loads.
 - Readability: names say what they hold, and each concept keeps one name: a row with a popup open is "highlighted", the
-  issue page is `issuePage`, labels are "applied". Comments say only what the code can't show. Enums replace bare
-  strings and numbers, and fixed colors live in `Palette`.
+  issue page is `issuePage`, labels are "applied". Comments say only what the code can't show, and each function's
+  description opens with what it does. Enums replace bare strings and numbers, and fixed colors live in `Palette`.
 - Types: no `any` is left, and a state type or estimate scale must be one its enum lists. Each part of the panel sees
   only the panel members it uses, a table entry read by its own key goes through `required`, and files export only what
   other files import.
 - Linter: new rules catch error-prone code (`===`, braces on every body, a `default` in every `switch`, no `eval`, no
   implicit type conversion, and more), and the layout rules come from `@stylistic/eslint-plugin`. Top-level functions
   use `function`, and private members use `@private` instead of `#`.
+- Docs: `RECIPE.md` is rewritten from the current code, and the version is 2026.11.29.
 
 ### Fixed
 

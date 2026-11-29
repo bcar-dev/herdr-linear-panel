@@ -12,7 +12,7 @@ export function typedKey(event) {
 }
 
 /**
- * Whether none of Control, Alt and the platform key is held: a plain letter, with Shift or not
+ * Tells whether none of Control, Alt and the platform key is held: a plain letter, with Shift or not
  * @param {KeyEvent["modifiers"]} modifiers
  */
 export function noChordModifier(modifiers) {
@@ -20,7 +20,7 @@ export function noChordModifier(modifiers) {
 }
 
 /**
- * Whether the command key is down: Cmd on a Mac, Ctrl elsewhere
+ * Tells whether the command key is down: Cmd on a Mac, Ctrl elsewhere
  * @param {KeyEvent["modifiers"]} modifiers
  * @param {boolean} mac
  */
@@ -29,7 +29,7 @@ export function commandDown(modifiers, mac) {
 }
 
 /**
- * Whether the command key is down without the other of Cmd and Ctrl. Shift and Alt may be down too
+ * Tells whether the command key is down without the other of Cmd and Ctrl. Shift and Alt may be down too
  * @param {KeyEvent["modifiers"]} modifiers
  * @param {boolean} mac
  */
@@ -112,7 +112,7 @@ const COPY_KEYS = [
 ];
 
 /**
- * Null when the entry has no shortcut
+ * Returns the keycaps of a copy entry's shortcut, or null when it has none
  * @param {CopyWhat} what
  */
 export function copyCaps(what) {
@@ -177,8 +177,8 @@ for (const { keys, caps } of COPY_KEYS) {
 }
 
 /**
- * Whether the key a keycap shows is down. `cap` is a Keycap or a key; `held` is the modifiers down and the last key
- * pressed
+ * Tells whether the key a keycap shows is down. `cap` is a Keycap or a key; `held` is the modifiers down and the last
+ * key pressed
  * @param {string} cap
  * @param {{ modifiers: KeyEvent["modifiers"], key: string | null }} held
  * @param {boolean} mac

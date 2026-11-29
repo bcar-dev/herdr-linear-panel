@@ -1,5 +1,3 @@
-// Text helpers: comparing two texts, naming issues and errors in a message, and a text's fingerprint
-
 const BASE_36 = 36;
 const FNV_OFFSET = 0x811c9dc5;
 const FNV_PRIME = 0x01000193;
@@ -20,7 +18,7 @@ export function issuesName([first, ...rest]) {
 }
 
 /**
- * A short id for the text; two different texts rarely share one (a 32-bit FNV-1a hash, in base 36)
+ * Returns a short id for the text; two different texts rarely share one (a 32-bit FNV-1a hash, in base 36)
  * @param {string} text
  */
 export function fingerprint(text) {

@@ -35,8 +35,8 @@ const CYCLE_CARD_HEIGHT_PX = 76;
 const CYCLE_CARD_MAX_WIDTH_PX = 320;
 const CYCLE_CARD_PADDING_PX = 12;
 const CYCLE_CARD_ROW_HEIGHT_PX = 22;
-const CYCLE_FACT_GAP_PX = 16;
-const CYCLE_FIGURE_GAP_PX = 4;
+const CYCLE_FACT_GAP_PX = Space.XL;
+const CYCLE_FIGURE_GAP_PX = Space.XS;
 const CYCLE_TITLE_INDENT_PX = 22;
 const DESCRIPTION_LINE_HEIGHT_PX = 20;
 const FOLD_BUTTON_HEIGHT_PX = 18;
@@ -89,7 +89,7 @@ export function brightenOnHover(panel, mark, id, color, hoveredColor, { popupOpe
 }
 
 /**
- * A property's tooltip, and the name a screen reader gives its mark: the action, then the issue's current value
+ * Returns a property's tooltip, and the name a screen reader gives its mark: the action, then the issue's current value
  * @param {Property} property
  * @param {string} value
  */
@@ -324,8 +324,8 @@ function heading(panel, group, theme) {
 }
 
 /**
- * The checkbox shows only on the highlighted row (under the pointer or reached with the arrow keys) or once ticked.
- * Its space is always kept, so the row never shifts
+ * Draws a row's checkbox, which shows only on the highlighted row (under the pointer or reached with the arrow keys) or
+ * once ticked. Its space is always kept, so the row never shifts
  * @param {ListPanel} panel
  * @param {Issue} issue
  * @param {Theme} theme
@@ -551,7 +551,7 @@ function row(panel, issue, group, { theme, identifierWidth, estimateWidth, popup
 }
 
 /**
- * The carried issue sits beside the pointer, not under it: the group beneath must still get the release
+ * Draws the carried issue beside the pointer, so the group beneath still gets the release
  * @param {ListPanel} panel
  * @param {Theme} theme
  */

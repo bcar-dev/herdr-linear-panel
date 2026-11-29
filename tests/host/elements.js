@@ -7,8 +7,8 @@ import { join } from "node:path";
 import { host } from "./herdr.js";
 
 /**
- * The element methods of the installed Herdr, read from the type file it writes, so a call to a missing method fails
- * here as it would in Herdr. Without Herdr this is null and any name passes. A missing file is an error when
+ * Returns the element methods of the installed Herdr, read from the type file it writes, so a call to a missing method
+ * fails here as it would in Herdr. Without Herdr this is null and any name passes. A missing file is an error when
  * HERDR_APP_HOME names a home (as in CI), and a file with no methods always is, so the check never switches itself off
  * unnoticed
  */
@@ -38,7 +38,7 @@ function refuseUnknown(kind, name) {
   }
 }
 
-/** What .hover(style) and .focus(style) set, as { method: value } */
+/** Returns what .hover(style) and .focus(style) set, as { method: value } */
 function styled(restyle) {
   const style = {};
   const recorder = new Proxy({}, {
@@ -73,8 +73,8 @@ function record(node, proxy, name, values) {
 }
 
 /**
- * An element of that kind ("div", "svg", ...). `proxy.$` is what it recorded:
- * { kind, args, id, children, handlers, style, hover, focus }
+ * Returns an element of that kind ("div", "svg", ...). `proxy.$` is what it recorded: { kind, args, id, children,
+ * handlers, style, hover, focus }
  */
 export function element(kind, ...args) {
   const node = { kind, args, id: null, children: [], handlers: {}, style: {}, hover: null, focus: null };
@@ -115,7 +115,7 @@ export function text(root) {
   return texts(root).join(" ");
 }
 
-/** The file names of the icons under an element, without folder or extension */
+/** Returns the file names of the icons under an element, without folder or extension */
 export function icons(root) {
   return [...walk(root)].filter((node) => node.$.kind === "svg")
     .map((node) => node.$.args[0].split("/")
@@ -123,12 +123,15 @@ export function icons(root) {
       .replace(".svg", ""));
 }
 
-/** How many times the copy behind a drawing took the keyboard, read from the focus handle its drawing tracks */
+/** Counts how many times the copy behind a drawing took the keyboard, read from the focus handle its drawing tracks */
 export function focuses(root) {
   return [...walk(root)].find((node) => node.$.style.track_focus).$.style.track_focus.focused;
 }
 
-/** The fake state of a drawing's text field (gpui-base.js): a test types in it, submits it and reads its `focused` */
+/**
+ * Returns the fake state of a drawing's text field (gpui-base.js): a test types in it, submits it and reads its
+ * `focused`
+ */
 export function field(root) {
   return [...walk(root)].find((node) => node.$.kind === "Input").$.args[0];
 }
@@ -167,8 +170,8 @@ export function send(root, target, event, payload, context) {
 const NO_KEYS = { shift: false, control: false, alt: false, platform: false };
 
 /**
- * A click as Herdr delivers it: the press, the release, then the click, each to whoever listens.
- * `position` is where in the window, for the handlers that read it
+ * Clicks as Herdr delivers it: the press, the release, then the click, each to whoever listens. `position` is where in
+ * the window, for the handlers that read it
  */
 export function click(root, target, context, modifiers = {}, position = { x: 0, y: 0 }) {
   const pointer = { modifiers: { ...NO_KEYS, ...modifiers }, position };

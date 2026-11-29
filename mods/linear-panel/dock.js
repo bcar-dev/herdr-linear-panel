@@ -37,7 +37,10 @@ export function hide() {
   return run("layout.hide", { id: PANEL });
 }
 
-/** The tab bar restores a space's side panel only when that panel is in this list */
+/**
+ * Adds the panel to the tab bar's list of side panels. The tab bar restores a space's side panel only when that panel
+ * is in this list
+ */
 export function register() {
   const panels = /** @type {string[]} */ (shared(PANELS)) ?? DEFAULT_PANELS;
   if (!panels.includes(SLOT)) setShared(PANELS, [...panels, SLOT]);

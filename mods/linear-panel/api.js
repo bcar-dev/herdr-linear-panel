@@ -128,8 +128,9 @@ let cachedKey = "";
 let wait = null;
 
 /**
- * A new panel starts from its own address and asks for the key again. Herdr's fetch never gives up and the mod has no
- * timer of its own, so the panel lends its timer, `pause`. Without it, a request waits as long as its answer takes
+ * Points the requests at `address`, forgets the key, and borrows the panel's timer. A new panel starts from its own
+ * address and asks for the key again. Herdr's fetch never gives up and the mod has no timer of its own, so the panel
+ * lends its timer, `pause`. Without it, a request waits as long as its answer takes
  * @param {string | undefined} address
  * @param {(ms: number) => Promise<void>} [pause]
  */
@@ -140,8 +141,8 @@ export function configure(address, pause) {
 }
 
 /**
- * The key goes in a header of every request, so it only goes where it is safe: over https, or to a program on this
- * computer
+ * Returns `address`, or throws when the key may not go there. The key goes in a header of every request, so it only
+ * goes where it is safe: over https, or to a program on this computer
  * @param {string} address
  */
 export function checkedEndpoint(address) {
@@ -341,7 +342,7 @@ export async function planned(id) {
 }
 
 /**
- * The reviewers who submitted a review, but for one the tracker cannot name
+ * Returns the reviewers who submitted a review, leaving out any the tracker cannot name
  * @param {ApiData["pullRequests"]["nodes"][number]["reviewerStates"]} reviewerStates
  * @return {MergeDetails["reviewers"]}
  */

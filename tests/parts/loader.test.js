@@ -4,7 +4,7 @@ import { NoKey } from "../../mods/linear-panel/api.js";
 import { Loader } from "../../mods/linear-panel/parts/loader.js";
 import { fakeContext } from "../host/mount.js";
 
-/** A loader whose loads wait until `finish(failure)` ends the oldest one still running */
+/** Returns a loader whose loads wait until `finish(failure)` ends the oldest one still running */
 function loader() {
   const context = fakeContext();
   const running = [];

@@ -31,7 +31,7 @@ function cleanText(text, keepBreaks = false) {
 }
 
 /**
- * Every string of an answer, however deep, cleaned. The answer keeps its shape, so it keeps its type
+ * Cleans every string of an answer, however deep. The answer keeps its shape, so it keeps its type
  * @template T
  * @param {T} value
  * @param {string} [field] the name the value has in its parent

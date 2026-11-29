@@ -76,7 +76,7 @@ export class Store {
     channel.writeProjectMembers(this.projects);
   }
 
-  /** The loaded issues by id, built once per load */
+  /** Returns the loaded issues by id, built once per load */
   issuesById() {
     this.byId ??= new Map(Object.values(this.issues)
       .flat()
@@ -105,15 +105,15 @@ export class Store {
     return [...new Set(issues.map((issue) => issue.team.id))].flatMap((id) => this.teams.get(id) ?? []);
   }
 
-  /** Whether a team of the loaded issues was never seen: the issues wait for it */
+  /** Tells whether a team of the loaded issues was never seen: the issues wait for it */
   hasUnseenTeams() {
     return [...this.issuesById()
       .values()].some((issue) => !this.teams.has(issue.team.id));
   }
 
   /**
-   * A team's states, estimate scale, members and cycles change rarely, so the store asks for them once a run, and again
-   * on a reload the person asks for (`askAgainWhenNeeded`)
+   * Loads the teams of the loaded issues. A team's states, estimate scale, members and cycles change rarely, so the
+   * store asks for them once a run, and again on a reload the person asks for (`askAgainWhenNeeded`)
    */
   loadTeams() {
     const ids = [...new Set([...this.issuesById()
@@ -145,7 +145,8 @@ export class Store {
   }
 
   /**
-   * Blank text deletes a draft. Only the latest MAX_DRAFTS are stored, so drafts of issues never opened again drop out
+   * Keeps the drafts between runs. Blank text deletes a draft. Only the latest MAX_DRAFTS are stored, so drafts of
+   * issues never opened again drop out
    * @param {[key: string, text: string][]} drafts
    */
   saveDrafts(drafts) {
@@ -156,7 +157,7 @@ export class Store {
     writeCache("drafts", [...this.drafts].slice(-MAX_DRAFTS));
   }
 
-  /** The issues query reads only a few labels per issue; after each load, this fetches all labels of those with more */
+  /** Fetches all labels of the issues that have more than the few per issue the issues query reads */
   loadAllIssueLabels() {
     const truncated = [...this.issuesById()
       .values()].filter((issue) => issue.labels.pageInfo?.hasNextPage);
@@ -174,7 +175,8 @@ export class Store {
   }
 
   /**
-   * Fetched again after each load (`since`), because issues come and go; meanwhile the tooltip keeps the last answer
+   * Loads the points planned in the cycle, again after each load (`since`), because issues come and go; meanwhile the
+   * tooltip keeps the last answer
    * @param {Cycle} cycle
    * @param {number} since
    */

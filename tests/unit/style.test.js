@@ -13,8 +13,8 @@ const ROOT = new URL("../..", import.meta.url).pathname;
 const SKIPPED = ["gpui-kit.d.ts"];
 
 /**
- * The project's files as git sees them, new ones included. Git leaves out what .gitignore lists, such as an editor's or
- * a tool's own folder
+ * Returns the project's files as git sees them, new ones included. Git leaves out what .gitignore lists, such as an
+ * editor's or a tool's own folder
  */
 function files() {
   return execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"],
@@ -23,7 +23,10 @@ function files() {
     .filter((path) => CHECKED.test(basename(path)) && !SKIPPED.includes(basename(path)));
 }
 
-/** A row of a Markdown table cannot be broken, nor the package manager's name with its checksum */
+/**
+ * Tells whether a line may pass 120 characters: a row of a Markdown table cannot be broken, nor the package manager's
+ * name with its checksum
+ */
 function unbreakable(path, line) {
   return (path.endsWith(".md") && line.startsWith("|"))
   || (path.endsWith("package.json") && line.includes('"packageManager"'));

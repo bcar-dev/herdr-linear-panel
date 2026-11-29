@@ -54,8 +54,9 @@ export function tense(cycle, cycles, now) {
 }
 
 /**
- * The cycles the picker offers, in its order: the current one, those to come by start date, then the previous one. A
- * past cycle is left out: it was the previous one when the tracker sent the team's cycles, and another has ended since
+ * Returns the cycles the picker offers, in its order: the current one, those to come by start date, then the previous
+ * one. A past cycle is left out: it was the previous one when the tracker sent the team's cycles, and another has ended
+ * since
  * @param {Cycle[]} cycles
  * @param {number} now
  */
@@ -67,7 +68,8 @@ export function pickable(cycles, now) {
 }
 
 /**
- * "Nov 10 - Nov 23", in local time. The range ends on the cycle's last day: `endsAt` is the midnight after it
+ * Returns the cycle's dates, such as "Nov 10 - Nov 23", in local time. The range ends on the cycle's last day: `endsAt`
+ * is the midnight after it
  * @param {Cycle} cycle
  */
 export function dateRange(cycle) {

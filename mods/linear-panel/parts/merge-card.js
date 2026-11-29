@@ -17,11 +17,9 @@ import { ICON_PX, Palette, Space } from "../style.js";
 const BLOCK_GAP_PX = Space.S;
 const BLOCK_HEIGHT_PX = 46;
 const CARD_MAX_WIDTH_PX = 360;
-/** Left and right together */
-const CARD_PADDING_X_PX = 12;
-/** Top and bottom together */
-const CARD_PADDING_Y_PX = 17;
-const DETAILS_GAP_PX = 16;
+const CARD_PADDING_WIDTH_PX = 12;
+const CARD_PADDING_HEIGHT_PX = 17;
+const DETAILS_GAP_PX = Space.XL;
 const FACTS_ROW_HEIGHT_PX = 22;
 const LINE_HEIGHT_PX = 20;
 const MORE_ROW_HEIGHT_PX = 26;
@@ -126,7 +124,7 @@ function singleCard(merge, details, isPending, theme) {
   const changesWidth = details ? DETAILS_GAP_PX + textWidth(added) + textWidth(removed) : 0;
   const factsWidth = TITLE_INDENT_PX + textWidth(facts) + changesWidth + REVIEWER_WIDTH_PX * reviewers.length;
   const contentWidth = Math.max(TITLE_BESIDE_PX + titleWidth, TITLE_INDENT_PX + textWidth(subtitle), factsWidth);
-  const width = Math.ceil(Math.min(CARD_MAX_WIDTH_PX, CARD_PADDING_X_PX + contentWidth));
+  const width = Math.ceil(Math.min(CARD_MAX_WIDTH_PX, CARD_PADDING_WIDTH_PX + contentWidth));
   const lines = titleWidth > width - TITLE_WRAP_MARGIN_PX ? 2 : 1;
   const card = v_flex()
     .w(width)
@@ -185,7 +183,7 @@ function severalCard(list, detailsOf, theme) {
   const blocks = shown.map((merge) => ({ merge, subtitle: subtitleOf(merge) }));
   const contentWidth = Math.max(...blocks.map(({ merge, subtitle }) =>
     Math.max(TITLE_BESIDE_PX + textWidth(merge.title), TITLE_INDENT_PX + textWidth(subtitle))));
-  const width = Math.ceil(Math.min(CARD_MAX_WIDTH_PX, CARD_PADDING_X_PX + contentWidth));
+  const width = Math.ceil(Math.min(CARD_MAX_WIDTH_PX, CARD_PADDING_WIDTH_PX + contentWidth));
   const card = v_flex()
     .w(width)
     .px(6)
@@ -201,7 +199,7 @@ function severalCard(list, detailsOf, theme) {
       .pl(TITLE_INDENT_PX)
       .text_color(theme.muted)
       .child(`${hiddenCount} more`)] : []);
-  const height = CARD_PADDING_Y_PX + BLOCK_HEIGHT_PX * shown.length - BLOCK_GAP_PX
+  const height = CARD_PADDING_HEIGHT_PX + BLOCK_HEIGHT_PX * shown.length - BLOCK_GAP_PX
     + (hiddenCount ? MORE_ROW_HEIGHT_PX : 0);
   return { element: card, width, height };
 }

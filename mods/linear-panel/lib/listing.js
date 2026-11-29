@@ -31,7 +31,8 @@ export function isFinished(issue) {
 }
 
 /**
- * The mod runtime's localeCompare compares code units (no ICU, options ignored), so the tracker's order is spelled out
+ * Returns where a character sorts: a space first, then punctuation, then a digit, then a letter. The mod runtime's
+ * localeCompare compares code units (no ICU, options ignored), so the tracker's order is spelled out
  * @param {string} character
  */
 function rank(character) {
@@ -55,7 +56,7 @@ export function byTitle(first, second) {
 }
 
 /**
- * Issues by team key, then by number taken as a number, so BACK-9 comes before BACK-100
+ * Orders issues by team key, then by number taken as a number, so BACK-9 comes before BACK-100
  * @param {Issue} first
  * @param {Issue} second
  */
@@ -87,7 +88,7 @@ function finishedAt(issue) {
   return issue.completedAt ?? issue.canceledAt ?? "";
 }
 /**
- * ISO dates compare as text
+ * Orders issues most recently finished first. ISO dates compare as text
  * @param {Issue} first
  * @param {Issue} second
  */
@@ -96,8 +97,9 @@ function byRecency(first, second) {
 }
 
 /**
- * The "Completed issues" option as an API filter on finished issues: "all", "day", "week", "month" (finished since
- * then), "cycle" (those of the active cycle) or "none". Unfinished issues always pass. Null lets every issue through
+ * Returns the "Completed issues" option as an API filter on finished issues: "all", "day", "week", "month" (finished
+ * since then), "cycle" (those of the active cycle) or "none". Unfinished issues always pass. Null lets every issue
+ * through
  * @param {Completed} completed
  * @param {number} now
  */
@@ -129,7 +131,7 @@ export function completedNote(completed, recency) {
 }
 
 /**
- * An issue without an estimate counts for its team's default
+ * Adds up the issues' estimate points. An issue without an estimate counts for its team's default
  * @param {Pick<Issue, "estimate" | "team">[]} issues
  * @param {Map<string, Team>} teams
  */
@@ -139,9 +141,9 @@ export function points(issues, teams) {
 }
 
 /**
- * `by` orders the issues inside a group ("priority": most urgent first, "title": A to Z) or the groups themselves
- * ("status": in progress first); `reversed` flips only that one. With `recency`, finished groups ignore both and
- * list their most recently finished issue first
+ * Groups the issues by status, and orders the groups and the issues in each. `by` orders the issues inside a group
+ * ("priority": most urgent first, "title": A to Z) or the groups themselves ("status": in progress first); `reversed`
+ * flips only that one. With `recency`, finished groups ignore both and list their most recently finished issue first
  * @param {Issue[]} issues
  * @param {Partial<Display>} display
  */

@@ -6,7 +6,8 @@
 const PREFIX = "cache.v1.";
 
 /**
- * Beyond its kind, the entry is trusted to have the fallback's type: its name tells the shape it was kept in
+ * Returns the entry kept under `name`, else `fallback`. Beyond its kind, the entry is trusted to have the fallback's
+ * type: its name tells the shape it was kept in
  * @template T
  * @param {string} name
  * @param {T} fallback returned when the entry is missing, corrupt, or not of the fallback's kind (list or record)

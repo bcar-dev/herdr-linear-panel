@@ -43,7 +43,7 @@ const TEAM_PICKER_MAX_WIDTH_PX = 300;
 const TEAM_PICKER_MIN_WIDTH_PX = 200;
 
 /**
- * The widest a popup at `where` can be and stay inside the panel, in style pixels
+ * Returns the widest a popup at `where` can be and stay inside the panel, in style pixels
  * @param {Where | null | undefined} where
  */
 function availableWidth(where) {
@@ -57,7 +57,7 @@ function availableWidth(where) {
 }
 
 /**
- * Without `where`, at the pointer
+ * Opens a popup at `where`, or at the pointer without it
  * @param {number} width
  * @param {number} height
  * @param {Where | null | undefined} where
@@ -98,7 +98,7 @@ function popupAt(width, height, at, props) {
 }
 
 /**
- * A page opened beside a menu (`parent`) leaves lighting the row to the menu
+ * Highlights the issue's row while the popup is open. A page opened beside a menu (`parent`) leaves that to the menu
  * @param {Issue} issue
  * @param {string} overlay
  * @param {string} [parent]
@@ -160,7 +160,7 @@ export function openStartPrompt(issue, where, agentName) {
 }
 
 /**
- * How many of `rowCount` rows `room` holds, but at least PICK_LEAST_ROWS of them
+ * Returns how many of `rowCount` rows `room` holds, but at least PICK_LEAST_ROWS of them
  * @param {number} room
  * @param {number} rowCount
  */
@@ -169,8 +169,8 @@ function rowsFitting(room, rowCount) {
 }
 
 /**
- * The chip naming the issue is left out beside the issue menu, which names it, and from a control of the row or of the
- * issue's page, which stays highlighted
+ * Opens a property's choices for the issues. The chip naming the issue is left out beside the issue menu, which names
+ * it, and from a control of the row or of the issue's page, which stays highlighted
  * @param {Issue[]} targets
  * @param {Team[]} teams
  * @param {Property} page
@@ -233,8 +233,9 @@ export function openCommands(targets, teams, page, myId) {
 }
 
 /**
- * Herdr puts a dialog in the middle of the window, so this one is a popup in the middle of the panel, as wide as the
- * panel allows. Until the panel knows its bounds (`frame`), it is a dialog
+ * Opens the dialog that confirms a comment's deletion. Herdr puts a dialog in the middle of the window, so this one is
+ * a popup in the middle of the panel, as wide as the panel allows. Until the panel knows its bounds (`frame`), it is a
+ * dialog
  * @param {Issue} issue
  * @param {PageComment} comment
  * @param {Bounds} [frame]

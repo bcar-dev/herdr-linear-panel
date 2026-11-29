@@ -1,5 +1,3 @@
-// A value the code knows is there, such as the entry a table holds for one of its own keys
-
 /**
  * Returns `value`, or throws when it is missing, so a table that lost an entry fails where it is read
  * @template T

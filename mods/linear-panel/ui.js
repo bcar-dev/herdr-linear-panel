@@ -31,8 +31,8 @@ const PILL_SIDE_PADDING_PX = 10;
 const BUTTON_HOVER_OPACITY = 0.88;
 
 /**
- * How many window pixels one pixel of a style takes: the person's zoom. Herdr scales every length a mod gives it,
- * and tells where the pointer and an element are in window pixels: a place read from an event is divided by this
+ * Returns how many window pixels one pixel of a style takes: the person's zoom. Herdr scales every length a mod gives
+ * it, and tells where the pointer and an element are in window pixels: a place read from an event is divided by this
  * before it is given back as a length, and a length is multiplied by it before it is compared with such a place
  */
 export function zoom() {
@@ -99,7 +99,7 @@ export function priorityMark(theme, priority, finished) {
 }
 
 /**
- * `states`, the states of its team, set how full a started state's pie is
+ * Draws a state's icon in its color. `states`, the states of its team, set how full a started state's pie is
  * @param {WorkflowState} state
  * @param {WorkflowState[]} [states]
  */
@@ -143,7 +143,7 @@ export const MERGE_ICONS = {
 };
 
 /**
- * Merge requests some merged and some open show the open icon, its left half in the merged color
+ * When some merge requests are merged and some open, the mark is the open icon with its left half in the merged color
  * @param {MergeTint} tint
  * @param {number} size
  */
@@ -178,7 +178,7 @@ export function mergeMark(tint, size) {
 }
 
 /**
- * A mod cannot show a picture from an address
+ * Draws initials in a colored circle: a mod cannot show a picture from an address
  * @param {string} initials
  * @param {Color} color
  * @param {number} [size]
@@ -225,7 +225,6 @@ export const ButtonTone = Object.freeze({ DANGER: "danger", PLAIN: "plain", QUIE
 /** @typedef {typeof ButtonTone[keyof typeof ButtonTone]} ButtonTone */
 
 /**
- * A button with a word on it
  * @param {Theme} theme
  * @param {{ id: string, label: string, tone?: ButtonTone, action: OnClick }} options
  */
@@ -300,8 +299,8 @@ export function activeColor(theme, isOn) {
 }
 
 /**
- * The team's emoji, else its initial. The tracker gives its other icons as names from its own set, and a custom emoji
- * as a picture: the mod can draw neither
+ * Draws the team's emoji, else its initial. The tracker gives its other icons as names from its own set, and a custom
+ * emoji as a picture: the mod can draw neither
  * @param {{ name: string, icon: string | null, color: Color | null }} team
  * @param {number} size
  */
@@ -342,7 +341,7 @@ export function focusSoon(context, focus, done) {
 }
 
 /**
- * A popup takes the keyboard at once, and again in case it was not ready
+ * Gives a popup the keyboard at once, and again in case it was not ready
  * @param {{ focus(): void }} target
  * @param {Context} context
  */

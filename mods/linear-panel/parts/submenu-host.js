@@ -31,8 +31,8 @@ export class SubmenuHost {
   noteMenuBounds = (event) => { this.menuBounds = event.bounds; this.measuredAtZoom = zoom(); };
 
   /**
-   * An entry that opens no page (`openPage` null) only closes the open one. `openPage(bounds)` opens the page and
-   * returns its overlay
+   * Opens the page of the entry the pointer rests on. An entry that opens no page (`openPage` null) only closes the
+   * open one. `openPage(bounds)` opens the page and returns its overlay
    * @param {string | null} id
    * @param {Bounds} bounds
    * @param {((bounds?: Bounds) => string) | null} openPage
@@ -51,7 +51,8 @@ export class SubmenuHost {
   }
 
   /**
-   * An entry that opens a page stays highlighted: the pointer leaving the menu is on its way to that page
+   * Clears the highlight when the pointer leaves the menu, except on an entry that opens a page: the pointer is then on
+   * its way to that page
    * @param {Context} context
    */
   leave(context) {
@@ -83,8 +84,9 @@ export class SubmenuHost {
   }
 
   /**
-   * On a zoom change, Herdr keeps a popup where it opened and scales it from its top left corner: the page drifts from
-   * the menu, so it opens again against it. It waits a tick, because no popup opens while another is laid out
+   * Opens the page again against its menu. On a zoom change, Herdr keeps a popup where it opened and scales it from its
+   * top left corner: the page drifts from the menu, so it opens again against it. It waits a tick, because no popup
+   * opens while another is laid out
    * @param {Context} context
    */
   followZoom(context) {
