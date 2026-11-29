@@ -172,3 +172,19 @@ describe("requests of the panel's popups", () => {
     assert.ok(latestRequest().at > first);
   });
 });
+
+describe("an answer of another shape", () => {
+  /** A fetch that answers `data` to every request */
+  const answering = (data) => async () => ({ ok: true, status: 200, json: async () => ({ data }) });
+
+  it("names the list it lacks, instead of failing later where the list is read", async () => {
+    connect(answering({ viewer: { id: "me", teams: { nodes: [] }, cycle: { nodes: [] } } }));
+    await assert.rejects(() => api.issues({ cycle: {}, all: null }),
+      /^Error: Linear answered without viewer\.all\.nodes$/);
+    connect(answering({ teams: { nodes: [{ id: "team-back", states: { nodes: [] } }] } }));
+    await assert.rejects(() => api.teams(["team-back"]), /Linear answered without a team's members\.nodes/);
+    connect(answering({ issue: null }));
+    await assert.rejects(() => api.stateHistory("back-1"), /Linear answered without issue\.stateHistory\.nodes/);
+    await assert.rejects(() => api.description("back-1"), /Linear answered without issue$/);
+  });
+});

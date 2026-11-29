@@ -80,8 +80,9 @@ describe("requests from the popups", () => {
     ask({ ids: ["back-1"], kind: "copy", what: "prompt" });
     panel.draw();
     await panel.context.idle();
-    assert.equal(panel.context.clipboard,
-      "Work on Linear issue BACK-1: Fix login\n\nSteps to reproduce\n\nhttps://tracker.test/issue/BACK-1");
+    const copied = panel.context.clipboard;
+    assert.ok(copied.startsWith("Work on Linear issue BACK-1.\n\nhttps://tracker.test/issue/BACK-1\n\n"));
+    assert.ok(copied.endsWith("\n\n```text\nFix login\n\nSteps to reproduce\n```"));
     assert.deepEqual(panel.server.kinds()
       .slice(-1), ["description"]);
   });

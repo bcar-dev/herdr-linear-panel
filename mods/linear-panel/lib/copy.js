@@ -1,6 +1,7 @@
 // What each entry of the Copy menu puts on the clipboard
 import { CopyWhat } from "../enums.js";
 import { MergeStatus, merges, reference } from "./merges.js";
+import { firstMessage } from "./start.js";
 
 /** @type {CopyWhat[]} */
 const DOCUMENTS = [CopyWhat.MARKDOWN, CopyWhat.EVERYTHING, CopyWhat.PROMPT];
@@ -60,8 +61,8 @@ function issueText(what, issue, { description, comments = [] } = {}, tracker) {
     return paragraphs([markdown, ...(comments.length ? [COMMENTS_HEADING] : []),
       ...comments.map(commentText)]);
   }
-  const opening = ["Work on", tracker, `issue ${issue.identifier}: ${issue.title}`].filter(Boolean).join(" ");
-  return paragraphs([opening, body, issue.url]);
+  // The prompt is the agent's first message under Start, so the issue's text arrives fenced, after the same warning
+  return firstMessage({ ...issue, description: body }, tracker);
 }
 
 /**

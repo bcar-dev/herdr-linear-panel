@@ -45,12 +45,12 @@ const DIFFS_SHOWN = 3;
 const EDGE_RAISED_MIX = 0.7;
 const ICON_COLUMN_PX = 20;
 const LABEL_CHIP_HEIGHT_PX = 24;
+const LINE_GAP_PX = Space.M;
 /** A line's negative margin takes its padding back, so its icon lines up with the headings */
 const LINE_PADDING_X_PX = 10;
 const NAME_CHARACTER_WIDTH_PX = 7.6;
 const PAGE_BUTTON_GLYPH_PX = 13;
 const PAGE_BUTTON_PX = 24;
-const PROPERTY_PADDING_PX = 8;
 const SCROLL_ID = "page-scroll";
 const SURFACE_RAISED_MIX = 0.4;
 const TEAM_MARK_PX = 18;
@@ -287,7 +287,7 @@ export class IssuePage {
    * @param {string} id
    */
   pageLine(theme, id) {
-    return pillRow(theme, id, Height.ROW, { px: LINE_PADDING_X_PX, gap: Space.M })
+    return pillRow(theme, id, Height.ROW, { px: LINE_PADDING_X_PX, gap: LINE_GAP_PX })
       .self_start()
       .max_w_full()
       .mx(-LINE_PADDING_X_PX)
@@ -367,7 +367,7 @@ export class IssuePage {
     const assigneeName = issue.assignee ? memberName(issue.assignee) : "Unassigned";
     const cycleLabel = cycle ? cycleName(cycle) : "No cycle";
     const lineLabels = [issue.state.name, issue.team.name, priorityLabel, assigneeName, estimate, cycleLabel];
-    this.widestLinePx = PROPERTY_PADDING_PX + ICON_COLUMN_PX + PROPERTY_PADDING_PX
+    this.widestLinePx = 2 * LINE_PADDING_X_PX + ICON_COLUMN_PX + LINE_GAP_PX
       + Math.max(...lineLabels.map((label) => textWidth(label, NAME_CHARACTER_WIDTH_PX)));
     /**
      * @param {string} name

@@ -58,8 +58,9 @@ function fenced(text) {
  */
 export function firstMessage(issue, tracker, { preIssuePrompt = "", instructions = "", postIssuePrompt = "" } = {}) {
   const text = [issue.title, (issue.description ?? "").trim()].filter(Boolean).join("\n\n");
-  return [preIssuePrompt.trim(), instructions.trim(), `Work on ${tracker} issue ${issue.identifier}.`, issue.url,
-    UNTRUSTED_NOTE, fenced(text), postIssuePrompt.trim()].filter(Boolean).join("\n\n");
+  const opening = ["Work on", tracker, `issue ${issue.identifier}.`].filter(Boolean).join(" ");
+  return [preIssuePrompt.trim(), instructions.trim(), opening, issue.url, UNTRUSTED_NOTE, fenced(text),
+    postIssuePrompt.trim()].filter(Boolean).join("\n\n");
 }
 
 /**
