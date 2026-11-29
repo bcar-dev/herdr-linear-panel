@@ -1,26 +1,30 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { Asked, Lookups, PENDING } from "../../mods/linear-panel/lib/lookups.js";
+import { AskedKeys, Lookups, PENDING } from "../../mods/linear-panel/lib/lookups.js";
 
-describe("Asked", () => {
-  it("fetches each key once, and answers nothing when every key was asked", async () => {
-    const asked = new Asked(), seen = [];
-    const fetch = async (fresh) => { seen.push(fresh); return "done"; };
+describe("AskedKeys", () => {
+  it("fetches each key once, and returns undefined when every key was asked", async () => {
+    const asked = new AskedKeys();
+    const fetchedKeys = [];
+    const fetch = async (newKeys) => {
+      fetchedKeys.push(newKeys);
+      return "done";
+    };
     assert.equal(await asked.once(["a", "b", "a"], fetch), "done");
     assert.equal(await asked.once(["a", "c"], fetch), "done");
     assert.equal(asked.once(["a", "b", "c"], fetch), undefined);
-    assert.deepEqual(seen, [["a", "b"], ["c"]]);
+    assert.deepEqual(fetchedKeys, [["a", "b"], ["c"]]);
   });
 
   it("forgets the keys of a fetch that fails, and passes the failure on", async () => {
-    const asked = new Asked();
+    const asked = new AskedKeys();
     await assert.rejects(asked.once(["a"], async () => { throw new Error("Offline"); }), /Offline/);
     assert.equal(await asked.once(["a"], async () => "again"), "again");
   });
 });
 
 describe("Lookups", () => {
-  it("answers PENDING while the first answer is awaited, then the answer", async () => {
+  it("returns PENDING while the first answer is awaited, then the answer", async () => {
     const lookups = new Lookups();
     assert.equal(lookups.get("a"), undefined);
     const pending = lookups.ask("a", async () => 3);
@@ -39,7 +43,7 @@ describe("Lookups", () => {
     assert.equal(lookups.get("a"), 4);
   });
 
-  it("forgets an id whose fetch failed, so the next need asks again", async () => {
+  it("forgets an id whose fetch failed, so the next lookup asks again", async () => {
     const lookups = new Lookups();
     await assert.rejects(lookups.ask("a", async () => { throw new Error("Offline"); }), /Offline/);
     assert.equal(lookups.get("a"), undefined);

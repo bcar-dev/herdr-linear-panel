@@ -33,7 +33,8 @@ describe("roundButton", () => {
 
 describe("priorityColor", () => {
   it("draws urgent in orange, darker on a light theme so that it keeps 3:1 against it, and the rest muted", () => {
-    const dark = { background: "#011627", muted: "#5f7e97" }, light = { background: "#ffffff", muted: "#888888" };
+    const dark = { background: "#011627", muted: "#5f7e97" };
+    const light = { background: "#ffffff", muted: "#888888" };
     assert.equal(priorityColor(dark, 1, false), "#f2793a");
     assert.equal(priorityColor(light, 1, false), "#cc5f27");
     assert.equal(priorityColor(light, 1, true), "#888888");

@@ -1,5 +1,6 @@
-// Picking a team opens the tracker's own composer, where the issue is written; or, from an issue's page, moves that
-// issue to the team: a search field, my teams, a tick on the issue's own
+// The team picker, a popup of the signed-in user's teams. For a new issue, picking a team opens the tracker's composer
+// in that team. On an issue's page, picking a team moves the issue to it; the picker then has a search field and ticks
+// the issue's team
 import { div } from "gpui-kit";
 import { InputState } from "gpui-base";
 import { ask, dismiss, submit } from "../channel.js";
@@ -14,10 +15,48 @@ const ISSUE_CHROME_PX = 52;
 const TEAM_KEY_COLUMN_WIDTH_PX = 52;
 const TEAM_MARK_SIZE_PX = 18;
 
-// A row a team, and the caption or search line above them
-/** @param {{ teams: MyTeam[], issue?: Issue }} props */
+/**
+ * One row per team, under the caption or the search line
+ * @param {{ teams: MyTeam[], issue?: Issue }} props
+ */
 export const heightFor = ({ teams, issue }) =>
   teams.length * Height.MENU_ROW + (issue ? ISSUE_CHROME_PX : CHROME_PX);
+
+/**
+ * @param {Theme} theme
+ * @param {MyTeam} team
+ */
+const teamKey = (theme, team) => div()
+  .flex_none()
+  .text_size(Text.CAPTION)
+  .text_color(theme.dim)
+  .child(team.key);
+
+/**
+ * A row of the picker on an issue's page: the team's mark, its name, then its key
+ * @param {Theme} theme
+ * @param {MyTeam} team
+ */
+const moveLabel = (theme, team) => [
+  teamMark(team, TEAM_MARK_SIZE_PX),
+  div()
+    .truncate()
+    .child(team.name),
+  teamKey(theme, team),
+];
+
+/**
+ * A row of the picker for a new issue: the team's key in a column, then its name
+ * @param {Theme} theme
+ * @param {MyTeam} team
+ */
+const composeLabel = (theme, team) => [
+  teamKey(theme, team)
+    .w(TEAM_KEY_COLUMN_WIDTH_PX),
+  div()
+    .truncate()
+    .child(team.name),
+];
 
 export class TeamPicker {
   /**
@@ -36,37 +75,25 @@ export class TeamPicker {
   /** @param {MyTeam} team */
   choose(team) {
     const { issue, overlay } = this.props;
-    if (!issue) { ask({ kind: RequestKind.COMPOSE, ids: [], team }); dismiss(overlay); return; }
-    if (team.id === issue.team.id) { dismiss(overlay); return; }
-    submit(this.props, [issue], { kind: RequestKind.UPDATE, input: { teamId: team.id } });
+    if (!issue) {
+      ask({ kind: RequestKind.COMPOSE, ids: [], team });
+      dismiss(overlay);
+    } else if (team.id === issue.team.id) {
+      dismiss(overlay);
+    } else {
+      submit(this.props, [issue], { kind: RequestKind.UPDATE, input: { teamId: team.id } });
+    }
   }
 
   /** @param {Theme} theme */
   render(theme) {
-    const { issue, teams } = this.props, words = this.query.trim()
+    const { issue, teams } = this.props;
+    const searchText = this.query.trim()
       .toLowerCase();
     const shown = teams.filter((team) => `${team.name} ${team.key}`.toLowerCase()
-      .includes(words));
+      .includes(searchText));
     /** @param {MyTeam} team */
-    const label = (team) => [
-      ...(issue ? [teamMark(team, TEAM_MARK_SIZE_PX)] : []),
-      ...(issue ? [div()
-        .truncate()
-        .child(team.name), div()
-        .flex_none()
-        .text_size(Text.CAPTION)
-        .text_color(theme.dim)
-        .child(team.key)]
-      : [div()
-        .w(TEAM_KEY_COLUMN_WIDTH_PX)
-        .flex_none()
-        .text_size(Text.CAPTION)
-        .text_color(theme.dim)
-        .child(team.key),
-      div()
-        .truncate()
-        .child(team.name)]),
-    ];
+    const label = (team) => (issue ? moveLabel(theme, team) : composeLabel(theme, team));
     return frame(theme, "team-picker", this.handle)
       .children(issue ? [searchRow(theme, this.input, chordCaps(PAGE_KEYS.TEAM.caps)), rule(theme)]
       : [caption(theme, "New issue in…")])

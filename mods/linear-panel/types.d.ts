@@ -136,6 +136,7 @@ type IssueLabel = { id: string; name: string; color: Color; parent: { id: string
 /** A label of a team or the workspace, as the label picker lists it */
 type AnyLabel = IssueLabel & { isGroup: boolean; team: { id: string } | null };
 
+type CommentAction = import("./enums.js").CommentAction;
 type CommentChange = import("./enums.js").CommentChange;
 
 /** A comment of an issue's page: a reply names the comment it answers in `parent` */
@@ -170,7 +171,7 @@ type Team = {
   cycles: Cycle[];
 };
 
-/** A team I belong to, as the composer of a new issue needs it */
+/** A team the signed-in user belongs to, as the composer of a new issue needs it */
 type MyTeam = { id: string; key: string; name: string; color: Color | null; icon: string | null };
 
 /** One stay of an issue in a status, still running without `endedAt`. `state` is null for a status deleted since */
@@ -272,7 +273,7 @@ type Mark = import("./enums.js").Mark;
 
 // The members of two enums, to name a case of a union by its member
 type KeyActions = typeof import("./enums.js").KeyAction;
-type Kinds = typeof import("./enums.js").RequestKind;
+type RequestKinds = typeof import("./enums.js").RequestKind;
 
 /** A copy shortcut (lib/keys.js): the entry, the spellings of its key, the modifiers held with it, the keys shown */
 type CopyKey = { what: CopyWhat; keys: string[]; held: { shift?: boolean; alt?: boolean }; caps: string[] };
@@ -311,24 +312,24 @@ type Choice = {
 /** Work on issues, which the panel does when a popup, a key or a drop asks for it */
 type Work =
   // The same change on every issue
-  | { kind: Kinds["UPDATE"]; input: IssueUpdate }
+  | { kind: RequestKinds["UPDATE"]; input: IssueUpdate }
   // A change to a comment of the open page. "start-edit" opens its field, "confirm-delete" the dialog that asks first
-  | { kind: Kinds["COMMENT"]; change: CommentChange | "start-edit" | "confirm-delete"; comment: string;
+  | { kind: RequestKinds["COMMENT"]; change: CommentChange | CommentAction; comment: string;
     body?: string }
   // Text for the clipboard, and the toast that says so
-  | { kind: Kinds["CLIPBOARD"]; text: string; label: string }
+  | { kind: RequestKinds["CLIPBOARD"]; text: string; label: string }
   // Each issue to its own team's status of that name
-  | { kind: Kinds["STATUS"]; name: string }
+  | { kind: RequestKinds["STATUS"]; name: string }
   // One entry of the Copy menu
-  | { kind: Kinds["COPY"]; what: CopyWhat }
+  | { kind: RequestKinds["COPY"]; what: CopyWhat }
   // A checkout and an agent on the issue
-  | { kind: Kinds["START"]; instructions: string }
+  | { kind: RequestKinds["START"]; instructions: string }
   // The issue's page in the tracker
-  | { kind: Kinds["OPEN"] };
+  | { kind: RequestKinds["OPEN"] };
 
 /** What a popup asks for: work on issues, display options that changed, or the tracker's composer for a team */
-type Ask = Work | { kind: Kinds["DISPLAY"]; change: Partial<Display> }
-  | { kind: Kinds["COMPOSE"]; team: MyTeam };
+type Ask = Work | { kind: RequestKinds["DISPLAY"]; change: Partial<Display> }
+  | { kind: RequestKinds["COMPOSE"]; team: MyTeam };
 
 /**
  * What the person wrote of the agent's first message (lib/start.js): the settings' prompts before and after the issue,
@@ -361,12 +362,12 @@ type CommandsProps = {
   visible?: number;
 };
 type DisplayProps = { part: "display"; display: Display };
-/** My teams: to pick the one a new issue goes in, or with `issue` the one that issue moves to */
+/** The signed-in user's teams: to pick the one a new issue goes in, or with `issue` the one that issue moves to */
 type TeamPickerProps = { part: "teams"; teams: MyTeam[]; issue?: Issue };
 /**
- * The label picker of an issue: every label its team can wear, and the ids listed first (those most used on my
- * issues). With `group`, the page of that group's labels, opened beside the picker. `list` is the height of its list,
- * in style pixels
+ * The label picker of an issue: every label its team can wear, and the ids listed first (those most used on the
+ * signed-in user's issues). With `group`, the page of that group's labels, opened beside the picker. `list` is the
+ * height of its list, in style pixels
  */
 type LabelsProps = {
   part: "labels"; issue: Issue; labels: AnyLabel[]; frequent: string[]; group?: string; parent?: string;

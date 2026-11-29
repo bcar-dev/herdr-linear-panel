@@ -4,7 +4,7 @@ import { submit } from "../channel.js";
 import { RequestKind } from "../enums.js";
 import { takeKeyboard } from "../ui.js";
 import { caption, frame, searchField } from "./menu.js";
-import { Radius, Space, Text } from "../style.js";
+import { Height, Radius, Space, Text } from "../style.js";
 
 export class StartPrompt {
   /**
@@ -28,7 +28,7 @@ export class StartPrompt {
     return frame(theme, "start-prompt", this.handle)
       .child(caption(theme, `Start ${this.props.issue.identifier} with ${this.props.agentName}`))
       .child(h_flex()
-        .h(32)
+        .h(Height.FIELD)
         .flex_none()
         .mx(3)
         .mb(5)

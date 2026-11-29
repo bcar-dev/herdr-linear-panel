@@ -1,28 +1,32 @@
 // A team's cycles in time: the one running, those to come and those ended, and how each is worded
+import { StatusIcon, startedIcon } from "./teams.js";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const PIE_STEPS = 8, SATURDAY = 6, SUNDAY = 0;
+const SATURDAY = 6;
+const SUNDAY = 0;
 
-/** Where a cycle stands among its team's: `NEXT` is the first to come, `PREVIOUS` the last ended */
+/**
+ * Where a cycle stands among its team's. `NEXT` is the first to come and `FUTURE` any after it; `PREVIOUS` is the last
+ * ended and `PAST` any before it
+ */
 export const CycleTense = Object.freeze({
   CURRENT: "current", FUTURE: "future", NEXT: "next", PAST: "past", PREVIOUS: "previous",
 });
 /** @typedef {typeof CycleTense[keyof typeof CycleTense]} CycleTense */
 
-// The next cycle only is "Upcoming", the last ended only "Previous"
 /** @type {Partial<Record<CycleTense, string>>} */
-export const TENSES = {
+export const TENSE_LABELS = {
   [CycleTense.CURRENT]: "Current", [CycleTense.NEXT]: "Upcoming", [CycleTense.PREVIOUS]: "Previous",
 };
 
 /** @type {Record<CycleTense, string>} */
-const ICONS = {
+const TENSE_ICONS = {
   [CycleTense.CURRENT]: "view-cycle", [CycleTense.FUTURE]: "cycle-future", [CycleTense.NEXT]: "cycle",
   [CycleTense.PAST]: "cycle-past", [CycleTense.PREVIOUS]: "cycle-past",
 };
 
 /** @param {CycleTense} tense */
-export const cycleIcon = (tense) => ICONS[tense];
+export const cycleIcon = (tense) => TENSE_ICONS[tense];
 
 /** @param {Cycle} cycle */
 export const cycleName = (cycle) => cycle.name || `Cycle ${cycle.number}`;
@@ -31,10 +35,11 @@ export const cycleName = (cycle) => cycle.name || `Cycle ${cycle.number}`;
  * @param {Cycle} cycle
  * @param {Cycle[]} cycles
  * @param {number} now
- * @returns {CycleTense}
+ * @return {CycleTense}
  */
 export function tense(cycle, cycles, now) {
-  const starts = Date.parse(cycle.startsAt), ends = Date.parse(cycle.endsAt);
+  const starts = Date.parse(cycle.startsAt);
+  const ends = Date.parse(cycle.endsAt);
   if (starts > now) {
     return cycles.some((other) => now < Date.parse(other.startsAt) && Date.parse(other.startsAt) < starts)
       ? CycleTense.FUTURE : CycleTense.NEXT;
@@ -44,9 +49,9 @@ export function tense(cycle, cycles, now) {
     : CycleTense.PREVIOUS;
 }
 
-// In the picker's order: the current one and those to come in order, then the previous one. Older ones are left out:
-// they were the previous one when the team's cycles were read
 /**
+ * The cycles the picker offers, in its order: the current one, those to come by start date, then the previous one. A
+ * past cycle is left out: it was the previous one when the tracker sent the team's cycles, and another has ended since
  * @param {Cycle[]} cycles
  * @param {number} now
  */
@@ -57,9 +62,11 @@ export function pickable(cycles, now) {
   return [...only([CycleTense.CURRENT, CycleTense.NEXT, CycleTense.FUTURE]), ...only([CycleTense.PREVIOUS])];
 }
 
-// "Nov 10 - Nov 23", in the computer's time zone. A cycle ends at the midnight that starts the day after its last
-/** @param {Cycle} cycle */
-export function span(cycle) {
+/**
+ * "Nov 10 - Nov 23", in local time. The range ends on the cycle's last day: `endsAt` is the midnight after it
+ * @param {Cycle} cycle
+ */
+export function dateRange(cycle) {
   /** @param {number} time */
   const day = (time) => `${MONTHS[new Date(time)
     .getMonth()]} ${new Date(time)
@@ -73,15 +80,16 @@ export function span(cycle) {
  * @param {number} now
  */
 export const cycleNote = (cycle, cycles, now) =>
-  [span(cycle), TENSES[tense(cycle, cycles, now)]].filter(Boolean).join(" · ");
+  [dateRange(cycle), TENSE_LABELS[tense(cycle, cycles, now)]].filter(Boolean).join(" · ");
 
-// Today is included: on its last Friday, 1 is left
 /**
+ * Counts today: on the cycle's last Friday, 1 is left
  * @param {Cycle} cycle
  * @param {number} now
  */
 export function weekdaysLeft(cycle, now) {
-  const ends = Date.parse(cycle.endsAt), day = new Date(now);
+  const ends = Date.parse(cycle.endsAt);
+  const day = new Date(now);
   day.setHours(0, 0, 0, 0);
   let left = 0;
   for (; day.getTime() < ends; day.setDate(day.getDate() + 1)) {
@@ -90,16 +98,6 @@ export function weekdaysLeft(cycle, now) {
   return left;
 }
 
-// The pie filled by one eighth, by two, up to seven
-export const PIE_ICONS = [
-  "status-started-1", "status-started-2", "status-started-3", "status-started-4", "status-started-5",
-  "status-started-6", "status-started-7",
-];
-
-/** @param {number} fraction */
-export const pieIcon = (fraction) =>
-  PIE_ICONS[Math.min(PIE_STEPS - 1, Math.max(1, Math.round(fraction * PIE_STEPS))) - 1] ?? "status-started-1";
-
 /** @param {number} done 0 to 1 */
-export const progressIcon = (done) => (done <= 0 ? "status-unstarted" : done >= 1 ? "status-completed"
-  : pieIcon(done));
+export const progressIcon = (done) => (done <= 0 ? StatusIcon.UNSTARTED : done >= 1 ? StatusIcon.COMPLETED
+  : startedIcon(done));

@@ -9,7 +9,7 @@ const MOD = new URL("../../mods/linear-panel", import.meta.url).pathname;
 const IMPORT = /^import[^"]*"([^"]+)";$/gm;
 const HOST_MODULES = ["herdr", "gpui-kit", "gpui-base"];
 
-/** @returns {Map<string, string[]>} each file of the mod, by its path in the mod, and what it imports */
+/** @return {Map<string, string[]>} each file of the mod, by its path in the mod, and what it imports */
 function imports() {
   const found = new Map();
   for (const entry of readdirSync(MOD, { recursive: true, withFileTypes: true })) {
@@ -23,10 +23,15 @@ function imports() {
 }
 
 it("has no file that imports itself back through others", () => {
-  const graph = imports(), loops = [], done = new Set();
+  const graph = imports();
+  const loops = [];
+  const done = new Set();
   /** @param {string} path @param {string[]} trail */
   const walk = (path, trail) => {
-    if (trail.includes(path)) return void loops.push([...trail.slice(trail.indexOf(path)), path].join(" > "));
+    if (trail.includes(path)) {
+      loops.push([...trail.slice(trail.indexOf(path)), path].join(" > "));
+      return;
+    }
     if (done.has(path)) return;
     done.add(path);
     for (const next of graph.get(path) ?? []) walk(next, [...trail, path]);
@@ -37,7 +42,7 @@ it("has no file that imports itself back through others", () => {
 
 it("keeps lib/ free of Herdr, so node runs its rules", () => {
   const graph = imports();
-  /** @param {string} path @param {Set<string>} seen @returns {string[]} the modules of Herdr it reaches */
+  /** @param {string} path @param {Set<string>} seen @return {string[]} the modules of Herdr it reaches */
   const reached = (path, seen = new Set()) => {
     if (HOST_MODULES.includes(path)) return [path];
     if (seen.has(path)) return [];

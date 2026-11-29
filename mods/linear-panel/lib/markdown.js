@@ -4,17 +4,17 @@ import { Text } from "../style.js";
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 const HEADING = /^ {0,3}(#{1,6}) +(\S.*?)(?: +#+)? *$/;
 
-// Headings 1 to 4 have sizes outside the scale (style.js), each one a step smaller than the last
+/** Headings 1 to 4 have sizes outside the scale (style.js), each one a step smaller than the last */
 export const HEADING_SIZES_PX = { 1: 22, 2: 19, 3: 17, 4: 15, 5: Text.LARGE, 6: Text.BODY };
 export const TEXT_SIZE_PX = Text.BODY;
 
 /** @typedef {{ heading: { level: number, text: string } } | { markdown: string }} MarkdownBlock */
 
-// A heading is an ATX line (# to ######, then a space) outside a fenced code block. A block leaves out the blank lines
-// around it
 /**
+ * A heading is an ATX line (# to ######, then a space) outside a fenced code block. A block leaves out the blank lines
+ * around it
  * @param {string} source
- * @returns {MarkdownBlock[]}
+ * @return {MarkdownBlock[]}
  */
 export function markdownBlocks(source) {
   /** @type {MarkdownBlock[]} */

@@ -1,6 +1,6 @@
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { COMPLETED, ORDERINGS, icon, shipped } from "../config.js";
+import { COMPLETED, ORDERINGS, herdrIcon, icon } from "../config.js";
 import { ask } from "../channel.js";
 import { RequestKind } from "../enums.js";
 import { takeKeyboard } from "../ui.js";
@@ -11,6 +11,7 @@ const DROPDOWN_WIDTH_PX = 124;
 
 /** @type {{ by: NamedOption<Ordering>[], completed: NamedOption<Completed>[] }} */
 const OPTIONS = { by: ORDERINGS, completed: COMPLETED };
+/** @typedef {keyof typeof OPTIONS} DropdownName */
 
 /**
  * @param {Theme} theme
@@ -39,7 +40,7 @@ export class DisplayOptions {
    */
   constructor({ display }, context) {
     this.display = { ...display };
-    /** @type {"by" | "completed" | null} */
+    /** @type {DropdownName | null} */
     this.openDropdown = null;
     this.handle = context.focus_handle();
     takeKeyboard(this.handle, context);
@@ -49,17 +50,17 @@ export class DisplayOptions {
    * @param {Partial<Display>} change
    * @param {Context} context
    */
-  set(change, context) {
+  applyChange(change, context) {
     Object.assign(this.display, change);
     this.openDropdown = null;
     ask({ kind: RequestKind.DISPLAY, ids: [], change });
     context.notify();
   }
 
-  // A closed dropdown: the option's value, and a click opens its choices
   /**
+   * A closed dropdown: the option's value, and a click opens its choices
    * @param {Theme} theme
-   * @param {"by" | "completed"} name
+   * @param {DropdownName} name
    */
   #dropdown(theme, name) {
     return h_flex()
@@ -83,7 +84,7 @@ export class DisplayOptions {
         .min_w(0)
         .truncate()
         .child(OPTIONS[name].find(({ id }) => id === this.display[name])?.label ?? this.display[name]))
-      .child(svg(shipped("chevron-down"))
+      .child(svg(herdrIcon("chevron-down"))
         .size(13)
         .flex_none()
         .text_color(theme.muted));
@@ -91,17 +92,18 @@ export class DisplayOptions {
 
   /** @param {Theme} theme */
   render(theme) {
-    const display = this.display, field = this.openDropdown;
+    const display = this.display;
+    const openDropdown = this.openDropdown;
     /** @type {(change: Partial<Display>) => OnClick} */
-    const set = (change) => (_event, context) => this.set(change, context);
+    const applyOnClick = (change) => (_event, context) => this.applyChange(change, context);
     const root = frame(theme, "display-options", this.handle);
     // The popup cannot grow, so an open dropdown's choices replace the popup's content until one is picked
-    if (field) {
+    if (openDropdown) {
       /** @param {string} value */
-      const pick = (value) => set(/** @type {Partial<Display>} */ ({ [field]: value }));
-      return root.children(OPTIONS[field].map(({ id: value, label }) =>
+      const pick = (value) => applyOnClick(/** @type {Partial<Display>} */ ({ [openDropdown]: value }));
+      return root.children(OPTIONS[openDropdown].map(({ id: value, label }) =>
         item(theme, value, [div()
-          .child(label)], pick(value), display[field] === value)
+          .child(label)], pick(value), display[openDropdown] === value)
           .h(21)));
     }
     /**
@@ -109,7 +111,7 @@ export class DisplayOptions {
      * @param {NativeElement[]} controls
      */
     const line = (label, controls) => optionLine(theme, label, controls);
-    /** @param {"by" | "completed"} name */
+    /** @param {DropdownName} name */
     const dropdown = (name) => this.#dropdown(theme, name);
     const direction = div()
       .id("direction")
@@ -122,7 +124,7 @@ export class DisplayOptions {
       .cursor_pointer()
       .text_color(theme.foreground)
       .hover((style) => style.bg(theme.hover))
-      .on_click(set({ reversed: !display.reversed }))
+      .on_click(applyOnClick({ reversed: !display.reversed }))
       .child(svg(icon(display.reversed ? "sort-up" : "sort-down"))
         .size(16));
     const knob = div()
@@ -140,7 +142,7 @@ export class DisplayOptions {
       .rounded_full()
       .cursor_pointer()
       .bg(display.recency ? theme.accent : theme.input)
-      .on_click(set({ recency: !display.recency }))
+      .on_click(applyOnClick({ recency: !display.recency }))
       .children(display.recency ? [div()
         .flex_1(), knob] : [knob]);
     return root.py(8)

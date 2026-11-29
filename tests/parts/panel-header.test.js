@@ -1,22 +1,23 @@
 import { describe, it } from "node:test";
 import { find, hover, icons, press, send, text, walk } from "../host/elements.js";
 import { host } from "../host/herdr.js";
-import { closed, opened } from "../../mods/linear-panel/channel.js";
+import { addOpenPopup, removeOpenPopup } from "../../mods/linear-panel/channel.js";
 import { mountOverlay } from "../host/mount.js";
-import { BACK, NEXT_CYCLE, at, detail, mr, sampleIssues, settled, startPanel } from "../fixtures.js";
+import { BACK, NEXT_CYCLE, at, mergeRequest, pullRequestDetails, sampleIssues, settled, startPanel }
+  from "../fixtures.js";
 import assert from "node:assert/strict";
-import { CHOICES_CHROME_PX, ROW_PX, RULE_PX, clickOn, enter, iconOf, row, withoutKey } from "./panel-helpers.js";
+import { CHOICES_CHROME_PX, ROW_PX, RULE_PX, clickOn, enter, iconOf, row, startWithoutKey } from "./panel-helpers.js";
 import { TOOLTIP_DELAY_MS } from "../../mods/linear-panel/parts/hints.js";
 import { KEYCAP_MIN_WIDTH_PX } from "../../mods/linear-panel/ui.js";
 
 describe("header", () => {
   it("is only there while the key is being set up, and the list starts at the top of the panel", async () => {
     assert.equal(find((await startPanel()).draw(), "home"), null);
-    assert.notEqual(find((await withoutKey()).draw(), "home"), null);
+    assert.notEqual(find((await startWithoutKey()).draw(), "home"), null);
   });
 
   it("brings the tracker's app to the front from its name, its site when the app is missing", async () => {
-    const panel = await withoutKey();
+    const panel = await startWithoutKey();
     host.exec = (command, args) => (args[0] === "-a" ? { code: 1 } : {});
     clickOn(panel, "home");
     await settled();
@@ -24,7 +25,7 @@ describe("header", () => {
   });
 
   it("shows the tracker's logo before its name, as a picture", async () => {
-    const panel = await withoutKey();
+    const panel = await startWithoutKey();
     const [picture, name] = find(panel.draw(), "home").$.children;
     assert.deepEqual([picture.$.kind, picture.$.args[0], name],
       ["image", "mods/linear-panel/brand/logo-light.svg", "Linear"]);
@@ -50,7 +51,8 @@ describe("header", () => {
   it("shows a control's name and shortcut while the pointer is on it", async () => {
     const panel = await startPanel();
     enter(panel);
-    const root = panel.draw(), reload = find(root, "reload");
+    const root = panel.draw();
+    const reload = find(root, "reload");
     send(root, reload, "on_mouse_move", { ...at(1270, 60), bounds: { x: 1260, y: 48, width: 26, height: 26 } },
       panel.context);
     assert.doesNotMatch(text(panel.draw()), /Reload R$/);
@@ -64,7 +66,7 @@ describe("header", () => {
   it("centers a tooltip under its control, and holds it against the panel's edge near one", async () => {
     const panel = await startPanel();
     enter(panel);
-    const rest = (id, bounds) => {
+    const tooltipFor = (id, bounds) => {
       const root = panel.draw();
       send(root, find(root, id), "on_mouse_move", { ...at(bounds.x, bounds.y), bounds }, panel.context);
       // The fake app hands one event, with the control's bounds, to every element around it: the panel is told its
@@ -74,13 +76,13 @@ describe("header", () => {
       return find(panel.draw(), "tooltip");
     };
     // In the middle of the panel: a row as wide as the nearer edge allows on each side, the tooltip in its middle
-    const centered = rest("view-all", { x: 1070, y: 90, width: 60, height: 28 });
+    const centered = tooltipFor("view-all", { x: 1070, y: 90, width: 60, height: 28 });
     assert.deepEqual([centered.$.style.left, centered.$.style.w, centered.$.style.justify_center, centered.$.style.top],
       [0, 400, true, 84]);
     assert.equal(text(centered), "My issues 2");
     hover(find(panel.draw(), "view-all"), false, panel.context);
     // By the right edge: against it
-    const held = rest("reload", { x: 1260, y: 48, width: 26, height: 26 });
+    const held = tooltipFor("reload", { x: 1260, y: 48, width: 26, height: 26 });
     assert.deepEqual([held.$.style.right, held.$.style.left, held.$.style.top, text(held)],
       [4, undefined, 40, "Reload R"]);
   });
@@ -112,7 +114,8 @@ describe("header", () => {
       const panel = await startPanel();
       enter(panel);
       const rest = (id) => {
-        const root = panel.draw(), bounds = { x: 1090, y: 190, width: 18, height: 18 };
+        const root = panel.draw();
+        const bounds = { x: 1090, y: 190, width: 18, height: 18 };
         send(root, find(root, id), "on_mouse_move", { ...at(1100, 200), bounds }, panel.context);
         enter(panel);
       };
@@ -147,28 +150,30 @@ describe("header", () => {
       panel.context.elapse();
     };
     // A held key shows in the lit text color
-    const caps = () => [...walk(find(panel.draw(), "tooltip"))]
+    const keycapColors = () => [...walk(find(panel.draw(), "tooltip"))]
       .filter((node) => node.$.style.min_w === KEYCAP_MIN_WIDTH_PX)
       .map((node) => node.$.style.text_color);
     rest();
-    assert.deepEqual(caps(), ["theme.muted", "theme.muted"]);
+    assert.deepEqual(keycapColors(), ["theme.muted", "theme.muted"]);
     press(panel.draw(), "e", panel.context, { shift: true });
     assert.equal(host.overlays.at(-1).props.page, "estimate");
     mountOverlay().view.close();
     rest();
-    assert.deepEqual(caps(), ["theme.muted", "theme.muted"]);
+    assert.deepEqual(keycapColors(), ["theme.muted", "theme.muted"]);
     press(panel.draw(), "e", panel.context, { shift: true });
-    const picker = mountOverlay(), drawn = picker.draw();
+    const picker = mountOverlay();
+    const drawn = picker.draw();
     send(drawn, drawn, "on_mouse_down_out", at(100, 100), picker.context);
     picker.view.close();
     rest();
-    assert.deepEqual(caps(), ["theme.muted", "theme.muted"]);
+    assert.deepEqual(keycapColors(), ["theme.muted", "theme.muted"]);
   });
 
   it("shows no tooltip on a control that was pressed, until the pointer has left it", async () => {
     const panel = await startPanel();
     enter(panel);
-    const root = panel.draw(), bounds = { x: 1090, y: 190, width: 18, height: 18 };
+    const root = panel.draw();
+    const bounds = { x: 1090, y: 190, width: 18, height: 18 };
     const control = find(root, "priority-back-1");
     send(root, control, "on_mouse_down:left", at(1100, 200), panel.context);
     send(root, control, "on_mouse_move", { ...at(1100, 200), bounds }, panel.context);
@@ -183,13 +188,14 @@ describe("header", () => {
   it("keeps a pressed control's tooltip away while a popup covers it, and after the popup goes", async () => {
     const panel = await startPanel();
     enter(panel);
-    const root = panel.draw(), bounds = { x: 1090, y: 190, width: 18, height: 18 };
+    const root = panel.draw();
+    const bounds = { x: 1090, y: 190, width: 18, height: 18 };
     const control = find(root, "priority-back-1");
     send(root, control, "on_mouse_down:left", at(1100, 200), panel.context);
-    opened("menu");
+    addOpenPopup("menu");
     // The popup opens over the control, which is told the pointer left it
     hover(control, false, panel.context);
-    closed("menu");
+    removeOpenPopup("menu");
     send(root, control, "on_mouse_move", { ...at(1100, 200), bounds }, panel.context);
     panel.context.elapse();
     assert.equal(find(panel.draw(), "tooltip"), null);
@@ -227,7 +233,7 @@ describe("header", () => {
     assert.equal(host.overlays[0].height, CHOICES_CHROME_PX + 5 * ROW_PX + RULE_PX);
   });
 
-  it("tells on a row's cycle its capacity, how much is done, the weekdays left", async () => {
+  it("shows in a row's cycle tooltip its capacity, its progress and the weekdays left", async () => {
     const panel = await startPanel();
     enter(panel);
     const root = panel.draw();
@@ -240,13 +246,14 @@ describe("header", () => {
     assert.deepEqual(icons(tooltip), ["view-cycle", "status-started-6"]);
   });
 
-  it("tells on a cycle to come the points planned in it, asked of the tracker, and its days", async () => {
+  it("shows in a future cycle's tooltip the points planned in it, asked of the tracker, and its days", async () => {
     const issues = sampleIssues();
     // BACK-2 has no estimate: it counts for the team's default, 1
     for (const id of ["back-2", "back-10"]) issues.find((issue) => issue.id === id).cycle = NEXT_CYCLE;
     const panel = await startPanel({ issues, app: { stored: { view: "all" } } });
     enter(panel);
-    const root = panel.draw(), mark = find(root, "cycle-back-2");
+    const root = panel.draw();
+    const mark = find(root, "cycle-back-2");
     hover(mark, true, panel.context);
     send(root, mark, "on_mouse_move", { ...at(1240, 200), bounds: { x: 1225, y: 190, width: 34, height: 20 } },
       panel.context);
@@ -260,25 +267,26 @@ describe("header", () => {
   });
 
   // BACK-1 has one merged MR, BACK-2 a merged one and an open one
-  const FRONT = mr("gitlab", "worklife-io/nuxt-frontend", 3463, "merged"),
-    IAM = mr("gitlab", "worklife-io/iam", 599, "merged"), PHOENIX = mr("github", "WorklifeCare/phoenix", 47, "open");
-  function withMerges() {
+  const frontendMerge = mergeRequest("gitlab", "worklife-io/nuxt-frontend", 3463, "merged");
+  const iamMerge = mergeRequest("gitlab", "worklife-io/iam", 599, "merged");
+  const phoenixMerge = mergeRequest("github", "WorklifeCare/phoenix", 47, "open");
+  function issuesWithMerges() {
     const issues = sampleIssues();
-    issues[0].attachments.nodes = [FRONT];
-    issues[1].attachments.nodes = [IAM, PHOENIX];
+    issues[0].attachments.nodes = [frontendMerge];
+    issues[1].attachments.nodes = [iamMerge, phoenixMerge];
     return issues;
   }
-  const colors = (node) => [...walk(node)].filter((child) => child.$.kind === "svg")
+  const iconColors = (node) => [...walk(node)].filter((child) => child.$.kind === "svg")
     .map((child) => child.$.style.text_color);
 
   it("shows an issue's MRs left of its cycle, colored by whether they are merged", async () => {
-    const panel = await startPanel({ issues: withMerges(), app: { stored: { view: "all" } } });
+    const panel = await startPanel({ issues: issuesWithMerges(), app: { stored: { view: "all" } } });
     const root = panel.draw();
     assert.equal(text(find(root, "merges-back-1")), "!3463");
-    assert.deepEqual(colors(find(root, "merges-back-1")), ["#5e6ad2"]);
+    assert.deepEqual(iconColors(find(root, "merges-back-1")), ["#5e6ad2"]);
     // Some merged, some not: the icon is half blue, half green
     assert.equal(text(find(root, "merges-back-2")), "2 PRs");
-    assert.deepEqual(colors(find(root, "merges-back-2")), ["#5e6ad2", "#4cb782"]);
+    assert.deepEqual(iconColors(find(root, "merges-back-2")), ["#5e6ad2", "#4cb782"]);
     assert.deepEqual(icons(find(root, "merges-back-2")), ["git-pull-request", "git-pull-request"]);
     const ids = [...walk(row(root, "back-1"))].map((node) => node.$.id);
     assert.ok(ids.indexOf("merges-back-1") < ids.indexOf("cycle-back-1"));
@@ -286,17 +294,17 @@ describe("header", () => {
   });
 
   it("opens every MR of an issue in the browser on a click on its chip, and nothing else", async () => {
-    const panel = await startPanel({ issues: withMerges(), app: { stored: { view: "all" } } });
+    const panel = await startPanel({ issues: issuesWithMerges(), app: { stored: { view: "all" } } });
     clickOn(panel, "merges-back-2");
     await settled();
-    assert.deepEqual(host.ran.slice(-2), [IAM, PHOENIX]
+    assert.deepEqual(host.ran.slice(-2), [iamMerge, phoenixMerge]
       .map(({ metadata }) => ({ command: "open", args: [metadata.url], options: {} })));
     assert.equal(host.ran.some((ran) => ran.args[0]?.startsWith("linear://")), false);
     assert.equal(host.overlays.length, 0);
   });
 
   it("does nothing on a right-click on an issue's MRs: no issue menu", async () => {
-    const panel = await startPanel({ issues: withMerges() });
+    const panel = await startPanel({ issues: issuesWithMerges() });
     enter(panel);
     const root = panel.draw();
     send(root, find(root, "merges-back-1"), "on_mouse_down:right", at(1200, 200), panel.context);
@@ -306,7 +314,7 @@ describe("header", () => {
   it("asks the tracker for an issue's MR details when the pointer comes on its chip, once per load",
     async (testContext) => {
       testContext.mock.timers.enable({ apis: ["Date"], now: Date.now() });
-      const panel = await startPanel({ issues: withMerges() });
+      const panel = await startPanel({ issues: issuesWithMerges() });
       const point = () => hover(find(panel.draw(), "merges-back-2"), true, panel.context);
       point();
       await panel.context.idle();
@@ -316,7 +324,7 @@ describe("header", () => {
       // By number and repository: numbers alone match the MRs of many other repositories
       assert.deepEqual(asked()
         .map((request) => request.variables), [{ numbers: [599, 47], repos: ["iam", "phoenix"] }]);
-      // A load tells its answers from older ones by the time: let a millisecond pass
+      // Each load stamps its answers with the time, to tell them from older ones: let a millisecond pass
       testContext.mock.timers.tick(2);
       press(panel.draw(), "r", panel.context);
       await panel.context.idle();
@@ -328,7 +336,8 @@ describe("header", () => {
   // The tooltip of a row's MRs, once the tracker has answered unless `waiting`
   async function mergeCard(panel, id, { waiting = false } = {}) {
     enter(panel);
-    const root = panel.draw(), mark = find(root, `merges-${id}`);
+    const root = panel.draw();
+    const mark = find(root, `merges-${id}`);
     hover(mark, true, panel.context);
     send(root, mark, "on_mouse_move", { ...at(1200, 200), bounds: { x: 1180, y: 190, width: 50, height: 20 } },
       panel.context);
@@ -337,45 +346,46 @@ describe("header", () => {
     return find(panel.draw(), "tooltip");
   }
 
-  it("tells on one MR its title, author, repository, when it was merged, its changes and its reviewers", async () => {
-    const panel = await startPanel({ issues: withMerges() });
-    panel.server.details = [detail(FRONT.metadata.url)];
+  it("shows in one MR's tooltip its title, author, repository, merge time, changes and reviewers", async () => {
+    const panel = await startPanel({ issues: issuesWithMerges() });
+    panel.server.details = [pullRequestDetails(frontendMerge.metadata.url)];
     const card = await mergeCard(panel, "back-1");
     assert.match(text(card), /^Change 3463 BE nuxt-frontend!3463 Merged \d+\w+ ago · 6 files \+41 -4 KO$/);
     // The merged icon, then the check of a reviewer who approved
     assert.deepEqual(icons(card), ["git-merge", "check"]);
   });
 
-  it("tells on one MR that its changes are coming while the tracker has not answered, and nothing if it fails",
+  it("shows in one MR's tooltip an ellipsis for its changes until the tracker answers, and nothing if it fails",
     async () => {
-      const panel = await startPanel({ issues: withMerges() });
+      const panel = await startPanel({ issues: issuesWithMerges() });
       assert.match(text(await mergeCard(panel, "back-1", { waiting: true })), /Merged \d+\w+ ago · …$/);
-      const failing = await startPanel({ issues: withMerges() });
+      const failing = await startPanel({ issues: issuesWithMerges() });
       failing.server.error = "Cannot query field \"pullRequests\"";
       assert.match(text(await mergeCard(failing, "back-1")), /Merged \d+\w+ ago$/);
       // The tracker does not document this query, so its failure shows no error in the panel
       assert.doesNotMatch(text(failing.draw()), /Could not load/);
     });
 
-  it("tells on several MRs each one's title, repository and reviewers, eight at most", async (testContext) => {
+  it("shows in several MRs' tooltip each one's title, repository and reviewers, eight at most", async (testContext) => {
     testContext.mock.timers.enable({ apis: ["Date"], now: Date.now() });
-    const issues = withMerges();
-    issues[1].attachments.nodes.push(mr("gitlab", "worklife-io/graphql", 1300, "inReview"));
+    const issues = issuesWithMerges();
+    issues[1].attachments.nodes.push(mergeRequest("gitlab", "worklife-io/graphql", 1300, "inReview"));
     const panel = await startPanel({ issues });
-    const decided = (name) => ({ lastSubmittedDecision: "commented", reviewer: { displayName: name } });
+    const commentedBy = (name) => ({ lastSubmittedDecision: "commented", reviewer: { displayName: name } });
     panel.server.details = [
-      detail(PHOENIX.metadata.url, { reviewerStates: [decided("Codex"), decided("Claude"),
+      pullRequestDetails(phoenixMerge.metadata.url, { reviewerStates: [commentedBy("Codex"), commentedBy("Claude"),
         { lastSubmittedDecision: null, reviewer: { displayName: "fx" } }] }),
-      detail(IAM.metadata.url, { reviewerStates: [decided("amalchaker")] }),
+      pullRequestDetails(iamMerge.metadata.url, { reviewerStates: [commentedBy("amalchaker")] }),
       // Another repository's MR with the same number: not this issue's
-      detail("https://gitlab.com/worklife-io/other/-/merge_requests/47", { reviewerStates: [decided("nobody")] }),
+      pullRequestDetails("https://gitlab.com/worklife-io/other/-/merge_requests/47",
+        { reviewerStates: [commentedBy("nobody")] }),
     ];
     const card = await mergeCard(panel, "back-2");
     assert.equal(text(card), "Change 599 BE worklife-io/iam!599 · Reviewed by amalchaker "
       + "Change 47 BE WorklifeCare/phoenix#47 · Reviewed by Codex and Claude Change 1300 BE worklife-io/graphql!1300");
     assert.deepEqual(icons(card), ["git-merge", "git-pull-request", "git-pull-request"]);
     issues[1].attachments.nodes.push(
-      ...[1, 2, 3, 4, 5, 6].map((number) => mr("gitlab", "worklife-io/iam", number, "open")));
+      ...[1, 2, 3, 4, 5, 6].map((number) => mergeRequest("gitlab", "worklife-io/iam", number, "open")));
     testContext.mock.timers.tick(2);
     press(panel.draw(), "r", panel.context);
     await panel.context.idle();
@@ -383,11 +393,11 @@ describe("header", () => {
     assert.match(text(await mergeCard(panel, "back-2")), / 1 more$/);
   });
 
-  it("keeps what the tracker tells of MRs when some of it comes incomplete, and only submitted reviews", async () => {
-    const panel = await startPanel({ issues: withMerges() });
+  it("keeps the MR details that arrive when others are missing, and shows only submitted reviews", async () => {
+    const panel = await startPanel({ issues: issuesWithMerges() });
     panel.server.details = [
-      detail(IAM.metadata.url, { diffStats: null }),
-      detail(PHOENIX.metadata.url, { reviewerStates: [
+      pullRequestDetails(iamMerge.metadata.url, { diffStats: null }),
+      pullRequestDetails(phoenixMerge.metadata.url, { reviewerStates: [
         { lastSubmittedDecision: "pending", reviewer: { displayName: "drafting" } },
         { lastSubmittedDecision: "approved", reviewer: null },
         { lastSubmittedDecision: "commented", reviewer: { displayName: "Codex" } },
@@ -401,23 +411,25 @@ describe("header", () => {
   it("names what a click on a row's priority does, and its key", async () => {
     const panel = await startPanel();
     enter(panel);
-    const root = panel.draw(), bounds = { x: 930, y: 193, width: 14, height: 14 };
+    const root = panel.draw();
+    const bounds = { x: 930, y: 193, width: 14, height: 14 };
     send(root, find(root, "priority-back-1"), "on_mouse_move", { ...at(937, 200), bounds }, panel.context);
     panel.context.elapse();
     assert.equal(text(find(panel.draw(), "tooltip")), "Change priority P");
   });
 
-  it("tells on a row's status how long the issue has been in each status, asked of the tracker once", async () => {
+  it("shows in a row's status tooltip the time spent in each status, asked of the tracker once", async () => {
     const panel = await startPanel();
     const state = (name) => BACK.states.find((candidate) => candidate.name === name);
-    const ago = (hours) => new Date(Date.now() - hours * 3_600_000).toISOString();
+    const hoursAgo = (hours) => new Date(Date.now() - hours * 3_600_000).toISOString();
     panel.server.history = [
-      { state: state("In Progress"), startedAt: ago(73), endedAt: null },
-      { state: state("Todo"), startedAt: ago(75), endedAt: ago(73) },
+      { state: state("In Progress"), startedAt: hoursAgo(73), endedAt: null },
+      { state: state("Todo"), startedAt: hoursAgo(75), endedAt: hoursAgo(73) },
     ];
     enter(panel);
     const visit = () => {
-      const root = panel.draw(), mark = find(root, "status-back-1");
+      const root = panel.draw();
+      const mark = find(root, "status-back-1");
       hover(mark, true, panel.context);
       send(root, mark, "on_mouse_move", { ...at(1000, 200), bounds: { x: 1090, y: 190, width: 18, height: 18 } },
         panel.context);
@@ -427,7 +439,8 @@ describe("header", () => {
     const mark = visit();
     await panel.context.idle();
     panel.context.elapse();
-    const tooltip = find(panel.draw(), "tooltip"), [card] = tooltip.$.children;
+    const tooltip = find(panel.draw(), "tooltip");
+    const [card] = tooltip.$.children;
     assert.equal(text(card), "Time in status Todo 2h In Progress 3d Change status S");
     // Centered on the status, under it: the panel has room there for its title, two statuses and last line
     assert.deepEqual([tooltip.$.style.left, tooltip.$.style.w, tooltip.$.style.top], [0, 398, 174]);
@@ -445,7 +458,8 @@ describe("header", () => {
     const panel = await startPanel();
     enter(panel);
     panel.server.error = "No history";
-    const root = panel.draw(), mark = find(root, "status-back-1");
+    const root = panel.draw();
+    const mark = find(root, "status-back-1");
     hover(mark, true, panel.context);
     send(root, mark, "on_mouse_move", { ...at(1000, 200), bounds: { x: 990, y: 190, width: 18, height: 18 } },
       panel.context);
@@ -457,7 +471,8 @@ describe("header", () => {
   it("shows no tooltip when the pointer leaves before a second, even if it comes back", async () => {
     const panel = await startPanel();
     enter(panel);
-    const root = panel.draw(), reload = find(root, "reload");
+    const root = panel.draw();
+    const reload = find(root, "reload");
     const move = () =>
       send(root, reload, "on_mouse_move", { ...at(1270, 60), bounds: { x: 1260, y: 48, width: 26, height: 26 } },
         panel.context);
@@ -514,7 +529,8 @@ describe("a picker that does not fit below its control", () => {
     enter(panel);
     const open = async (y) => {
       host.overlays.length = 0;
-      const root = panel.draw(), control = find(root, "estimate-back-1");
+      const root = panel.draw();
+      const control = find(root, "estimate-back-1");
       send(root, control, "on_mouse_down:left", { ...at(1270, y + 10), bounds: { x: 1262, y, width: 30, height: 20 } },
         panel.context);
       send(root, control, "on_click", at(1270, y + 10), panel.context);

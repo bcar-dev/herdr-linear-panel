@@ -9,7 +9,7 @@ import { CHOICES_CHROME_PX, ROW_PX, RULE_PX, carriedOnMove, clickOn, enter, icon
 import { MENU_CHROME_PX } from "../../mods/linear-panel/parts/sizes.js";
 
 describe("views", () => {
-  it("switches to all my issues on a click, and remembers it", async () => {
+  it("switches to the My issues view on a click, and remembers it", async () => {
     const panel = await startPanel();
     clickOn(panel, "view-all");
     assert.deepEqual(identifiers(panel.draw()), ["BACK-1", "BACK-2", "WEB-7", "BACK-10", "BACK-3"]);
@@ -71,15 +71,15 @@ describe("rows", () => {
   it("brightens the priority, the estimate, the fold arrow and the group figure under the pointer, with no background",
     async () => {
       const panel = await startPanel();
-      const color = (id) => find(panel.draw(), id).$.style.text_color;
+      const textColor = (id) => find(panel.draw(), id).$.style.text_color;
       for (const [id, plain] of [["priority-back-2", "theme.muted"], ["estimate-back-1", "theme.muted"],
         ["fold-back-todo", "theme.dim"], ["total-back-todo", "theme.muted"]]) {
-        assert.equal(color(id), plain);
+        assert.equal(textColor(id), plain);
         hover(find(panel.draw(), id), true, panel.context);
-        assert.equal(color(id), "theme.foreground");
+        assert.equal(textColor(id), "theme.foreground");
         assert.deepEqual([find(panel.draw(), id).$.hover, find(panel.draw(), id).$.style.bg], [null, undefined]);
         hover(find(panel.draw(), id), false, panel.context);
-        assert.equal(color(id), plain);
+        assert.equal(textColor(id), plain);
       }
     });
 
@@ -158,9 +158,9 @@ describe("rows", () => {
     assert.deepEqual(menu.props.teams.map((team) => team.id), [BACK.id]);
     assert.deepEqual(menu.props.frame, FRAME);
     assert.equal(focuses(panel.draw()), 1);
-    const lit = panel.draw();
-    assert.equal(row(lit, "back-1").$.style.bg, "theme.hover");
-    hover(row(lit, "back-2"), true, panel.context);
+    const drawn = panel.draw();
+    assert.equal(row(drawn, "back-1").$.style.bg, "theme.hover");
+    hover(row(drawn, "back-2"), true, panel.context);
     assert.equal(row(panel.draw(), "back-2").$.style.bg, undefined);
   });
 
@@ -192,7 +192,7 @@ describe("rows", () => {
     assert.deepEqual(alone.props.issues.map((issue) => issue.identifier), ["BACK-2"]);
   });
 
-  it("answers the pointer again once the popup has closed", async () => {
+  it("responds to the pointer again once the popup has closed", async () => {
     const panel = await startPanel();
     const root = panel.draw();
     send(root, row(root, "back-1"), "on_mouse_down:right", at(950, 200), panel.context);
@@ -251,7 +251,8 @@ describe("a property's choices from a row", () => {
   it("open right below the control pressed, and at the pointer on a right-click", async () => {
     const panel = await startPanel();
     enter(panel);
-    const root = panel.draw(), control = find(root, "estimate-back-1");
+    const root = panel.draw();
+    const control = find(root, "estimate-back-1");
     const bounds = { x: 1262, y: 190, width: 30, height: 20 };
     send(root, control, "on_mouse_down:left", { ...at(1270, 200), bounds }, panel.context);
     send(root, control, "on_click", at(1270, 200), panel.context);
@@ -330,10 +331,10 @@ describe("the total of the view", () => {
 
   it("switches the mode of the total and of every group on a click, and brightens under the pointer", async () => {
     const panel = await startPanel();
-    const figure = () => find(panel.draw(), "total-view").$.style.text_color;
-    assert.equal(figure(), "theme.muted");
+    const figureColor = () => find(panel.draw(), "total-view").$.style.text_color;
+    assert.equal(figureColor(), "theme.muted");
     hover(find(panel.draw(), "total-view"), true, panel.context);
-    assert.equal(figure(), "theme.foreground");
+    assert.equal(figureColor(), "theme.foreground");
     clickOn(panel, "total-view");
     assert.equal(text(find(panel.draw(), "total-view")), "3 issues");
     assert.match(text(find(panel.draw(), "issues")), /In Progress 1/);

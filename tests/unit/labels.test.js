@@ -6,12 +6,12 @@ import { blocks, childrenOf, frequent, groupOf, matching,
 const label = (id, name, more = {}) => ({ id, name, color: "#fff", isGroup: false, parent: null, team: null, ...more });
 const ALL = [label("a", "OKR"), label("g", "Ticket type", { isGroup: true, team: { id: "t" } }),
   label("s", "Spec", { parent: { id: "g" }, team: { id: "t" } }), label("b", "Repo", { team: { id: "t" } })];
-const worn = (...ids) => ({ labels: { nodes: ids.map((id) => ({ id })) } });
+const labeled = (...ids) => ({ labels: { nodes: ids.map((id) => ({ id })) } });
 
 describe("labels", () => {
   it("lists as frequent the labels worn on more than one issue, most worn first", () => {
-    assert.deepEqual(frequent([worn("a", "b"), worn("a", "b"), worn("b"), worn("s")], ALL), ["b", "a"]);
-    assert.deepEqual(frequent([worn("a")], ALL), []);
+    assert.deepEqual(frequent([labeled("a", "b"), labeled("a", "b"), labeled("b"), labeled("s")], ALL), ["b", "a"]);
+    assert.deepEqual(frequent([labeled("a")], ALL), []);
   });
 
   it("finds the wearable labels whose name has the query, groups left out", () => {
@@ -49,11 +49,11 @@ describe("wornRows", () => {
 });
 
 describe("the order of the labels", () => {
-  const named = (name, more = {}) => label(name, name, { team: { id: "t" }, ...more });
-  const sub = (name) => label(name, name, { parent: { id: "Repo" } });
-  const mixed = [named("incident"), named("Repo", { isGroup: true }), named("EPIC"),
-    named("Flow Alerts", { isGroup: true }), named("Legal"), named("Ticket type", { isGroup: true }), named("Data"),
-    sub("Sub estimation"), sub("Background task"), sub("client urgence")];
+  const teamLabel = (name, more = {}) => label(name, name, { team: { id: "t" }, ...more });
+  const inRepoGroup = (name) => label(name, name, { parent: { id: "Repo" } });
+  const mixed = [teamLabel("incident"), teamLabel("Repo", { isGroup: true }), teamLabel("EPIC"),
+    teamLabel("Flow Alerts", { isGroup: true }), teamLabel("Legal"), teamLabel("Ticket type", { isGroup: true }),
+    teamLabel("Data"), inRepoGroup("Sub estimation"), inRepoGroup("Background task"), inRepoGroup("client urgence")];
 
   it("lists the groups first, then the other labels, each alphabetically whatever the case", () => {
     const [team] = blocks(mixed, []).map(({ labels }) => labels.map(({ name }) => name));

@@ -8,13 +8,15 @@ import { capHeld } from "../lib/keys.js";
 import { textWidth, tooltipSpot, unzoomed } from "../lib/placement.js";
 import { Radius, Space, Text } from "../style.js";
 
+const BORDER_PX = 1;
 const KEYCAPS_LEAD_PX = 5;
 const KEYCAP_CHAR_WIDTH_PX = 7;
 const KEYCAP_PADDING_PX = 2 * KEYCAP_SIDE_PADDING_PX;
 const LABEL_CHAR_WIDTH_PX = 6.3;
+const LABEL_LINE_HEIGHT_PX = 26;
+const PADDING_X_PX = 9;
+const RULE_HEIGHT_PX = 1;
 export const TOOLTIP_DELAY_MS = 1000;
-const TOOLTIP_FRAME_HEIGHT_PX = 28;
-const TOOLTIP_FRAME_WIDTH_PX = 20;
 const TOOLTIP_WARM_MS = 500;
 
 /** @type {(keyof KeyEvent["modifiers"])[]} */
@@ -28,41 +30,45 @@ export class Hints {
   tooltip = null;
   /** @type {Tooltip | null} */
   #waiting = null;
-  // The tooltips of the render under way
-  /** @type {Set<string>} */
+  /**
+   * The ids of the tooltips drawn in the current render
+   * @type {Set<string>}
+   */
   #drawnIds = new Set();
-  // Until this time, hovering a control shows its tooltip right away
+  /** Until this time, hovering a control shows its tooltip right away */
   #noDelayUntil = 0;
   /** @type {string | null} */
   #hovered = null;
   /** @type {string | null} */
   #pressed = null;
 
-  // `covered()` says whether something is open over the panel (a popup): the pointer is then taken from the controls
-  // beneath it, which are told it left without its having left them, and a pressed control stays pressed
-  /** @param {() => boolean} [covered] */
-  constructor(covered = () => false) { this.#covered = covered; }
-  #covered;
+  /**
+   * `isCovered()` returns whether a popup is open over the panel. The controls under a popup hear that the pointer
+   * left although it did not, so a pressed control stays pressed while covered
+   * @param {() => boolean} [isCovered]
+   */
+  constructor(isCovered = () => false) { this.#isCovered = isCovered; }
+  #isCovered;
 
   begin() { this.#drawnIds = new Set(); }
 
   /** @type {{ modifiers: KeyEvent["modifiers"], key: string | null }} */
-  held = NOTHING_HELD;
+  heldKeys = NOTHING_HELD;
 
   forgetKeys() {
-    this.held = NOTHING_HELD;
+    this.heldKeys = NOTHING_HELD;
   }
 
-  // The panel never hears the keys let go while a popup has the keyboard. A pointer move tells which modifiers are
-  // down, so the hints read them again and count any other key as let go
   /**
+   * The panel never hears the keys let go while a popup has the keyboard. A pointer move tells which modifiers are
+   * down, so the hints read them again and count any other key as let go
    * @param {KeyEvent["modifiers"]} modifiers
    * @param {Context} context
    */
   pointerMoved(modifiers, context) {
-    const { held } = this;
-    if (held.key === null && MODIFIER_NAMES.every((name) => held.modifiers[name] === modifiers[name])) return;
-    this.keys(modifiers, null, context);
+    const { heldKeys } = this;
+    if (heldKeys.key === null && MODIFIER_NAMES.every((name) => heldKeys.modifiers[name] === modifiers[name])) return;
+    this.noteKeys(modifiers, null, context);
   }
 
   /**
@@ -70,23 +76,23 @@ export class Hints {
    * @param {string | null} key the key that went down, null when it went up or only a modifier changed
    * @param {Context} context
    */
-  keys(modifiers, key, context) {
-    this.held = { modifiers, key };
+  noteKeys(modifiers, key, context) {
+    this.heldKeys = { modifiers, key };
     if (this.tooltip?.caps.length) context.notify();
   }
 
-  // A control that went away while the pointer was on it is never told the pointer left
-  showing() {
+  /** A control that went away while the pointer was on it is never told the pointer left */
+  shownTooltip() {
     if (this.tooltip && !this.#drawnIds.has(this.tooltip.id)) this.tooltip = null;
     if (this.#waiting && !this.#drawnIds.has(this.#waiting.id)) this.#waiting = null;
     return this.tooltip;
   }
 
-  // The element needs an id. Pass `id` to tell tooltips apart when several controls share a label. `body(theme)`
-  // draws more above the label, or answers null for nothing. Under a body, an empty label leaves the tooltip to the
-  // body alone. An element takes one hover handler and the tooltip needs it, so the tooltip's handler runs `hover` for
-  // the element's own use
   /**
+   * The element needs an id. Pass `id` to tell tooltips apart when several controls share a label. `body(theme)`
+   * draws more above the label, or returns null for nothing. Under a body, an empty label leaves the tooltip to the
+   * body alone. An element takes one hover handler and the tooltip needs it, so the tooltip's handler runs `hover` for
+   * the element's own use
    * @param {NativeElement} element
    * @param {string} label
    * @param {{
@@ -120,7 +126,7 @@ export class Hints {
         hover?.(hovered, context);
         if (hovered) { this.#hovered = id; return; }
         if (this.#hovered === id) this.#hovered = null;
-        if (this.#pressed === id && !this.#covered()) this.#pressed = null;
+        if (this.#pressed === id && !this.#isCovered()) this.#pressed = null;
         if (this.#waiting?.id === id) this.#waiting = null;
         if (this.tooltip?.id !== id) return;
         this.tooltip = null;
@@ -140,8 +146,10 @@ export class Hints {
     if (this.tooltip) { this.tooltip = null; context.notify(); }
   }
 
-  // A control gives this to its own press handler, since that one stops the press and the tooltip's own never sees it
-  /** @param {Context} context */
+  /**
+   * A control gives this to its own press handler, since that one stops the press and the tooltip's own never sees it
+   * @param {Context} context
+   */
   press(context) {
     if (this.#hovered) this.#press(this.#hovered, context);
   }
@@ -151,17 +159,18 @@ export class Hints {
     this.#noDelayUntil = 0;
   }
 
-  // Drawn inside the panel: a mod cannot draw outside its block. `frame` is the panel's bounds
   /**
+   * Drawn inside the panel: a mod cannot draw outside its block. `frame` is the panel's bounds
    * @param {Theme} theme
    * @param {Bounds} frame
    */
   draw(theme, frame) {
-    // There is one: the panel draws it only when `showing` answered it
+    // The panel calls `draw` only when `showing` returned a tooltip
     const { label, caps, side, bounds, body } = /** @type {Tooltip} */ (this.tooltip);
-    const card = body?.(theme) ?? null, lined = !card || label !== "";
+    const card = body?.(theme) ?? null;
+    const hasLabelLine = !card || label !== "";
     const line = h_flex()
-      .h(26)
+      .h(LABEL_LINE_HEIGHT_PX)
       .flex_none()
       .gap(Space.M)
       .items_center()
@@ -171,9 +180,9 @@ export class Hints {
       .when(card !== null, (element) => element.child(div()
         .flex_1()))
       .when(caps.length > 0,
-        (element) => element.child(keycaps(theme, caps, (cap) => capHeld(cap, this.held, isMac()))));
+        (element) => element.child(keycaps(theme, caps, (cap) => capHeld(cap, this.heldKeys, isMac()))));
     const box = v_flex()
-      .px(9)
+      .px(PADDING_X_PX)
       .flex_none()
       .rounded(Radius.CARD)
       .bg(theme.popover)
@@ -183,34 +192,51 @@ export class Hints {
       .text_size(Text.SMALL)
       .text_color(theme.foreground)
       .children(card ? [card.element] : [])
-      .children(lined ? [...(card ? [div()
-        .h(1)
+      .children(hasLabelLine ? [...(card ? [div()
+        .h(RULE_HEIGHT_PX)
         .flex_none()
         .bg(theme.border)] : []), line] : []);
-    const lineWidth = textWidth(label, LABEL_CHAR_WIDTH_PX) + caps.reduce(
+    const capsWidth = caps.reduce(
       (sum, cap) => sum + Space.XS +
         Math.max(KEYCAP_MIN_WIDTH_PX, KEYCAP_PADDING_PX + textWidth(cap, KEYCAP_CHAR_WIDTH_PX)),
       caps.length ? KEYCAPS_LEAD_PX : 0);
-    // With the padding and the border; under a body, with its rule too
-    const size = { width: Math.max(lineWidth, card?.width ?? 0) + TOOLTIP_FRAME_WIDTH_PX,
-      height: (card ? card.height + (lined ? 1 : 0) : 0) + (lined ? TOOLTIP_FRAME_HEIGHT_PX : 2) };
-    // The control and the panel are known in window pixels; the tooltip is placed in the pixels of a style
-    const scale = zoom(), within = unzoomed(frame, scale);
-    const { left, right, center, top, bottom } = tooltipSpot(unzoomed(bounds, scale), within, side, size);
-    // Centered, the tooltip sits in the middle of a row that reaches as far on each side of the control's middle as
-    // the nearer edge of the panel: its own width, which is only reckoned, does not shift it
-    const reach = Math.min(center ?? 0, within.width - (center ?? 0));
-    const across = center !== undefined ? h_flex()
+    const lineWidth = textWidth(label, LABEL_CHAR_WIDTH_PX) + capsWidth;
+    const cardHeight = card ? card.height + (hasLabelLine ? RULE_HEIGHT_PX : 0) : 0;
+    const size = {
+      width: Math.max(lineWidth, card?.width ?? 0) + 2 * (PADDING_X_PX + BORDER_PX),
+      height: cardHeight + (hasLabelLine ? LABEL_LINE_HEIGHT_PX : 0) + 2 * BORDER_PX,
+    };
+    // Bounds come in window pixels; styles take unzoomed pixels
+    const scale = zoom();
+    const panelBounds = unzoomed(frame, scale);
+    const spot = tooltipSpot(unzoomed(bounds, scale), panelBounds, side, size);
+    const placed = placeAcross(box, spot, panelBounds.width)
+      .id("tooltip");
+    return spot.top === undefined ? placed.bottom(spot.bottom) : placed.top(spot.top);
+  }
+}
+
+/**
+ * A centered tooltip sits in a row centered on the control and reaching the nearer edge of the panel on both sides, so
+ * its width, which is only estimated, cannot shift it off center
+ * @param {NativeElement} box
+ * @param {TooltipSpot} spot
+ * @param {number} panelWidth
+ */
+function placeAcross(box, { left, right, center }, panelWidth) {
+  if (center !== undefined) {
+    const reach = Math.min(center, panelWidth - center);
+    return h_flex()
       .absolute()
       .left(center - reach)
       .w(2 * reach)
       .justify_center()
-      .child(box)
-      : left !== undefined ? box.absolute()
-        .left(left)
-      : box.absolute()
-        .right(right);
-    const placed = across.id("tooltip");
-    return top === undefined ? placed.bottom(bottom) : placed.top(top);
+      .child(box);
   }
+  if (left !== undefined) {
+    return box.absolute()
+      .left(left);
+  }
+  return box.absolute()
+    .right(right);
 }

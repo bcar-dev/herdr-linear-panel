@@ -3,41 +3,33 @@ import { PRIORITIES } from "../config.js";
 import { Property, RequestKind } from "../enums.js";
 import { assigneeRows } from "./assignees.js";
 import { CycleTense, cycleName, cycleNote, pickable, tense } from "./cycles.js";
-import { commonCycles, commonEstimates, commonStates, estimateText, memberName, share } from "./teams.js";
+import { commonCycles, commonEstimates, commonStates, estimateText, markFor, memberName } from "./teams.js";
 
 const DIGIT_KEYS_MAX = 9;
 
 /**
- * What a row stands for, for its icon: one shape per property
+ * The value a row sets, tagged with its property. The command window draws the row's icon from it
  * @typedef {{ property: typeof Property.STATUS, state: WorkflowState }
- *   | { property: typeof Property.PRIORITY, value: number }
- *   | { property: typeof Property.ESTIMATE, value: number | null }
+ *   | { property: typeof Property.PRIORITY, priority: number }
+ *   | { property: typeof Property.ESTIMATE, estimate: number | null }
  *   | { property: typeof Property.ASSIGN, member: Member | null }
  *   | { property: typeof Property.CYCLE, cycle: null }
- *   | { property: typeof Property.CYCLE, cycle: Cycle, tense: CycleTense }} ChoiceSource
+ *   | { property: typeof Property.CYCLE, cycle: Cycle, tense: CycleTense }} ChoiceValue
  */
 
 /**
+ * A choice before the command window gives it an icon and an action. `Choice` documents the fields they share
  * @typedef {object} ChoiceRow
  * @property {string} label
- * @property {string} [note] dim text after the label
- * @property {string} words what a query is matched against
- * @property {string | null} [key] the digit that picks it
- * @property {number} group the block of the list it is in: a rule sets blocks apart
- * @property {string} [title] the name of its block, shown above the block instead of a rule
- * @property {Choice["mark"]} mark whether all ("all"), part ("some") or none (null) of the issues hold it
- * @property {ChoiceSource} source what the row stands for
- * @property {Ask} ask what picking it asks the panel for
+ * @property {string} [note]
+ * @property {string | null} [key]
+ * @property {Choice["mark"]} mark
+ * @property {number} group
+ * @property {string} [title]
+ * @property {string} searchText
+ * @property {ChoiceValue} value
+ * @property {Ask} request sent when the row is picked
  */
-
-/**
- * @param {Omit<ChoiceRow, "group" | "words"> & { group?: number, words?: string }} row
- * @returns {ChoiceRow}
- */
-const choice = (row) => ({ group: 0, ...row, words: row.words ?? [row.label, row.note].filter(Boolean).join(" ") });
-
-/** @param {IssueUpdate} input */
-const update = (input) => /** @type {Ask} */ ({ kind: RequestKind.UPDATE, input });
 
 /**
  * @typedef {object} ChoiceContext
@@ -46,51 +38,115 @@ const update = (input) => /** @type {Ask} */ ({ kind: RequestKind.UPDATE, input 
  * @property {string} myId
  * @property {Member[]} projectMembers
  * @property {number} now
- * @property {(value: unknown, read: (issue: Issue) => unknown) => Choice["mark"]} held
  */
 
-/** @type {Partial<Record<Page, (about: ChoiceContext) => ChoiceRow[]>>} */
+/**
+ * @param {Omit<ChoiceRow, "group" | "searchText"> & { group?: number, searchText?: string }} row
+ * @return {ChoiceRow}
+ */
+const choice = (row) => ({
+  group: 0,
+  ...row,
+  searchText: row.searchText ?? [row.label, row.note].filter(Boolean).join(" "),
+});
+
+/** @param {IssueUpdate} input */
+const update = (input) => /** @type {Ask} */ ({ kind: RequestKind.UPDATE, input });
+
+/** @param {ChoiceContext} context */
+function statusRows({ targets, teams }) {
+  const stateNames = targets.map((issue) => issue.state.name);
+  return commonStates(teams).map((state, nth) => choice({
+    label: state.name,
+    key: nth < DIGIT_KEYS_MAX ? String(nth + 1) : null,
+    mark: markFor(stateNames, state.name),
+    value: { property: Property.STATUS, state },
+    request: { kind: RequestKind.STATUS, name: state.name },
+  }));
+}
+
+/** @param {ChoiceContext} context */
+function priorityRows({ targets }) {
+  const priorities = targets.map((issue) => issue.priority);
+  return PRIORITIES.map(({ id, label }) => choice({
+    label,
+    key: String(id),
+    mark: markFor(priorities, id),
+    value: { property: Property.PRIORITY, priority: id },
+    request: update({ priority: id }),
+  }));
+}
+
+/** @param {ChoiceContext} context */
+function estimateRows({ targets, teams }) {
+  const estimates = targets.map((issue) => issue.estimate ?? null);
+  return [null, ...commonEstimates(teams)].map((estimate) => choice({
+    label: estimateText(teams[0], estimate),
+    mark: markFor(estimates, estimate),
+    value: { property: Property.ESTIMATE, estimate },
+    request: update({ estimate }),
+  }));
+}
+
+/** @param {ChoiceContext} context */
+function assigneeChoiceRows({ targets, teams, myId, projectMembers }) {
+  const assigneeIds = targets.map((issue) => issue.assignee?.id ?? null);
+  return assigneeRows(targets, teams, projectMembers, myId).map(({ member, group, title }) => (member
+    ? choice({
+      label: memberName(member),
+      group,
+      title,
+      searchText: `${member.name} ${member.displayName}`,
+      mark: markFor(assigneeIds, member.id),
+      value: { property: Property.ASSIGN, member },
+      request: update({ assigneeId: member.id }),
+    })
+    : choice({
+      label: "No assignee",
+      key: "0",
+      group,
+      mark: markFor(assigneeIds, null),
+      value: { property: Property.ASSIGN, member: null },
+      request: update({ assigneeId: null }),
+    })));
+}
+
+/** @param {ChoiceContext} context */
+function cycleRows({ targets, teams, now }) {
+  const cycles = commonCycles(teams);
+  const cycleIds = targets.map((issue) => issue.cycle?.id ?? null);
+  const noCycle = choice({
+    label: "No cycle",
+    key: "0",
+    mark: markFor(cycleIds, null),
+    value: { property: Property.CYCLE, cycle: null },
+    request: update({ cycleId: null }),
+  });
+  return [noCycle, ...pickable(cycles, now).map((cycle) => {
+    const when = tense(cycle, cycles, now);
+    return choice({
+      label: cycleName(cycle),
+      note: cycleNote(cycle, cycles, now),
+      group: when === CycleTense.PREVIOUS ? 1 : 0,
+      mark: markFor(cycleIds, cycle.id),
+      value: { property: Property.CYCLE, cycle, tense: when },
+      request: update({ cycleId: cycle.id }),
+    });
+  })];
+}
+
+/** @type {Record<Property, (context: ChoiceContext) => ChoiceRow[]>} */
 const ROWS = {
-  [Property.STATUS]: ({ teams, held }) => commonStates(teams).map((state, nth) => choice({ label: state.name,
-    key: nth < DIGIT_KEYS_MAX ? String(nth + 1) : null, mark: held(state.name, (issue) => issue.state.name),
-    source: { property: Property.STATUS, state },
-    ask: { kind: RequestKind.STATUS, name: state.name } })),
-  [Property.PRIORITY]: ({ held }) => PRIORITIES.map(({ id, label }) => choice({ label, key: String(id),
-    mark: held(id, (issue) => issue.priority), source: { property: Property.PRIORITY, value: id },
-    ask: update({ priority: id }) })),
-  [Property.ESTIMATE]: ({ teams, held }) => [null, ...commonEstimates(teams)].map((value) => choice({
-    label: estimateText(teams[0], value), mark: held(value, (issue) => issue.estimate ?? null),
-    source: { property: Property.ESTIMATE, value }, ask: update({ estimate: value }) })),
-  [Property.ASSIGN]: ({ targets, teams, myId, projectMembers, held }) =>
-    assigneeRows(targets, teams, projectMembers, myId).map(({ member, group, title }) => (member
-      ? choice({ label: memberName(member), group, title, words: `${member.name} ${member.displayName}`,
-        mark: held(member.id, (issue) => issue.assignee?.id ?? null),
-        source: { property: Property.ASSIGN, member }, ask: update({ assigneeId: member.id }) })
-      : choice({ label: "No assignee", key: "0", group, mark: held(null, (issue) => issue.assignee?.id ?? null),
-        source: { property: Property.ASSIGN, member: null }, ask: update({ assigneeId: null }) }))),
-  [Property.CYCLE]: ({ teams, now, held }) => {
-    const cycles = commonCycles(teams);
-    /** @param {Issue} issue */
-    const inCycle = (issue) => issue.cycle?.id ?? null;
-    return [
-      choice({ label: "No cycle", key: "0", mark: held(null, inCycle),
-        source: { property: Property.CYCLE, cycle: null }, ask: update({ cycleId: null }) }),
-      ...pickable(cycles, now)
-        .map((cycle) => choice({ label: cycleName(cycle), note: cycleNote(cycle, cycles, now),
-          group: tense(cycle, cycles, now) === CycleTense.PREVIOUS ? 1 : 0, mark: held(cycle.id, inCycle),
-          source: { property: Property.CYCLE, cycle, tense: tense(cycle, cycles, now) },
-          ask: update({ cycleId: cycle.id }) })),
-    ];
-  },
+  [Property.STATUS]: statusRows,
+  [Property.PRIORITY]: priorityRows,
+  [Property.ESTIMATE]: estimateRows,
+  [Property.ASSIGN]: assigneeChoiceRows,
+  [Property.CYCLE]: cycleRows,
 };
 
 /**
- * @param {Page} page
- * @param {{ targets: Issue[], teams: Team[], myId: string, projectMembers: Member[], now?: number }} about
- * @returns {ChoiceRow[]}
+ * @param {Property} property
+ * @param {Omit<ChoiceContext, "now"> & { now?: number }} context
+ * @return {ChoiceRow[]}
  */
-export function choiceRows(page, { targets, teams, myId, projectMembers, now = Date.now() }) {
-  const held = (/** @type {unknown} */ value, /** @type {(issue: Issue) => unknown} */ read) =>
-    share(targets.map(read), value);
-  return ROWS[page]?.({ targets, teams, myId, projectMembers, now, held }) ?? [];
-}
+export const choiceRows = (property, { now = Date.now(), ...context }) => ROWS[property]({ ...context, now });

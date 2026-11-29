@@ -1,5 +1,5 @@
-// What the panel's keys do: the issue's page when one is open, the list otherwise. Each answers by stopping the
-// propagation of a key it took
+// What the panel's keys do: on the issue page when one is open, on the list otherwise. Each handler stops the
+// propagation of the keys it handles
 import { VIEWS, PAGE_COPY_ORDER, copiesFor } from "../config.js";
 import { KeyAction, RequestKind } from "../enums.js";
 import { PAGE_KEYS, copyShortcut, pageShortcut, panelKey, propertyOf } from "../lib/keys.js";
@@ -12,16 +12,20 @@ import { isMac } from "../tracker.js";
  * @param {Context} context
  */
 export function detailKey(panel, page, event, context) {
-  const { modifiers } = event, mac = isMac(), typing = page.focusedFieldCount > 0;
+  const { modifiers } = event;
+  const mac = isMac();
+  const isTyping = page.focusedFieldCount > 0;
   const issue = page.current();
-  const copied = copyShortcut(event, mac), property = propertyOf(event), shortcut = pageShortcut(event, mac);
-  if (event.key === "escape" && !typing) panel.closeDetail(context);
+  const copyWhat = copyShortcut(event, mac);
+  const property = propertyOf(event);
+  const shortcut = pageShortcut(event, mac);
+  if (event.key === "escape" && !isTyping) panel.closeDetail(context);
   else if (shortcut === PAGE_KEYS.TEAM) panel.openers.pickTeamByKey(issue);
-  else if (!typing && copied && PAGE_COPY_ORDER.includes(copied)) {
-    panel.requests.perform({ kind: RequestKind.COPY, ids: [page.issue.id], what: copied }, context);
-  } else if (!typing && !modifiers.control && !modifiers.alt && !modifiers.platform && property) {
+  else if (!isTyping && copyWhat && PAGE_COPY_ORDER.includes(copyWhat)) {
+    panel.requests.perform({ kind: RequestKind.COPY, ids: [page.issue.id], what: copyWhat }, context);
+  } else if (!isTyping && !modifiers.control && !modifiers.alt && !modifiers.platform && property) {
     panel.openers.pickByKey(issue, property);
-  } else if (!typing && shortcut === PAGE_KEYS.LABELS) {
+  } else if (!isTyping && shortcut === PAGE_KEYS.LABELS) {
     panel.openers.chooseLabelsByKey(issue, context);
   } else return;
   context.stop_propagation();
@@ -33,34 +37,39 @@ export function detailKey(panel, page, event, context) {
  * @param {Context} context
  */
 export function listKey(panel, event, context) {
-  const { selection, highlightedId } = panel, store = panel.store;
-  const hasTicked = selection.size > 0;
-  const lit = highlightedId !== null && panel.visibleIds.includes(highlightedId) ? store.index()
+  const { selection, highlightedId } = panel;
+  const store = panel.store;
+  const hasTicked = selection.count() > 0;
+  const highlighted = highlightedId !== null && panel.visibleIds.includes(highlightedId) ? store.issuesById()
     .get(highlightedId) : null;
-  const copied = hasTicked ? selection.list() : lit ? [lit.id] : [];
-  const asked = panelKey(event,
-    { mac: isMac(), viewCount: VIEWS.length, hasTicked, hasLit: Boolean(lit), canCopy: copied.length > 0 });
-  if (!asked) return;
-  switch (asked.do) {
-    case KeyAction.COMMANDS: panel.openers.commands(asked.page); break;
+  const targetIds = hasTicked ? selection.list() : highlighted ? [highlighted.id] : [];
+  const action = panelKey(event, {
+    mac: isMac(),
+    viewCount: VIEWS.length,
+    hasTicked,
+    hasLit: Boolean(highlighted),
+    canCopy: targetIds.length > 0,
+  });
+  if (!action) return;
+  switch (action.do) {
+    case KeyAction.COMMANDS: panel.openers.commands(action.page); break;
     case KeyAction.COPY:
-      if (copiesFor(copied.length).some((entry) => entry.what === asked.what)) {
-        panel.requests.perform({ kind: RequestKind.COPY, ids: copied, what: asked.what }, context);
+      if (copiesFor(targetIds.length).some((entry) => entry.what === action.what)) {
+        panel.requests.perform({ kind: RequestKind.COPY, ids: targetIds, what: action.what }, context);
       }
       break;
     case KeyAction.COMPOSE: panel.openers.compose(); break;
     case KeyAction.RELOAD: panel.refresh(context); break;
     case KeyAction.DISPLAY: panel.openers.displayOptions(); break;
-    case KeyAction.VIEW: panel.show(VIEWS[asked.nth]?.id ?? panel.view, context); break;
-    case KeyAction.CHOOSE: if (lit) panel.openers.chooseByKey(lit, asked.page); break;
+    case KeyAction.VIEW: panel.show(VIEWS[action.nth]?.id ?? panel.view, context); break;
+    case KeyAction.CHOOSE: if (highlighted) panel.openers.chooseByKey(highlighted, action.page); break;
     case KeyAction.UNASSIGN:
-      panel.requests.perform({ kind: RequestKind.UPDATE, ids: hasTicked ? selection.list() : lit ? [lit.id] : [],
-        input: { assigneeId: null } }, context);
+      panel.requests.perform({ kind: RequestKind.UPDATE, ids: targetIds, input: { assigneeId: null } }, context);
       break;
     case KeyAction.UNTICK: selection.clear(); break;
-    case KeyAction.TICK: if (lit) panel.tick(lit, asked.extend, context); break;
-    case KeyAction.MOVE: panel.moveCursor(asked.by, context); break;
-    case KeyAction.OPEN: if (lit) panel.openDetail(lit, context); break;
+    case KeyAction.TICK: if (highlighted) panel.tick(highlighted, action.extend, context); break;
+    case KeyAction.MOVE: panel.moveCursor(action.by, context); break;
+    case KeyAction.OPEN: if (highlighted) panel.openDetail(highlighted, context); break;
   }
   context.stop_propagation();
   context.notify();

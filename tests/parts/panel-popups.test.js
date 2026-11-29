@@ -5,7 +5,7 @@ import { ask } from "../../mods/linear-panel/channel.js";
 import { mountOverlay } from "../host/mount.js";
 import { at, settled, startPanel } from "../fixtures.js";
 import assert from "node:assert/strict";
-import { CHIP_PX, CHOICES_CHROME_PX, REQUESTS, ROW_PX, SPIN_MS, clickOn, enter, identifiers, row,
+import { CHIP_PX, CHOICES_CHROME_PX, REQUESTS_KEY, ROW_PX, SPIN_MS, clickOn, enter, identifiers, row,
   updates } from "./panel-helpers.js";
 import { FRAME_CHROME_PX } from "../../mods/linear-panel/parts/menu.js";
 import { START_CHROME_PX } from "../../mods/linear-panel/parts/sizes.js";
@@ -30,7 +30,8 @@ describe("a popup and the panel together", () => {
   it("opens each popup as tall as what its part draws", async () => {
     const panel = await startPanel({ app: { stored: { view: "all" } } });
     enter(panel);
-    const drawn = (popup, pattern) => [...walk(popup.draw())].filter((node) => pattern.test(node.$.id ?? "")).length;
+    const drawnCount = (popup, pattern) =>
+      [...walk(popup.draw())].filter((node) => pattern.test(node.$.id ?? "")).length;
     hover(row(panel.draw(), "back-1"), true, panel.context);
     press(panel.draw(), "s", panel.context);
     const choices = mountOverlay();
@@ -41,14 +42,14 @@ describe("a popup and the panel together", () => {
     const root = panel.draw();
     send(root, row(root, "back-1"), "on_mouse_down:right", at(950, 200), panel.context);
     const menu = mountOverlay();
-    assert.equal(menu.overlay.height, drawn(menu, /^entry-/) * ROW_PX + START_CHROME_PX);
+    assert.equal(menu.overlay.height, drawnCount(menu, /^entry-/) * ROW_PX + START_CHROME_PX);
     const entries = menu.draw();
     send(entries, find(entries, "entry-copy"), "on_click", {}, menu.context);
     const copies = mountOverlay();
-    assert.equal(copies.overlay.height, drawn(copies, /^entry-/) * ROW_PX + FRAME_CHROME_PX);
+    assert.equal(copies.overlay.height, drawnCount(copies, /^entry-/) * ROW_PX + FRAME_CHROME_PX);
     press(panel.draw(), "c", panel.context);
     const teams = mountOverlay();
-    assert.equal(teams.overlay.height, drawn(teams, /^item-/) * ROW_PX + TEAMS_CHROME_PX);
+    assert.equal(teams.overlay.height, drawnCount(teams, /^item-/) * ROW_PX + TEAMS_CHROME_PX);
   });
 });
 
@@ -85,7 +86,7 @@ describe("requests from the popups", () => {
       .slice(-1), ["description"]);
   });
 
-  it("keeps the clipboard and says so when the issue has no diff to copy", async () => {
+  it("keeps the clipboard and notifies when the issue has no diff to copy", async () => {
     const panel = await startPanel();
     panel.context.clipboard = "kept";
     ask({ ids: ["back-1"], kind: "copy", what: "diffs" });
@@ -148,10 +149,11 @@ describe("requests from the popups", () => {
     panel.context.elapse();
     let release;
     const held = new Promise((resolve) => { release = resolve; });
-    const answer = host.fetch;
-    host.fetch = async (url,
-      options) => { if (JSON.parse(options.body).query.includes("issueBatchUpdate")) await held; return answer(url,
-      options); };
+    const trackerFetch = host.fetch;
+    host.fetch = async (url, options) => {
+      if (JSON.parse(options.body).query.includes("issueBatchUpdate")) await held;
+      return trackerFetch(url, options);
+    };
     ask({ ids: ["back-1"], kind: "update", input: { priority: 3 } });
     panel.draw();
     panel.context.tick();
@@ -165,12 +167,12 @@ describe("requests from the popups", () => {
     assert.ok(!icons(panel.draw()).includes("spinner"));
   });
 
-  it("gives up a change that does not answer, says so, and stops its spinner", async () => {
+  it("gives up a change that does not answer, shows the failure, and stops its spinner", async () => {
     const panel = await startPanel();
     panel.context.elapse();
-    const answer = host.fetch;
+    const trackerFetch = host.fetch;
     host.fetch = (url, options) => (JSON.parse(options.body).query.includes("issueBatchUpdate")
-      ? new Promise(() => {}) : answer(url, options));
+      ? new Promise(() => {}) : trackerFetch(url, options));
     ask({ ids: ["back-1"], kind: "update", input: { priority: 3 } });
     panel.draw();
     await panel.context.idle();
@@ -216,7 +218,7 @@ describe("requests from the popups", () => {
 
   it("does not replay a request left from before it started", async () => {
     const left = { at: 5, ids: ["back-1"], kind: "update", input: { priority: 4 } };
-    const panel = await startPanel({ app: { shared: { [REQUESTS]: [left] } } });
+    const panel = await startPanel({ app: { shared: { [REQUESTS_KEY]: [left] } } });
     panel.draw();
     await panel.context.idle();
     assert.deepEqual(updates(panel.server), []);

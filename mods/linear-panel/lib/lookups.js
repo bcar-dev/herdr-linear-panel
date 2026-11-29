@@ -1,21 +1,21 @@
 // What the panel asks the tracker for on its own account: each thing once, with the failures forgotten so the next
 // need asks again
 
-// The answer of a lookup that was asked and has not come back
+/** The answer of a lookup that was asked and has not come back */
 export const PENDING = null;
 
-// The keys already asked for, for data asked in batches (teams, projects, labels)
-export class Asked {
+/** The keys already asked for, for data asked in batches (teams, projects, labels) */
+export class AskedKeys {
   /** @type {Set<string>} */
   #keys = new Set();
 
-  // Runs `fetch` on the keys not asked yet, and answers its promise, or undefined when every key was asked. The keys
-  // of a fetch that fails are forgotten, and the failure goes on to the caller
   /**
+   * Runs `fetch` on the keys not asked yet and returns its promise, or undefined when every key was asked. A failed
+   * fetch forgets its keys and passes the failure on
    * @template T
    * @param {string[]} keys
    * @param {(fresh: string[]) => Promise<T>} fetch
-   * @returns {Promise<T> | undefined}
+   * @return {Promise<T> | undefined}
    */
   once(keys, fetch) {
     const fresh = [...new Set(keys)].filter((key) => !this.#keys.has(key));
@@ -28,9 +28,11 @@ export class Asked {
   }
 }
 
-// The answers to lookups by id. An id is asked once, or again once its answer is older than `since`. While asked,
-// `get` answers what the last answer was, or PENDING when there was none
-/** @template T */
+/**
+ * The answers to lookups by id. An id is asked once, or again once its answer is older than `since`. While asked,
+ * `get` returns the last answer, or PENDING when there was none
+ * @template T
+ */
 export class Lookups {
   /** @type {Map<string, { value: T | typeof PENDING, at: number }>} */
   #entries = new Map();
@@ -45,17 +47,17 @@ export class Lookups {
     this.#entries.delete(id);
   }
 
-  /** @returns {IterableIterator<[string, T | typeof PENDING]>} */
+  /** @return {IterableIterator<[string, T | typeof PENDING]>} */
   *answers() {
     for (const [id, { value }] of this.#entries) yield [id, value];
   }
 
-  // Answers the promise of the fetch, which a failure leaves forgotten, or undefined when the answer is recent enough
   /**
+   * Returns the fetch's promise, or undefined when the answer is recent enough. A failed fetch forgets the id
    * @param {string} id
    * @param {() => Promise<T>} fetch
    * @param {number} [since]
-   * @returns {Promise<void> | undefined}
+   * @return {Promise<void> | undefined}
    */
   ask(id, fetch, since = 0) {
     const known = this.#entries.get(id);

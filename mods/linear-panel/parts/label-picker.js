@@ -1,14 +1,14 @@
 // The label picker of an issue, a popup: a search field, the labels the issue's team offers (a tick on those it
-// wears), and for each group a page of its labels opened beside it. Each label ticked or unticked is asked of the
-// panel at once and the picker stays open, so several can be changed in one visit
+// wears), and for each group a page of its labels opened beside it. Each tick or untick goes to the panel at once and
+// the picker stays open, so several labels can change in one visit
 import { div, svg } from "gpui-kit";
 import { v_flex, InputState } from "gpui-base";
-import { shipped } from "../config.js";
-import { ask, dismiss, wear, wornLabels } from "../channel.js";
+import { herdrIcon } from "../config.js";
+import { ask, dismiss, readWornLabels, writeWornLabels } from "../channel.js";
 import { RequestKind } from "../enums.js";
 import { openLabels } from "../popups.js";
 import { chevron, labelMark, pillRow, takeKeyboard } from "../ui.js";
-import { blocks, childrenOf, groupOf, matching, placeholderFor, wornRows } from "../lib/labels.js";
+import { FREQUENT_TITLE, blocks, childrenOf, groupOf, matching, placeholderFor, wornRows } from "../lib/labels.js";
 import { caption, frame, item, rule, searchRow } from "./menu.js";
 import { SubmenuHost } from "./submenu-host.js";
 import { Height, Radius, Text } from "../style.js";
@@ -33,13 +33,15 @@ export class LabelPicker {
       const [first] = matching(this.scope(), this.query);
       if (first) this.toggle(first);
     });
-    // The picker itself starts from what the issue wears; its pages go on from what the picker made it
-    if (!props.group || props.standalone) wear(props.issue.id, props.issue.labels.nodes.map((label) => label.id));
+    // The picker starts from the issue's labels; its group pages continue from the picker's changes
+    if (!props.group || props.standalone) {
+      writeWornLabels(props.issue.id, props.issue.labels.nodes.map((label) => label.id));
+    }
     takeKeyboard(props.group && !props.standalone ? this.handle : this.input, context);
   }
 
   worn() {
-    return wornLabels(this.props.issue.id) ?? this.props.issue.labels.nodes.map((label) => label.id);
+    return readWornLabels(this.props.issue.id) ?? this.props.issue.labels.nodes.map((label) => label.id);
   }
 
   scope() {
@@ -47,16 +49,27 @@ export class LabelPicker {
     return group ? childrenOf(labels, group) : labels;
   }
 
-  // A group's labels are exclusive: adding one removes the group's other label
-  /** @param {AnyLabel} label */
+  /**
+   * A group's labels are exclusive: adding one removes the group's other label
+   * @param {AnyLabel} label
+   */
   toggle(label) {
-    const { issue, labels, standalone, overlay } = this.props, worn = this.worn(), has = worn.includes(label.id);
+    const { issue, labels, standalone, overlay } = this.props;
+    const worn = this.worn();
+    const isWorn = worn.includes(label.id);
     const siblings = label.parent ? labels.filter((other) => other.parent?.id === label.parent?.id)
       .map((other) => other.id) : [];
-    const removed = has ? [label.id] : worn.filter((id) => siblings.includes(id)), added = has ? [] : [label.id];
-    wear(issue.id, [...worn.filter((id) => !removed.includes(id)), ...added]);
-    ask({ ids: [issue.id], kind: RequestKind.UPDATE, input: {
-      ...(added.length ? { addedLabelIds: added } : {}), ...(removed.length ? { removedLabelIds: removed } : {}) } });
+    const removed = isWorn ? [label.id] : worn.filter((id) => siblings.includes(id));
+    const added = isWorn ? [] : [label.id];
+    writeWornLabels(issue.id, [...worn.filter((id) => !removed.includes(id)), ...added]);
+    ask({
+      ids: [issue.id],
+      kind: RequestKind.UPDATE,
+      input: {
+        ...(added.length ? { addedLabelIds: added } : {}),
+        ...(removed.length ? { removedLabelIds: removed } : {}),
+      },
+    });
     if (standalone) dismiss(overlay);
   }
 
@@ -66,29 +79,33 @@ export class LabelPicker {
    * @param {Context} context
    */
   rest(group, bounds, context) {
+    if (!group) {
+      this.pages.rest(null, bounds, null, context);
+      return;
+    }
     const { issue, labels, frequent, frame, overlay } = this.props;
-    const opens = group ? (/** @type {Bounds | undefined} */ beside) =>
-      openLabels(issue, labels, frequent, beside ? { beside, frame, gap: 0 } : { frame }, { group, parent: overlay })
-      : null;
-    this.pages.rest(group, bounds, opens, context);
+    /** @param {Bounds} [beside] */
+    const openGroupPage = (beside) =>
+      openLabels(issue, labels, frequent, beside ? { beside, frame, gap: 0 } : { frame }, { group, parent: overlay });
+    this.pages.rest(group, bounds, openGroupPage, context);
   }
 
   /**
    * @param {Theme} theme
    * @param {AnyLabel} label
-   * @param {AnyLabel[]} all
-   * @param {boolean} noted
+   * @param {AnyLabel[]} labels
+   * @param {boolean} showsGroup
    */
-  row(theme, label, all, noted) {
-    const dot = labelMark(label);
-    const ticked = this.worn()
-        .includes(label.id), note = noted ? groupOf(label, all) : "";
+  row(theme, label, labels, showsGroup) {
+    const mark = labelMark(label);
+    const isTicked = this.worn().includes(label.id);
+    const groupName = showsGroup ? groupOf(label, labels) : "";
     if (label.isGroup) {
       return pillRow(theme, `label-${label.id}`, Height.MENU_ROW)
         .rounded(Radius.ROW)
-        .bg(this.pages.lit === label.id ? theme.selected : theme.popover)
+        .bg(this.pages.litEntryId() === label.id ? theme.selected : theme.popover)
         .on_mouse_move((event, context) => this.rest(label.id, /** @type {Bounds} */ (event.bounds), context))
-        .child(dot)
+        .child(mark)
         .child(div()
           .flex_1()
           .min_w(0)
@@ -96,20 +113,24 @@ export class LabelPicker {
           .child(label.name))
         .child(chevron(theme));
     }
-    return item(theme, label.id,
-      [dot, div()
+    const content = [
+      mark,
+      div()
         .min_w(0)
         .truncate()
-        .child(label.name), div()
+        .child(label.name),
+      div()
         .flex_none()
         .text_color(theme.dim)
         .text_size(Text.SMALL)
-        .child(note)], () => this.toggle(label), ticked)
+        .child(groupName),
+    ];
+    return item(theme, label.id, content, () => this.toggle(label), isTicked)
       .on_mouse_move((_event, context) => this.rest(null, NO_BOUNDS, context));
   }
 
-  // The box takes the label off; the rest of a group's row opens its page
   /**
+   * The box takes the label off; the rest of a group's row opens its page
    * @param {Theme} theme
    * @param {{ label: AnyLabel, child?: AnyLabel }} entry
    */
@@ -125,7 +146,7 @@ export class LabelPicker {
       .bg(theme.accent)
       .cursor_pointer()
       .on_click((_event, context) => { context.stop_propagation(); this.toggle(child ?? label); })
-      .child(svg(shipped("check"))
+      .child(svg(herdrIcon("check"))
         .size(10)
         .text_color(theme.accent_foreground));
     const row = pillRow(theme, `worn-${label.id}`, Height.MENU_ROW)
@@ -136,8 +157,10 @@ export class LabelPicker {
         .min_w(0)
         .truncate()
         .child(label.name));
-    if (!child) return row.on_click(() => this.toggle(label)).on_mouse_move((_event, context) =>
-      this.rest(null, NO_BOUNDS, context));
+    if (!child) {
+      return row.on_click(() => this.toggle(label))
+        .on_mouse_move((_event, context) => this.rest(null, NO_BOUNDS, context));
+    }
     return row.on_mouse_move((event, context) => this.rest(label.id, /** @type {Bounds} */ (event.bounds), context))
       .child(div()
         .flex_1()
@@ -176,10 +199,10 @@ export class LabelPicker {
       : list.children([
         ...(worn.length ? [...worn.map((entry) => this.wornRow(theme, entry)), rule(theme)] : []),
         ...blocks(labels, this.props.frequent)
-          .flatMap(({ title, labels: shown }, nth) => [
-            ...(nth ? [rule(theme)] : []),
+          .flatMap(({ title, labels: shown }, index) => [
+            ...(index > 0 ? [rule(theme)] : []),
             caption(theme, title),
-            ...shown.map((label) => this.row(theme, label, labels, title === "Frequently used")),
+            ...shown.map((label) => this.row(theme, label, labels, title === FREQUENT_TITLE)),
           ])]));
   }
 }

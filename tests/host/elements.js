@@ -6,10 +6,12 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { host } from "./herdr.js";
 
-// The element methods of the installed Herdr, read from the type file it writes, so a call to a missing method fails
-// here as it would in Herdr. Without Herdr this is null and any name passes. A missing file is an error when
-// HERDR_APP_HOME names a home (as in CI), and a file with no methods always is, so the check never switches itself off
-// unnoticed
+/**
+ * The element methods of the installed Herdr, read from the type file it writes, so a call to a missing method fails
+ * here as it would in Herdr. Without Herdr this is null and any name passes. A missing file is an error when
+ * HERDR_APP_HOME names a home (as in CI), and a file with no methods always is, so the check never switches itself off
+ * unnoticed
+ */
 function knownMethods() {
   const named = process.env.HERDR_APP_HOME;
   const file = join(named ?? join(homedir(), ".config", "herdr-app"), "gpui-kit.d.ts");
@@ -36,7 +38,7 @@ function refuseUnknown(kind, name) {
   }
 }
 
-// What .hover(style) and .focus(style) set, as { method: value }
+/** What .hover(style) and .focus(style) set, as { method: value } */
 function styled(restyle) {
   const style = {};
   const recorder = new Proxy({}, {
@@ -57,13 +59,17 @@ function record(node, proxy, name, values) {
   else if (name === "when") { if (values[0]) values[1](proxy); }
   else if (name === "hover" || name === "focus") node[name] = styled(values[0]);
   // A mouse button comes before the handler: on_mouse_down("left", handler)
-  else if (name.startsWith("on_")) (node.handlers[values.length > 1 ? `${name}:${values[0]}` : name] ??= [])
-    .push(values.at(-1));
+  else if (name.startsWith("on_")) {
+    (node.handlers[values.length > 1 ? `${name}:${values[0]}` : name] ??= [])
+      .push(values.at(-1));
+  }
   else node.style[name] = values.length > 1 ? values : values.length ? values[0] : true;
 }
 
-// An element of that kind ("div", "svg", ...). `proxy.$` is what it recorded:
-// { kind, args, id, children, handlers, style, hover, focus }
+/**
+ * An element of that kind ("div", "svg", ...). `proxy.$` is what it recorded:
+ * { kind, args, id, children, handlers, style, hover, focus }
+ */
 export function element(kind, ...args) {
   const node = { kind, args, id: null, children: [], handlers: {}, style: {}, hover: null, focus: null };
   const proxy = new Proxy(node, {
@@ -97,16 +103,16 @@ export function texts(root) {
 }
 export const text = (root) => texts(root).join(" ");
 
-// The file names of the icons under an element, without folder or extension
+/** The file names of the icons under an element, without folder or extension */
 export const icons = (root) => [...walk(root)].filter((node) => node.$.kind === "svg")
   .map((node) => node.$.args[0].split("/")
     .pop()
     .replace(".svg", ""));
 
-// How many times the copy behind a drawing took the keyboard, read from the focus handle its drawing tracks
+/** How many times the copy behind a drawing took the keyboard, read from the focus handle its drawing tracks */
 export const focuses = (root) => [...walk(root)].find((node) => node.$.style.track_focus).$.style.track_focus.focused;
 
-// The fake state of a drawing's text field (gpui-base.js): a test types in it, submits it and reads its `focused`
+/** The fake state of a drawing's text field (gpui-base.js): a test types in it, submits it and reads its `focused` */
 export const field = (root) => [...walk(root)].find((node) => node.$.kind === "Input").$.args[0];
 
 function pathTo(root, target) {
@@ -118,9 +124,11 @@ function pathTo(root, target) {
   return null;
 }
 
-// Sends an event to an element as Herdr does: its handlers run, then those of each element around it, until one
-// calls context.stop_propagation(). `event` is the method that listens, with its button if it has one: "on_click",
-// "on_mouse_down:left". on_hover is not sent this way: use `hover`
+/**
+ * Sends an event to an element as Herdr does: its handlers run, then those of each element around it, until one
+ * calls context.stop_propagation(). `event` is the method that listens, with its button if it has one: "on_click",
+ * "on_mouse_down:left". on_hover is not sent this way: use `hover`
+ */
 export function send(root, target, event, payload, context) {
   const path = pathTo(root, target);
   assert.ok(path, `the element is not in this drawing (${event})`);
@@ -138,8 +146,10 @@ export function send(root, target, event, payload, context) {
 
 const NO_KEYS = { shift: false, control: false, alt: false, platform: false };
 
-// A click as Herdr delivers it: the press, the release, then the click, each to whoever listens.
-// `position` is where in the window, for the handlers that read it
+/**
+ * A click as Herdr delivers it: the press, the release, then the click, each to whoever listens.
+ * `position` is where in the window, for the handlers that read it
+ */
 export function click(root, target, context, modifiers = {}, position = { x: 0, y: 0 }) {
   const pointer = { modifiers: { ...NO_KEYS, ...modifiers }, position };
   for (const event of ["on_mouse_down:left", "on_mouse_up:left", "on_click"]) {
