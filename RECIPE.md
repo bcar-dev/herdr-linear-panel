@@ -479,28 +479,32 @@ full to Herdr's console. An address nothing opens shows the toast "Could not ope
   text). An unknown `window().platform` counts as Linux; none at all as macOS.
 - `api.js`: the GraphQL queries, each connection's page size, `ISSUES_PER_VIEW = 100`, and `request()`, which cleans
   every answer.
-- `channel.js`: the shared keys between popups and panel. `popups.js`: every popup's size, place and props. `dock.js`:
-  showing and hiding the panel. `actions.js`: Copy and Start. `enums.js`: every closed set of strings as a frozen object
-  (`CommentChange`, `Completed`, `CopyWhat`, `KeyAction`, `Mark`, `Ordering`, `Platform`, `Property`, `Page`,
-  `RequestKind`, `Side`, `SourceType`, `StateType`, `ViewKey`). `config.js`: `MOD` (the folder name, which prefixes
-  overlays and shared keys), icon and logo paths, `VIEWS`, `COMPLETED`, `ORDERINGS`, `PRIORITIES`, the copy entries
-  and `PAGE_COPY_ORDER`, sizes and timings (`HEADER_HEIGHT_PX = 42`, `MIN_SPIN_MS = 600`, `RELOAD_EVERY_MS = 60_000`,
-  `TOAST_MS = 1500`, `MENU_RULE_HEIGHT_PX = 9`, `PICK_MAX_ROWS = 16`, the rows a list gets before the panel's frame is
-  known, `PROPERTY_COLUMNS = 3`). `style.js`: the scale, such as `Height.MENU_ROW = 31` and `ICON_PX = 14`, and the
-  theme with `danger` (`ansi1`) and `success` (`done`) named by purpose. `ui.js`: key boxes, buttons in three tones,
-  priority and status marks, cycle and merge request icons, initials, team marks, label marks, and `takeKeyboard` /
-  `focusSoon`, which focus a handle at once and again after each of `FOCUS_RETRY_MS = [1, 8, 30, 120, 250]`.
-- `lib/`, the rules, with no call to Herdr, tested by node: `sanitize.js` (`cleanText`, `cleanAnswer`), `color.js`,
+-  `channel.js`: the shared keys between popups and panel. `popups.js`: every popup's size, place and props. `dock.js`:
+  showing and hiding the panel. `actions.js`: Copy and Start. `enums.js`: the closed sets of strings the panel stores,
+  sends or compares, each a frozen object with a typedef of its values (`CommentAction`, `CommentChange`, `Completed`,
+  `CopyWhat`, `KeyAction`, `Mark`, `Ordering`, `Platform`, `Property`, `Page`, `RequestKind`, `Side`, `SourceType`,
+  `StateType`, `Totals`, `ViewKey`); a set that belongs to one module lives there in the same form (`Priority` in
+  `config.js`, `ButtonTone` in `ui.js`, `Keycap` in `lib/keys.js`, `StatusIcon` in `lib/teams.js`, `CycleTense` in
+  `lib/cycles.js`, `MergeStatus` in `lib/merges.js`). `config.js`: `MOD` (the folder name, which prefixes overlays and
+  shared keys), icon paths (`icon` for the mod's own, `herdrIcon` for those Herdr ships) and the logo's, `VIEWS`,
+  `COMPLETED`, `ORDERINGS`, `PRIORITIES`, the copy entries and `PAGE_COPY_ORDER`, sizes and timings
+  (`HEADER_HEIGHT_PX = 42`, `MIN_SPIN_MS = 600`, `RELOAD_EVERY_MS = 60_000`, `TOAST_MS = 1500`,
+  `MENU_RULE_HEIGHT_PX = 9`, `PICK_MAX_ROWS = 16`, the rows a list gets before the panel's frame is known,
+  `PROPERTY_COLUMNS = 3`). `style.js`: the scale, such as `Height.MENU_ROW = 31` and `ICON_PX = 14`, `Palette` (every
+  color drawn whatever the theme), and the theme with `danger` (`ansi1`) and `success` (`done`) named by purpose.
+  `ui.js`: key boxes, buttons in three tones (`ButtonTone`), priority and status marks, cycle and merge request icons,
+  initials, team marks, label marks, and `takeKeyboard` / `focusSoon`, which focus a handle at once and again after each
+  of `FOCUS_RETRY_MS = [1, 8, 30, 120, 250]`.
+-  `lib/`, the rules, with no call to Herdr, tested by node: `sanitize.js` (`cleanText`, `cleanAnswer`), `color.js`,
   `listing.js` (filters, grouping, order, totals), `teams.js` (workflow order, estimate scales, what teams share,
   `StatusIcon`, `STARTED_ICONS`, `moves` for drops), `cycles.js` (where a cycle stands, offered cycles, weekdays left),
   `merges.js`, `choices.js` (the rows of a property's choices, shared by the popup and the command window),
   `assignees.js`, `labels.js`, `keys.js` (every key the panel answers, `COPY_KEYS` with each spelling a keyboard
-  reports), `copy.js`, `start.js` (status rule, agent, prompt, folder name, `git worktree list` parsing),
-  `placement.js` (popup and tooltip places; `fitWidth` at 7 px a character, cards at 6), `history.js` (time in
-  status, units),
-  `grid.js` (`toColumns`, lines in columns), `markdown.js` (heading sizes), `text.js` (`compareText`, `errorMessage`),
-  `cache.js` (kept between runs; never throws), `lookups.js` (answers asked once, or again after a load),
-  `selection.js` and `drag.js` (ticks and drag as plain state).
+  reports, `Keycap` for the modifier signs), `copy.js`, `start.js` (status rule, agent, prompt, folder name,
+  `git worktree list` parsing), `placement.js` (popup and tooltip places; `fitWidth` at 7 px a character, cards at 6),
+  `history.js` (time in status, units), `grid.js` (`toColumns`, lines in columns), `markdown.js` (heading sizes),
+  `text.js` (`compareText`, `errorMessage`), `cache.js` (kept between runs; never throws), `lookups.js` (answers asked
+  once, or again after a load), `selection.js` and `drag.js` (ticks and drag as plain state).
 - `types.d.ts`: the shapes passed around, global for JSDoc. `jsconfig.json`: every strict TypeScript check, plus
   `noUncheckedIndexedAccess`, except fields assigned outside a constructor (Herdr's `init` cannot satisfy it).
 - `brand/`: Linear's `logo-light.svg` (white) and `logo-dark.svg`, unchanged from linear.app/brand, with a README: they
@@ -520,7 +524,7 @@ full to Herdr's console. An address nothing opens shows the toast "Could not ope
   `git-pull-request`, `git-pull-request-draft`, `git-merge`, `git-pull-request-closed`, `clipboard`,
   `external-link`, `sort-down` (`arrow-down-wide-narrow`) and `sort-up` (`arrow-up-narrow-wide`);
   `LUCIDE-LICENSE.txt` beside them. The tick, chevrons, spinner and terminal icons are the shipped
-  `mods/workspace-chrome/` ones.
+  `mods/workspace-chrome/` ones, named through `herdrIcon`.
 - `examples/main-linear.json`: the layout below, whole, made from `main` at Herdr 0.1.16. Its panel block carries a
   `pre_linear_issue_prompt` and a `post_linear_issue_prompt`, each asking to be replaced.
 
@@ -640,14 +644,15 @@ layout, the constants this recipe names (it reads `RECIPE.md` at the repository'
 back and `lib/` stays free of Herdr, and the style rules. `tests/parts/` drives every part in a stand-in for Herdr
 (`tests/host/`: fake `herdr`, `gpui-kit`, `gpui-base`, refusing any element method the `gpui-kit.d.ts` under
 `HERDR_APP_HOME` lacks, and failing when that home has none) against a fake Linear (`tests/fixtures.js`). `pnpm test`,
-`pnpm run lint` (ESLint recommended, 2-space indent, one call per line in a chain of three or more, no one-letter
-names or `cx`-style abbreviations, no end-of-line comments, `shortcut:` instead of TODO markers, functions in the mod
-warned past 80 lines), `pnpm run typecheck` (TypeScript 7.0.2), `pnpm run check` (`herdr-app check`), `pnpm run link`,
-`pnpm run reload` and `pnpm run shot` (a picture of Herdr's window in `.scratch/`); node 26 or later, pnpm 11.6.0.
-`vendor/herdr/gpui-kit.d.ts` is Herdr 0.1.18's, for CI. `.github/workflows/test.yml`, on pushes to `main` and pull
-requests, actions pinned to commit SHAs, runs `pnpm install --frozen-lockfile`, copies that file into the mod, then
-runs lint, the type check and the tests with `HERDR_APP_HOME=vendor/herdr`. Dependabot proposes weekly updates of the
-actions and dev dependencies, none younger than ten days. `CHANGELOG.md` dates each change, and the package version
+`pnpm run lint` (ESLint recommended, 2-space indent, one call per line in a chain of three or more, one variable per
+declaration, braces around a body on several lines, `===` except against `null`, `const` where nothing reassigns, no
+one-letter names or `cx`-style abbreviations, no end-of-line comments, `shortcut:` instead of TODO markers, functions in
+the mod warned past 80 lines), `pnpm run typecheck` (TypeScript 7.0.2), `pnpm run check` (`herdr-app check`),
+`pnpm run link`, `pnpm run reload` and `pnpm run shot` (a picture of Herdr's window in `.scratch/`); node 26 or later,
+pnpm 11.6.0. `vendor/herdr/gpui-kit.d.ts` is Herdr 0.1.18's, for CI. `.github/workflows/test.yml`, on pushes to `main`
+and pull requests, actions pinned to commit SHAs, runs `pnpm install --frozen-lockfile`, copies that file into the mod,
+then runs lint, the type check and the tests with `HERDR_APP_HOME=vendor/herdr`. Dependabot proposes weekly updates of
+the actions and dev dependencies, none younger than ten days. `CHANGELOG.md` dates each change, and the package version
 is the date of its latest entry.
 
 ## Watch out
@@ -762,9 +767,12 @@ is the date of its latest entry.
   on this computer only; the new worktree's submodules are empty.
 - **Style the tests hold:** every line of `.js`, `.ts`, `.json`, `.md` and `.editorconfig` within 120 characters,
   this recipe's too (table rows and the `packageManager` line excepted); one call per line in a chain of three or more;
-  text sizes, gaps and corners from the scale in `style.js`, never a bare number; every constant this recipe names,
-  with its value; every icon file named in the code. Kept by convention, not by a test: a closed set of strings only
-  in `enums.js`, icons named in tables rather than chosen in drawing code, semicolons and double quotes.
+  text sizes, gaps and corners from the scale in `style.js`, never a bare number; every fixed color from `Palette` in
+  `style.js` (`tracker.js`, which maps Linear's own colors, excepted); every constant this recipe names, with its
+  value; every icon file named in the code. Kept by convention, not by a test: a closed set of values as a frozen
+  enum, never bare strings or numbers compared in the code; a comment that describes a function, class, constant or
+  field at the head of its JSDoc block, `@return` not `@returns`; methods instead of getters and setters; names
+  spelled out; icons named in tables rather than chosen in drawing code; semicolons and double quotes.
 - **The key needs write access** for Start and every change.
 - **Not exercised by a real pointer or keyboard:** the checkbox's hover and `X`, the issue menu's hover pages, the key
   chords, the command window's Escape binding, `$LINEAR_API_KEY` (the build machine uses the Keychain). Linux and

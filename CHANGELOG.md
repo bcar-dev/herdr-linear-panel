@@ -26,6 +26,8 @@
   `readWornLabels` and `writeWornLabels`, `herdrIcon`, `store.issuesById()`, `loader.beginChange()` and others. Enums
   replace bare strings and numbers: `Priority`, `Totals`, `CommentAction`, `ButtonTone` and `ReviewDecision`. Option
   objects list one field per line, and bare sizes come from the shared scale.
+- `RECIPE.md` matches this code: it names the new enums, `Palette`, `herdrIcon`, the new lint rules and the style
+  test's check on colors.
 - The version is the date of the latest entry in this changelog: 2026.11.29.
 
 ### Fixed
