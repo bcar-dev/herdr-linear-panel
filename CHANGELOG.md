@@ -28,6 +28,11 @@
   objects list one field per line, and bare sizes come from the shared scale.
 - The version is the date of the latest entry in this changelog: 2026.11.29.
 
+### Fixed
+
+- Issue page, with the properties in one column: a property's picker opens past the longest line instead of 12 px
+  over its end. The width counted 8 px of padding a side and no gap, where a line has 10 px a side and an 8 px gap.
+
 ## 2026-11-28
 
 ### Added
