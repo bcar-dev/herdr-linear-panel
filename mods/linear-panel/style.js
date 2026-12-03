@@ -15,10 +15,6 @@ export const ICON_PX = 14;
 
 export const Height = Object.freeze({ ICON_BUTTON: 26, ROW: 28, MENU_ROW: 31, FIELD: 32, BUTTON: 36 });
 
-/**
- * Herdr's tab bar (its `sheet-tabs` mod): its Files and Changes buttons sit in a band this high along the bar's bottom,
- * with this padding and text size. The panel's button copies them so it reads as one of them
- */
 export const Bar = Object.freeze({ BAND: 35, PADDING: 9, TEXT: 12.5 });
 
 /** The colors drawn whatever the theme */

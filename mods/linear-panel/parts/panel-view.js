@@ -388,7 +388,6 @@ export function drawPanel(panel, theme, sections) {
     .on_modifiers_changed((event, context) => panel.hints.noteKeys(event.modifiers, null, context))
     .size_full()
     .min_h(0)
-    // Bare, as Herdr's Files and Changes take it: no box of its own, so the layout's surface shows through
     .when(!bare, (element) => element
       .rounded(Radius.BOX)
       .bg(theme.background))
