@@ -247,7 +247,8 @@ handle and reads keys in `on_key_down`; the command window binds Escape itself w
 
 - The `tabs` block (`sheet-tabs`, 46 px) becomes a row `top` (46 px, not resizable) holding `tabs` (weight 1,
   `window_drag`) and a block `linear-button` (86 px, `window_drag`) with
-  `{ "mod": "linear-panel", "props": { "part": "button" } }`.
+  `{ "mod": "linear-panel", "props": { "part": "button" } }`. The button sits at the block's left with no padding of
+  its own: 86 px leaves the bar's end free, 74 px fits the button, so a block after it touches it.
 - The `panel-body` stack (beside `files` and `changes`, in `panel`, 368 px) gains a block with id `linear` and
   `{ "mod": "linear-panel", "props": { "bare": true } }`, bare like its neighbors.
 

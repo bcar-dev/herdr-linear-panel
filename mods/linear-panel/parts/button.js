@@ -17,7 +17,6 @@ export class PanelButton {
     const isShown = dock.isShown();
     return h_flex()
       .size_full()
-      .pr(10)
       .items_end()
       .bg(theme.chrome)
       // The tab bar's band, so the button lines up with Files and Changes whatever the bar's height
