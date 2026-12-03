@@ -24,17 +24,19 @@ it("has the panel in the right panel's stack, under the id the mod looks for", (
   assert.equal(stack.children.find((child) => child.id === SLOT).content.mod, MOD);
 });
 
-it("gives the panel two settings, a prompt before the issue and one after it, each an example to replace", () => {
+it("draws the panel bare, like the layout's Files and Changes, with a prompt before the issue and one after it", () => {
   const { props } = byId(SLOT).content;
-  assert.deepEqual(Object.keys(props), ["pre_linear_issue_prompt", "post_linear_issue_prompt"]);
+  assert.deepEqual(Object.keys(props), ["bare", "pre_linear_issue_prompt", "post_linear_issue_prompt"]);
+  assert.equal(props.bare, true);
   for (const prompt of [props.pre_linear_issue_prompt, props.post_linear_issue_prompt]) {
     assert.match(prompt[0], /example prompt\. Replace these lines with your own/);
     assert.ok(prompt.every((line) => typeof line === "string"));
   }
 });
 
-it("has the panel's button in the top bar, beside the tab bar", () => {
+it("has the panel's button in the top bar, beside the tab bar of Herdr 0.1.19's main layout", () => {
   const top = byId("top");
   assert.deepEqual(top.children.map((child) => child.content),
-    [{ mod: "tabs" }, { mod: MOD, props: { part: "button" } }]);
+    [{ mod: "sheet-tabs" }, { mod: MOD, props: { part: "button" } }]);
+  assert.deepEqual(layout.cloned_from, { name: "main", version: "0.1.19" });
 });

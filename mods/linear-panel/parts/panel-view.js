@@ -14,13 +14,13 @@ import { points } from "../lib/listing.js";
 import { textWidth } from "../lib/placement.js";
 import { estimateLabel } from "../lib/teams.js";
 import { brightenOnHover, carriedIssue, section } from "./issue-list.js";
-import { Height, ICON_PX, Radius, Space, Text } from "../style.js";
+import { Height, ICON_PX, Palette, Radius, Space, Text } from "../style.js";
 
 /**
  * The parts of the panel its drawing reads; the type check rejects any other
  * @typedef {import("./issue-list.js").ListPanel & Pick<Panel, "closeIssuePage" | "frame" | "iconButton" | "issuePage"
  *   | "key" | "loader" | "pageHasKeyboard" | "pointer" | "refresh" | "requests" | "retaking" | "scroll" | "setup"
- *   | "show" | "ticked" | "view">} DrawnPanel
+ *   | "settings" | "show" | "ticked" | "view">} DrawnPanel
  */
 
 const CLEAR_BUTTON_GLYPH_PX = 13;
@@ -369,6 +369,7 @@ function spinner(theme) {
 export function drawPanel(panel, theme, sections) {
   // A page that has slid in covers the list, which is then not drawn: it would still answer the pointer
   const covered = Boolean(panel.issuePage?.settled);
+  const bare = panel.settings.bare === true;
   /**
    * @param {MouseButtonEvent} _event
    * @param {Context} context
@@ -387,11 +388,12 @@ export function drawPanel(panel, theme, sections) {
     .on_modifiers_changed((event, context) => panel.hints.noteKeys(event.modifiers, null, context))
     .size_full()
     .min_h(0)
-    .rounded(Radius.BOX)
+    .when(!bare, (element) => element
+      .rounded(Radius.BOX)
+      .bg(theme.background))
     .overflow_hidden()
-    .bg(theme.background)
     .border_1()
-    .border_color(theme.border)
+    .border_color(bare ? Palette.TRANSPARENT : theme.border)
     .text_color(theme.foreground)
     .text_size(Text.BODY)
     // A popup opened from the panel has the keyboard for a moment: the panel keeps its focused look meanwhile, and

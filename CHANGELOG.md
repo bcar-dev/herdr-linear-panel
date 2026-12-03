@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-03
+
+### Added
+
+- The panel's block takes a `bare` setting. With `bare: true` the panel draws no corners, background or border, as
+  Herdr 0.1.19's `main` layout does for Files and Changes. Its border shows in the accent color only while the panel
+  has the keyboard.
+
+### Changed
+
+- The top-bar button matches the Files and Changes buttons of Herdr 0.1.19's tab bar: 28 px high, 7 px corners, 9 px
+  padding, 12.5 px text. It sits in the bar's bottom 35 px, so it lines up with them, and it no longer draws a bottom
+  border.
+- The example layout copies `main` from Herdr 0.1.19. It adds a 46 px `top` row with an 86 px block for the button,
+  and sets `bare` on the panel.
+- `vendor/herdr/gpui-kit.d.ts` comes from Herdr 0.1.19. The version is 2026.12.03.
+
 ## 2026-11-29
 
 ### Added

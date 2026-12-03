@@ -15,6 +15,8 @@ export const ICON_PX = 14;
 
 export const Height = Object.freeze({ ICON_BUTTON: 26, ROW: 28, MENU_ROW: 31, FIELD: 32, BUTTON: 36 });
 
+export const Bar = Object.freeze({ BAND: 35, PADDING: 9, TEXT: 12.5 });
+
 /** The colors drawn whatever the theme */
 export const Palette = Object.freeze({
   // A merge request author's or reviewer's initials
@@ -33,6 +35,8 @@ export const Palette = Object.freeze({
   URGENT_ORANGE: "#f2793a",
   // The same orange darkened to a 3:1 contrast on a white or light grey background, the minimum WCAG asks of a graphic
   URGENT_ORANGE_ON_LIGHT: "#cc5f27",
+  // A bare panel's border while it lacks the keyboard: the layout's surface shows through
+  TRANSPARENT: "#00000000",
   WHITE: "#ffffff",
 });
 

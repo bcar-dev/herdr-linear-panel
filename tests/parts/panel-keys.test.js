@@ -3,6 +3,7 @@ import { focuses, hover, icons, press, send } from "../host/elements.js";
 import { host } from "../host/herdr.js";
 import { mountOverlay } from "../host/mount.js";
 import { FOCUS_RETRY_MS } from "../../mods/linear-panel/ui.js";
+import { Palette } from "../../mods/linear-panel/style.js";
 import { WEB, at, startPanel } from "../fixtures.js";
 import assert from "node:assert/strict";
 import { CHIP_PX, CHOICES_CHROME_PX, ROW_PX, clickOn, enter, row, updates } from "./panel-helpers.js";
@@ -150,6 +151,16 @@ describe("keys", () => {
       assert.equal(focuses(panel.draw()), before + FOCUS_RETRY_MS.length);
       assert.equal(panel.draw().$.style.border_color, "theme.border");
     });
+
+  it("drops its own box when bare, and draws a border only while it has the keyboard", async () => {
+    const panel = await startPanel({ settings: { bare: true } });
+    const style = () => panel.draw().$.style;
+    assert.deepEqual([style().border_color, style().bg, style().rounded], [Palette.TRANSPARENT, undefined, undefined]);
+    hover(row(panel.draw(), "back-1"), true, panel.context);
+    press(panel.draw(), "p", panel.context);
+    mountOverlay();
+    assert.equal(style().border_color, "theme.accent");
+  });
 
   it("takes the keyboard back for the next popup too", async () => {
     const panel = await startPanel();

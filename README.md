@@ -24,8 +24,8 @@ terminals.
 
 Ask the coding agent in a Herdr terminal (Claude Code, Codex) to add the mod from this repository. The agent copies
 `mods/linear-panel` into your Herdr folder and adds two blocks to your layout: the panel, and its button in the top
-bar. To install by hand, copy `mods/linear-panel` into `~/.config/herdr-app/mods/`, then add the two blocks from the
-Layout paragraph of the [recipe](RECIPE.md) to your layout.
+bar. To install by hand, copy `mods/linear-panel` into `~/.config/herdr-app/mods/`, then add the two blocks described
+under "Two blocks in the person's layout" in the [recipe](RECIPE.md).
 
 The mod targets macOS, Linux and Windows; only macOS is tested.
 
@@ -39,8 +39,8 @@ cp ~/.config/herdr-app/mods/linear-panel/examples/main-linear.json ~/.config/her
 herdr-app do layout.switch '{"name":"main-linear"}'
 ```
 
-`ctrl-shift-l` switches back to your own layout. The example copies `main` from Herdr 0.1.16; on a later Herdr, clone
-your own `main` and add the two blocks instead.
+`ctrl-shift-l` switches back to your own layout. The example copies `main` from Herdr 0.1.19, the version the button
+and the panel are styled for. On a later Herdr, clone your own `main` and add the two blocks instead.
 
 The example's panel block also sets `pre_linear_issue_prompt` and `post_linear_issue_prompt` to placeholder text.
 When you start an issue, that text opens and closes your agent's first message, so replace it with your own or delete
@@ -115,11 +115,15 @@ The panel reads its settings from its block in your layout (`layouts/<name>.json
 
 ```json
 { "mod": "linear-panel", "props": {
+    "bare": true,
     "agent": "codex",
     "pre_linear_issue_prompt": ["Before you start on the issue below:", "1. Work in this worktree only."],
     "post_linear_issue_prompt": ["Once you have read the issue:", "1. Plan before you write code."] } }
 ```
 
+- `bare`: `true` removes the panel's corners, background and border, as Herdr's `main` layout does for Files and
+  Changes. The panel then sits on the layout's surface, and its border shows in the accent color only while it has the
+  keyboard. Leave it out in a layout that draws panels as cards.
 - `agent`: which agent Start launches, by its key in Herdr's programs (`claude`, `codex`, or one you added to
   `programs.json`). Without it, Start launches the installed agent you start most often.
 - `pre_linear_issue_prompt`: text placed at the start of the agent's first message, as one string or a list of lines.
@@ -200,7 +204,7 @@ CI runs the linter, the type check, `pnpm audit` and the tests on every push to 
 its branches or functions. A second job loads the mod in a real Herdr on Linux; it may not pass on a runner without a
 GPU, so it does not fail the run. Dependabot proposes updates of the actions and the dev dependencies once a week,
 none younger than ten days (`.github/dependabot.yml`). The first job has no Herdr, so it uses the copy of Herdr's
-`gpui-kit.d.ts` in `vendor/herdr/`, taken from Herdr 0.1.18. After a Herdr update, refresh it:
+`gpui-kit.d.ts` in `vendor/herdr/`, taken from Herdr 0.1.19. After a Herdr update, refresh it:
 `cp mods/linear-panel/gpui-kit.d.ts vendor/herdr/`.
 
 The [changelog](CHANGELOG.md) lists what changed. The version in `package.json` is the date of the latest changelog
