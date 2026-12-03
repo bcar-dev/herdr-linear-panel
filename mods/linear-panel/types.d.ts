@@ -403,11 +403,11 @@ type PartProps = Opened<PopupProps> | { part?: "button"; overlay?: string } | Pa
  * The person's settings, given to the panel's block in their layout. `agent` is the key, in Herdr's table of
  * programs, of the agent Start runs. `pre_linear_issue_prompt` opens that agent's first message and
  * `post_linear_issue_prompt` ends it, after the issue: each a text, or its lines. `api` is the address of a stand-in
- * for the tracker's API
+ * for the tracker's API. `bare` drops the panel's own box, as Herdr's Files and Changes do in its `main` layout
  */
 interface PanelProps {
   part?: undefined; overlay?: undefined; agent?: string; pre_linear_issue_prompt?: string | string[];
-  post_linear_issue_prompt?: string | string[]; api?: string;
+  post_linear_issue_prompt?: string | string[]; api?: string; bare?: boolean;
   /** @deprecated Use `pre_linear_issue_prompt`, which wins when both are set */
   start_prompt?: string | string[];
 }

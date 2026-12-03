@@ -12,12 +12,15 @@ the panel. Not affiliated with or endorsed by Linear.
 
 ## What you see
 
-**The top-bar button**, right of the tab bar's Files and Changes buttons: 26 px high with round ends, 8 px padding a
-side, Linear's logomark at 14 px then "Linear" in 12 px text. Muted while the panel is hidden, filled with the theme's
-selected color while it shows, the hover color under the pointer. The logomark keeps its own colors: the white file on
-a dark theme, the dark one on a light theme, told by the lightness of the theme's chrome color.
+**The top-bar button**, right of the tab bar's Files and Changes buttons and drawn like them: 28 px high with 7 px
+corners, 9 px padding a side, Linear's logomark at 14 px, 6 px gap, then "Linear" in 12.5 px text, centered in the bar's
+bottom 35 px where Herdr 0.1.19's tab bar centers its own buttons. Muted while the panel is hidden, filled with the
+theme's selected color while it shows, the hover color under the pointer. The logomark keeps its own colors: the white
+file on a dark theme, the dark one on a light theme, told by the lightness of the theme's chrome color.
 
-**The panel**, in the right-hand side panel (368 px wide by default), top to bottom:
+**The panel**, in the right-hand side panel (368 px wide by default): a box with 10 px corners, the background color and
+a 1 px border. With the `bare` setting, as in Herdr 0.1.19's `main`, it has no box of its own: the layout's surface
+shows through, and its border shows only in the accent while it has the keyboard. Top to bottom:
 
 - Only while no API key works, a 42 px header: the logomark and "Linear" in semibold in a 28 px control with round
   ends (tooltip "Open Linear"), and the reload button at the right.
@@ -242,18 +245,19 @@ handle and reads keys in `on_key_down`; the command window binds Escape itself w
 **Two blocks in the person's layout.** Shipped layouts are read-only, so the build goes in a clone of `main`
 (`layout.clone`), changed twice:
 
-- The `tabs` block becomes a row `top` (42 px, not resizable) holding `tabs` (weight 1, `window_drag`) and a block
-  `linear-button` (80 px, `window_drag`) with `{ "mod": "linear-panel", "props": { "part": "button" } }`.
+- The `tabs` block (`sheet-tabs`, 46 px) becomes a row `top` (46 px, not resizable) holding `tabs` (weight 1,
+  `window_drag`) and a block `linear-button` (86 px, `window_drag`) with
+  `{ "mod": "linear-panel", "props": { "part": "button" } }`.
 - The `panel-body` stack (beside `files` and `changes`, in `panel`, 368 px) gains a block with id `linear` and
-  `{ "mod": "linear-panel" }`.
+  `{ "mod": "linear-panel", "props": { "bare": true } }`, bare like its neighbors.
 
-`mods/linear-panel/examples/main-linear.json` is that whole layout, from `main` at Herdr 0.1.16.
+`mods/linear-panel/examples/main-linear.json` is that whole layout, from `main` at Herdr 0.1.19.
 
-**Settings**, the `props` of the `linear` block: `agent` (a key of Herdr's program table), `pre_linear_issue_prompt`
-and `post_linear_issue_prompt` (a text or a list of lines; `start_prompt` is the first one's old name), and `api` (an
-address asked instead of Linear's, for a stand-in with made-up issues; the key goes there, so it must be https, or http
-on `localhost`, `127.0.0.1` or `[::1]`, else the panel shows "The api setting must be an https address, or an http one
-on this computer" and sends nothing).
+**Settings**, the `props` of the `linear` block: `bare` (`true` drops the panel's own box), `agent` (a key of Herdr's
+program table), `pre_linear_issue_prompt` and `post_linear_issue_prompt` (a text or a list of lines; `start_prompt` is
+the first one's old name), and `api` (an address asked instead of Linear's, for a stand-in with made-up issues; the key
+goes there, so it must be https, or http on `localhost`, `127.0.0.1` or `[::1]`, else the panel shows "The api setting
+must be an https address, or an http one on this computer" and sends nothing).
 
 **The mod folder**, plain JavaScript typed through JSDoc (`types.d.ts`, `jsconfig.json` with every strict check):
 
@@ -323,6 +327,8 @@ chevrons and spinner are the shipped `mods/workspace-chrome/` icons.
 
 ## Watch out
 
+- **Center the button in the bar's bottom 35 px, not in its block.** Herdr 0.1.19's tab bar draws its buttons there,
+  so a button centered in the 46 px block sits 5 px higher than Files and Changes.
 - **Write `mod.json` before `main.js`.** Herdr docks a new mod folder the first time it sees it; without `"place":
   "none"` it adds a fixed copy of the panel to the layout's root.
 - **`herdr-app check` proves little.** It draws the panel once, with no issues, so no row code runs. Look at both views
@@ -374,6 +380,8 @@ chevrons and spinner are the shipped `mods/workspace-chrome/` icons.
 
 - `herdr-app check` passes on the mod and `herdr-app status` lists no error with the panel open.
 - The "Linear" button shows and hides the panel, and only one copy of the panel exists.
+- In Herdr 0.1.19's `main`, the button sits level with the tab bar's Files and Changes buttons. With `bare`, the panel
+  draws no box of its own, and its border shows, in the accent, only while it has the keyboard.
 - With no key, the header and setup steps show and "Copy" copies the command; with a key, the controls and your
   cycle's issues show, grouped by status with their points, and a click on the total switches to counts.
 - An issue titled `Fix` + `ESC ] 52 ; c ; aGk= BEL` + ` login` shows "Fix login" everywhere and copies as "Fix login".

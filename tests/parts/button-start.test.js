@@ -51,6 +51,13 @@ describe("panel button", () => {
     assert.deepEqual(host.commands, [...showCommands, ...showCommands]);
     assert.equal(find(button.draw(), "panel-linear").$.style.bg, "theme.chrome");
   });
+
+  it("matches the tab bar's Files and Changes buttons, in the band along the bar's bottom", () => {
+    const root = mount({ part: "button" }).draw();
+    const band = /** @type {NativeElement} */ (root.$.children[0]);
+    const { h, px, rounded, text_size: textSize } = find(root, "panel-linear").$.style;
+    assert.deepEqual([root.$.style.items_end, band.$.style.h, h, px, rounded, textSize], [true, 35, 28, 9, 7, 12.5]);
+  });
 });
 
 describe("the row a popup is open on", () => {
