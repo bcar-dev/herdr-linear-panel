@@ -1,3 +1,9 @@
 # Wait 10 days (in minutes) after a version is published before installing it,
 # to mitigate supply-chain attacks via freshly-published malicious releases.
 minimumReleaseAge: 14400
+# shortcut: cross-spawn 7.1.x fixes GHSA-ghv9-86vm-4v8m but is younger than the wait above; drop this exclusion and
+# the override once it is 10 days old, after 2026-12-08
+minimumReleaseAgeExclude:
+  - cross-spawn
+overrides:
+  cross-spawn: "^7.1.2"
