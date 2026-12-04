@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04
+
+### Fixed
+
+- For several issues, the Copy menu offers "Copy git branch names" and the toast says "Copied git branch names".
+
 ## 2026-12-03
 
 ### Added

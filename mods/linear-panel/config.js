@@ -140,9 +140,9 @@ const COPIES = [
     what: CopyWhat.BRANCH,
     icon: "copy-branch",
     label: "Copy git branch name",
-    labelMany: "Copy git branch name",
+    labelMany: "Copy git branch names",
     done: "Copied git branch name",
-    doneMany: "Copied git branch name",
+    doneMany: "Copied git branch names",
     pageLabel: "Copy git branch name",
   },
   {
