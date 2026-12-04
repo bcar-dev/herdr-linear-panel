@@ -289,7 +289,7 @@ describe("copy menu on several issues", () => {
       .draw())
       .filter((piece) => piece.startsWith("Copy")), [
       "Copy IDs", "Copy URLs", "Copy titles", "Copy titles as links", "Copy issues as Markdown",
-      "Copy everything as Markdown", "Copy git branch name", "Copy diff links",
+      "Copy everything as Markdown", "Copy git branch names", "Copy diff links",
     ]);
   });
 
