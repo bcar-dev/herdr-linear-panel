@@ -1,16 +1,15 @@
-// The tooltip of an issue's merge requests: a card on one, or a block for each of several. Drawing only: what they
-// changed and who reviewed them comes from the panel, which asks the tracker when the pointer rests on them
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { herdrIcon, icon } from "../config.js";
-import { MERGE_COLORS, MERGE_ICONS, face } from "../ui.js";
+import { HerdrIcon } from "../icon-names.js";
+import { MERGE_COLORS, MERGE_ICONS, face } from "../marks.js";
 import { MergeStanding, initials, merges, reference, reviewedBy, standing, statusAge } from "../lib/merges.js";
 import { PENDING } from "../lib/lookups.js";
 import { textWidth } from "../lib/placement.js";
 import { ICON_PX, Palette, Space } from "../style.js";
 
 /**
- * The parts of the panel a merge request's card reads; the type check rejects any other
+ * The parts of the panel that a merge request's card reads. The type check rejects any other part.
  * @typedef {Pick<Panel, "store">} CardPanel
  */
 
@@ -25,12 +24,15 @@ const LINE_HEIGHT_PX = 20;
 const MORE_ROW_HEIGHT_PX = 26;
 const MOST_BLOCKS_SHOWN = 8;
 const REVIEWER_WIDTH_PX = 40;
-/** The card on one merge request, without its title's lines */
+/** The height of the card on one merge request, without the lines of its title. */
 const SINGLE_HEIGHT_PX = 67;
-/** The mark and the author's face on either side of the title */
+/** The width of the mark and the author's face on either side of the title. */
 const TITLE_BESIDE_PX = 48;
 const TITLE_INDENT_PX = 22;
 const TITLE_WRAP_MARGIN_PX = 60;
+const FACT_SEPARATOR = " · ";
+/** The card shows this in place of the file count until the tracker's response arrives. */
+const PENDING_FIGURE = "…";
 
 /** @param {Merge} merge */
 function standingMark(merge) {
@@ -81,6 +83,9 @@ function heading(merge, titleLines, subtitle, theme) {
 }
 
 /**
+ * Draws the tooltip of an issue's merge requests. The tooltip is a card for one merge request, or a block for each
+ * of several. This file only draws. The panel supplies what the merge requests changed and who reviewed them, and it
+ * requests those details from the tracker when the pointer hovers over the merge requests.
  * @param {CardPanel} panel
  * @param {Issue} issue
  * @param {Theme} theme
@@ -114,8 +119,9 @@ export function mergeCardOf(panel, issue, merge, theme) {
  * @return {TooltipBody}
  */
 function singleCard(merge, details, isPending, theme) {
-  const facts = [statusAge(merge, Date.now()), details ? `${details.files} files` : isPending && "…"].filter(Boolean)
-    .join(" · ");
+  const facts = [statusAge(merge, Date.now()), details ? `${details.files} files` : isPending && PENDING_FIGURE]
+    .filter(Boolean)
+    .join(FACT_SEPARATOR);
   const added = details ? `+${details.added}` : "";
   const removed = details ? `-${details.removed}` : "";
   const reviewers = details?.reviewers ?? [];
@@ -159,7 +165,7 @@ function singleCard(merge, details, isPending, theme) {
         .items_center()
         .child(face(initials(reviewer.name), Palette.AUTHOR_FACE_BLUE))
         .children(reviewer.approved
-          ? [svg(herdrIcon("check"))
+          ? [svg(herdrIcon(HerdrIcon.CHECK))
             .size(12)
             .text_color(MERGE_COLORS[MergeStanding.OPEN])] : []))));
   return { element: card, width, height: SINGLE_HEIGHT_PX + LINE_HEIGHT_PX * lines };
@@ -179,7 +185,7 @@ function severalCard(list, detailsOf, theme) {
     reference(merge, true),
     reviewedBy((detailsOf(merge)?.reviewers ?? []).map((reviewer) => reviewer.name)),
   ].filter(Boolean)
-    .join(" · ");
+    .join(FACT_SEPARATOR);
   const blocks = shown.map((merge) => ({ merge, subtitle: subtitleOf(merge) }));
   const contentWidth = Math.max(...blocks.map(({ merge, subtitle }) =>
     Math.max(TITLE_BESIDE_PX + textWidth(merge.title), TITLE_INDENT_PX + textWidth(subtitle))));

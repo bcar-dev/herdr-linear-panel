@@ -109,7 +109,7 @@ describe("what several teams have in common", () => {
     assert.deepEqual(commonMembers([backend]).map((member) => member.name), ["Adam", "Bob", "zoe"]);
     /** @type {Team} */
     const team = partial({ members: [{ id: "a", name: "Zed Young", displayName: "al" },
-      { id: "b", name: "Amy Adams", displayName: "zoe" }] });
+      { id: "b", name: "Amy Alvarez", displayName: "zoe" }] });
     assert.deepEqual(commonMembers([team]).map((member) => member.displayName), ["al", "zoe"]);
   });
 

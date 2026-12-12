@@ -1,13 +1,12 @@
-// Starts copies of the mod in the fake app, the way Herdr starts them
 import { host } from "./herdr.js";
 import Mod from "../../mods/linear-panel/main.js";
 
 /**
- * Returns a stand-in for the context Herdr hands every callback. A test waits for its tasks with `idle()` and runs its
- * timers, which do not run by themselves, with `elapse()` and `tick()`
+ * Returns a stand-in for the context that Herdr passes to every callback. It has the members the mod calls, not every
+ * member of Herdr's context. A test waits for its tasks with `idle()`. Its timers do not run by themselves, and a test
+ * runs them with `elapse()` and `tick()`.
  */
 export function fakeContext() {
-  // A stand-in has the members the mod calls, not every member of Herdr's context
   const context = /** @type {FakeContext} */ (/** @type {unknown} */ ({
     notified: 0,
     stopped: false,
@@ -30,8 +29,10 @@ export function fakeContext() {
       after(ms, run) { context.timers.push({ ms, run }); },
       every(ms, run) { context.timers.push({ ms, run, repeats: true }); },
     },
-    // Waits until the spawned tasks have ended. Everything the fake app answers settles within one turn of the event
-    // loop, so the wait ends once two turns leave the number of running tasks as it was
+    /**
+     * Waits until the spawned tasks have ended. Every answer of the fake app settles within one turn of the event loop,
+     * so the wait ends once two turns leave the number of running tasks unchanged.
+     */
     async idle() {
       const turn = () => new Promise((resolve) => setImmediate(resolve));
       for (let before = -1; before !== context.running;) {
@@ -40,9 +41,9 @@ export function fakeContext() {
         await turn();
       }
     },
-    // Set once Herdr has closed the copy: its timers stop, as Herdr stops them
+    /** True once Herdr has closed the copy. Its timers then stop, as they do in Herdr. */
     closed: false,
-    // Runs the one-shot timers that are waiting, or only those due within `ms`
+    /** Runs the one-shot timers that are waiting, or only those due within `ms` milliseconds. */
     elapse(ms = Infinity) {
       const due = context.timers.filter((timer) => !timer.repeats && timer.ms <= ms);
       context.timers = context.timers.filter((timer) => !due.includes(timer));
@@ -52,7 +53,7 @@ export function fakeContext() {
         }
       }
     },
-    // Runs the repeating timers once
+    /** Runs the repeating timers once. */
     tick() {
       if (!context.closed) {
         for (const timer of context.timers.filter((timer) => timer.repeats)) {
@@ -65,10 +66,11 @@ export function fakeContext() {
 }
 
 /**
- * Starts one copy of the mod with those props: { view, context, draw() }. `draw()` renders it and returns the root
- * element. `view` is there for `view.close()`, which Herdr calls when the copy goes, and for the tests that read or set
- * `view.part` directly. Herdr answers `props()` with the props of the running copy. `draw()`, the context and an event
- * sent to the root element (which remembers its copy, elements.js) set them first; reading `view.part` does not
+ * Starts one copy of the mod in the fake app with those props, the way Herdr starts it, and returns `{ view, context,
+ * draw() }`. `draw()` renders the copy and returns the root element. `view` is there for `view.close()`, which Herdr
+ * calls when the copy goes away, and for the tests that read or set `view.part` directly. `props()` returns the props
+ * of the running copy. `draw()`, the context and an event sent to the root element set those props first. The root
+ * element records its copy for that, and `send` in elements.js reads it. Reading `view.part` does not set the props.
  * @param {unknown} [props]
  * @return {Mounted}
  */
@@ -87,13 +89,12 @@ export function mount(props) {
     Object.assign(root.$, { copy: props ?? null });
     return root;
   });
-  // A test reads the part its props picked, whichever it is
   return { view: /** @type {Mounted["view"]} */ (/** @type {unknown} */ (view)), context, draw };
 }
 
 /**
- * Mounts the copy Herdr starts for an overlay the mod opened: the nth one (the latest by default), with its id in its
- * props
+ * Mounts the copy of the mod that Herdr starts for an overlay the mod opened. `nth` picks the overlay, and the latest
+ * one is the default. The copy's props hold the overlay's id.
  */
 export function mountOverlay(nth = host.overlays.length - 1) {
   const overlay = host.overlays[nth];

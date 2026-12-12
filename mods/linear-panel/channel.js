@@ -1,5 +1,3 @@
-// Each popup and the panel is its own copy of the mod, so they talk through Herdr's shared state. A popup asks with a
-// `PanelRequest`, and types.d.ts lists the kinds
 import { shared, setShared, closeOverlay } from "herdr";
 import { MOD } from "./config.js";
 
@@ -12,8 +10,10 @@ const REQUESTS = `${MOD}.requests`;
 const REQUESTS_KEPT = 20;
 
 /**
- * Queues work for the panel: a popup closes before the work ends, and Herdr cancels a closing copy's tasks. `at` tells
- * one request from the next, so it grows even when two come within one millisecond
+ * Queues work for the panel in Herdr's shared state. Each popup and the panel is its own copy of the mod, so they pass
+ * data through that state. A popup sends a `PanelRequest`, and types.d.ts lists the kinds of request. The panel does
+ * the work, because a popup closes before the work ends and Herdr cancels a closing copy's tasks. `at` identifies
+ * each request, so it grows by at least one even when two requests come within one millisecond.
  * @param {PanelRequest} request
  */
 export function ask(request) {
@@ -32,8 +32,8 @@ export function requestsAfter(at) {
 }
 
 /**
- * Returns the open popups' overlay ids. Each popup adds itself as it starts and removes itself as it goes (main.js).
- * While one is open, the panel keeps its focused look, though the popup has the keyboard
+ * Returns the overlay ids of the open popups. main.js adds each popup to the list as the popup starts, and removes it
+ * as the popup closes. While a popup is open, the panel keeps its focused look, although the popup has the keyboard.
  */
 export function popups() {
   return /** @type {string[]} */ (shared(POPUPS)) ?? [];
@@ -48,11 +48,12 @@ export function removeOpenPopup(overlay) {
 }
 
 /**
- * Leaves a stamp in shared state that tells the panel to take the keyboard back. Herdr hands the keyboard to the
- * terminal when a popup closes, and closes a popup on Escape by itself, so a popup gives the keyboard back as it goes
- * (main.js names the two exceptions). It cannot call the panel directly: the panel would run in the popup's turn, where
- * its timers never fire. So the popup leaves a stamp in shared state, which the panel reads when it next draws. The
- * stamp only has to differ from the last one, as two popups can close within the same millisecond
+ * Writes a stamp to shared state, and the panel takes the keyboard back when it reads a new stamp. Herdr gives the
+ * keyboard to the terminal when a popup closes, and closes a popup on Escape by itself, so a popup gives the keyboard
+ * back as it closes. main.js names the two exceptions. A popup cannot call the panel directly, because the panel's
+ * code would then run in the popup's copy of the mod, where the panel's timers never fire. The panel reads the stamp
+ * when it next draws. The stamp only has to differ from the last one, and it adds a random fraction to the time
+ * because two popups can close within the same millisecond.
  */
 export function giveKeyboardBack() {
   return setShared(KEYBOARD, Date.now() + Math.random());
@@ -92,10 +93,10 @@ export function latestRequest() {
 }
 
 /**
- * Notes the issue a popup is open on, and the page control that opened it. While a popup is open on an issue, the panel
- * keeps its row highlighted and the other rows ignore the pointer. The popup that highlighted the row clears it on
- * closing, unless a later popup took the row over. Opened from a control of the issue's page (its `anchor`), the popup
- * keeps that control highlighted too
+ * Notes the issue a popup is open on, and the control of the issue's page that opened the popup. While a popup is open
+ * on an issue, the panel keeps the issue's row highlighted and the pointer has no effect on the other rows. The popup
+ * that highlighted the row clears the highlight as it closes, unless a later popup took the row over. When a control
+ * of the issue's page opened the popup, `anchor` names that control, and the control stays highlighted too.
  * @param {Issue} issue
  * @param {string} overlay
  * @param {string} [anchor]
@@ -114,15 +115,15 @@ export function clearPopupIssue(overlay) {
   if (/** @type {OpenOn} */ (shared(OPEN_ON))?.owner === overlay) setShared(OPEN_ON, null);
 }
 
-/** Forgets whatever a popup left behind when Herdr last stopped */
+/** Clears what popups left in shared state when Herdr last stopped. */
 export function reset() {
   if (shared(OPEN_ON)) setShared(OPEN_ON, null);
   if (popups().length) setShared(POPUPS, []);
 }
 
 /**
- * Returns the issue's labels as the label picker and the pages beside it last set them, ahead of the panel's reload, or
- * null for an issue they have not touched
+ * Returns the ids of the issue's labels as the label picker and the pages beside it last set them, before the panel
+ * reloads the issue. Returns null for an issue they have not changed.
  * @param {string} issueId
  */
 export function readAppliedLabelIds(issueId) {

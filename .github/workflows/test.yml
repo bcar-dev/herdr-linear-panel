@@ -29,8 +29,8 @@ jobs:
       # methods this file does not list
       - run: >-
           node --import ./tests/host/register.js --test --experimental-test-coverage
-          --test-coverage-include="mods/**" --test-coverage-lines=95 --test-coverage-branches=90
-          --test-coverage-functions=90 "tests/**/*.test.js"
+          --test-coverage-include="mods/**" --test-coverage-lines=98 --test-coverage-branches=98
+          --test-coverage-functions=98 "tests/**/*.test.js"
         env:
           HERDR_APP_HOME: ${{ github.workspace }}/vendor/herdr
 

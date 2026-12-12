@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { brighten, isDark, mix } from "../../mods/linear-panel/lib/color.js";
+import { brighten, isDark, mix, withAlpha } from "../../mods/linear-panel/lib/color.js";
 import { Drag } from "../../mods/linear-panel/lib/drag.js";
 import { fitWidth, listFit, place, sideOf, textWidth, tooltipSpot } from "../../mods/linear-panel/lib/placement.js";
 import { Selection } from "../../mods/linear-panel/lib/selection.js";
@@ -9,7 +9,7 @@ import { partial } from "../fixtures.js";
 
 describe("Selection", () => {
   const order = ["a", "b", "c", "d"];
-  /** Ticks `first`, then `last` with Shift, and returns the ticked ids sorted */
+  /** Ticks `first`, then `last` with Shift, and returns the ticked ids sorted. */
   const shiftTicked = (first, last) => {
     const selection = new Selection();
     selection.click(first, false, order);
@@ -134,6 +134,18 @@ describe("Drag", () => {
   });
 });
 
+describe("withAlpha", () => {
+  it("gives a color the alpha asked, in place of its own", () => {
+    assert.equal(withAlpha("#336699", 0.5), "#33669980");
+    assert.equal(withAlpha("#336699cc", 0), "#33669900");
+    assert.equal(withAlpha("#336699", 1), "#336699ff");
+  });
+
+  it("leaves alone what is not a color", () => {
+    assert.equal(withAlpha(partial("theme.accent"), 0.5), "theme.accent");
+  });
+});
+
 describe("isDark", () => {
   it("tells a dark color from a light one", () => {
     assert.deepEqual(["#011526", "#222326", "#000000"].map(isDark), [true, true, true]);
@@ -147,7 +159,6 @@ describe("isDark", () => {
 
 describe("brighten", () => {
   it("makes a color stronger by a share, keeping its alpha", () => {
-    // 51, 102, 153 times 1.32
     assert.equal(brighten("#336699", 0.32), "#4387ca");
     assert.equal(brighten("#27a644", 0.32), "#33db5a");
     assert.equal(brighten("#336699cc", 0.32), "#4387cacc");
@@ -240,6 +251,10 @@ describe("tooltipSpot on the right", () => {
 
 describe("tooltipSpot", () => {
   const frame = { x: 900, y: 40, width: 400, height: 700 };
+  /**
+   * A tooltip 100 pixels wide and 28 pixels high. Centered, it needs 54 pixels from a control's middle to the panel's
+   * edge, for its 50-pixel half and the 4 pixels kept.
+   */
   const small = { width: 100, height: 28 };
 
   it("hangs under a control, centered on its middle", () => {
@@ -252,7 +267,6 @@ describe("tooltipSpot", () => {
       { left: 4, top: 36 });
     assert.deepEqual(tooltipSpot({ x: 1260, y: 48, width: 26, height: 26 }, frame, "below", small),
       { right: 4, top: 40 });
-    // Just enough room on the left: 54 px to the edge for the 50 px half and the 4 px kept
     assert.deepEqual(tooltipSpot({ x: 944, y: 50, width: 20, height: 20 }, frame, "below", small),
       { center: 54, top: 36 });
   });
@@ -263,8 +277,11 @@ describe("tooltipSpot", () => {
   });
 
   it("stays under a control as long as the panel has room for its height there, and sits above it otherwise", () => {
+    /**
+     * Returns a control at the height `y`. The panel ends at 740, so under a control at 680 the tooltip's 28 pixels fit
+     * with the gap before them and the 4 pixels kept after.
+     */
     const control = (y) => ({ x: 1090, y, width: 20, height: 20 });
-    // The panel ends at 740: under a control at 680, 28 px fit with the gap before and the 4 px kept after
     assert.deepEqual(tooltipSpot(control(680), frame, "below", small), { center: 200, top: 666 });
     assert.deepEqual(tooltipSpot(control(684), frame, "below", small), { center: 200, bottom: 62 });
     const tall = { width: 100, height: 200 };
@@ -274,7 +291,7 @@ describe("tooltipSpot", () => {
 });
 
 describe("fitWidth", () => {
-  /** 104 px beside the label, 208 px at least and 300 px at most */
+  /** Fits a width with 104 pixels beside the label, 208 pixels at least and 300 pixels at most. */
   const widthFor = (labels) => fitWidth(labels, 104, 208, 300);
 
   it("fits the longest label beside what else a row holds", () => {
@@ -301,7 +318,7 @@ describe("mix", () => {
 });
 
 describe("listFit", () => {
-  /** Rows 28 px high, 44 px of popup around them, and 6 rows at least */
+  /** Fits a list of rows 28 pixels high, with 44 pixels of popup around them and 6 rows at least. */
   const fit = (room, rows) => listFit(room, rows, 28, 44, 6);
 
   it("opens the whole list below the control when the room there holds it", () => {

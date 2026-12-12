@@ -1,13 +1,12 @@
-// A team's cycles in time: the one running, those to come and those ended, and how each is worded
 import { StatusIcon, startedIcon } from "./teams.js";
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS = Object.freeze(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]);
 const SATURDAY = 6;
 const SUNDAY = 0;
 
 /**
- * Where a cycle stands among its team's. `NEXT` is the first to come and `FUTURE` any after it; `PREVIOUS` is the last
- * ended and `PAST` any before it
+ * Where a cycle stands in time among its team's cycles. `CURRENT` is the one running. `NEXT` is the first to come and
+ * `FUTURE` is any after it. `PREVIOUS` is the last to end and `PAST` is any before it.
  */
 export const CycleTense = Object.freeze({
   CURRENT: "current", FUTURE: "future", NEXT: "next", PAST: "past", PREVIOUS: "previous",
@@ -15,15 +14,15 @@ export const CycleTense = Object.freeze({
 /** @typedef {typeof CycleTense[keyof typeof CycleTense]} CycleTense */
 
 /** @type {Partial<Record<CycleTense, string>>} */
-export const TENSE_LABELS = {
+export const TENSE_LABELS = Object.freeze({
   [CycleTense.CURRENT]: "Current", [CycleTense.NEXT]: "Upcoming", [CycleTense.PREVIOUS]: "Previous",
-};
+});
 
 /** @type {Record<CycleTense, string>} */
-const TENSE_ICONS = {
+const TENSE_ICONS = Object.freeze({
   [CycleTense.CURRENT]: "view-cycle", [CycleTense.FUTURE]: "cycle-future", [CycleTense.NEXT]: "cycle",
   [CycleTense.PAST]: "cycle-past", [CycleTense.PREVIOUS]: "cycle-past",
-};
+});
 
 /** @param {CycleTense} tense */
 export function cycleIcon(tense) {
@@ -54,9 +53,9 @@ export function tense(cycle, cycles, now) {
 }
 
 /**
- * Returns the cycles the picker offers, in its order: the current one, those to come by start date, then the previous
- * one. A past cycle is left out: it was the previous one when the tracker sent the team's cycles, and another has ended
- * since
+ * Returns the cycles the picker offers, in this order: the current one, those to come by start date, then the previous
+ * one. The list leaves out a past cycle. Such a cycle was the previous one when the tracker sent the team's cycles,
+ * and another cycle has ended since.
  * @param {Cycle[]} cycles
  * @param {number} now
  */
@@ -68,8 +67,8 @@ export function pickable(cycles, now) {
 }
 
 /**
- * Returns the cycle's dates, such as "Nov 10 - Nov 23", in local time. The range ends on the cycle's last day: `endsAt`
- * is the midnight after it
+ * Returns the cycle's dates in local time, for example "Nov 10 - Nov 23". The range ends on the cycle's last day,
+ * since `endsAt` is the midnight after that day.
  * @param {Cycle} cycle
  */
 export function dateRange(cycle) {
@@ -90,7 +89,7 @@ export function cycleNote(cycle, cycles, now) {
 }
 
 /**
- * Counts today: on the cycle's last Friday, 1 is left
+ * Returns the weekdays left in the cycle, today included. On the cycle's last Friday, it returns 1.
  * @param {Cycle} cycle
  * @param {number} now
  */
@@ -105,7 +104,7 @@ export function weekdaysLeft(cycle, now) {
   return left;
 }
 
-/** @param {number} done 0 to 1 */
+/** @param {number} done The share done, from 0 to 1. */
 export function progressIcon(done) {
   return done <= 0 ? StatusIcon.UNSTARTED : done >= 1 ? StatusIcon.COMPLETED
     : startedIcon(done);

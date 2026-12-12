@@ -1,9 +1,10 @@
-// Tooltips of the panel's own, since Herdr's are text only: a control's name and its shortcut as keys
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { Side } from "../enums.js";
+import { MouseButton } from "../herdr-names.js";
 import { isMac } from "../tracker.js";
-import { KEYCAP_MIN_WIDTH_PX, KEYCAP_SIDE_PADDING_PX, keycaps, zoom } from "../ui.js";
+import { KEYCAP_MIN_WIDTH_PX, KEYCAP_SIDE_PADDING_PX, keycaps } from "../controls.js";
+import { zoom } from "../focus.js";
 import { capHeld } from "../lib/keys.js";
 import { textWidth, tooltipSpot, unzoomed } from "../lib/placement.js";
 import { Radius, Space, Text } from "../style.js";
@@ -18,26 +19,31 @@ const PADDING_X_PX = 9;
 const RULE_HEIGHT_PX = 1;
 export const TOOLTIP_DELAY_MS = 1000;
 const TOOLTIP_WARM_MS = 500;
+const TOOLTIP_ID = "tooltip";
 
-/** @type {(keyof KeyEvent["modifiers"])[]} */
-const MODIFIER_NAMES = ["shift", "control", "alt", "platform", "function"];
+/** @type {readonly (keyof KeyEvent["modifiers"])[]} */
+const MODIFIER_NAMES = Object.freeze(["shift", "control", "alt", "platform", "function"]);
 const NOTHING_HELD = Object.freeze({
   modifiers: Object.freeze({ shift: false, control: false, alt: false, platform: false, function: false }), key: null,
 });
 
+/**
+ * Draws the panel's own tooltips, because Herdr's tooltips hold text only. A tooltip shows a control's name and its
+ * shortcut as keys.
+ */
 export class Hints {
   /** @type {Tooltip | null} */
   tooltip = null;
   /** @private @type {Tooltip | null} */
   waiting = null;
   /**
-   * The ids of the tooltips drawn in the current render
+   * The ids of the tooltips drawn in the current render.
    * @type {Set<string>}
    * @private
    */
   drawnIds = new Set();
   /**
-   * Until this time, hovering a control shows its tooltip right away
+   * Until this time, hovering a control shows its tooltip right away.
    * @private
    */
   noDelayUntil = 0;
@@ -47,8 +53,8 @@ export class Hints {
   pressed = null;
 
   /**
-   * `isCovered()` returns whether a popup is open over the panel. The controls under a popup hear that the pointer left
-   * although it did not, so a pressed control stays pressed while covered
+   * `isCovered()` returns whether a popup is open over the panel. The controls under a popup receive a leave event
+   * although the pointer did not leave, so a pressed control stays pressed while covered.
    * @param {() => boolean} [isCovered]
    */
   constructor(isCovered = () => false) { this.isCovered = isCovered; }
@@ -65,9 +71,9 @@ export class Hints {
   }
 
   /**
-   * Reads the modifiers again from a pointer move. The panel never hears the keys let go while a popup has the
-   * keyboard. A pointer move tells which modifiers are down, so the hints read them again and count any other key as
-   * let go
+   * Reads the modifiers again from a pointer move. The panel receives no key release while a popup has the keyboard. A
+   * pointer move carries the modifiers that are down, so the hints take them from it and count any other key as
+   * released.
    * @param {KeyEvent["modifiers"]} modifiers
    * @param {Context} context
    */
@@ -79,7 +85,7 @@ export class Hints {
 
   /**
    * @param {KeyEvent["modifiers"]} modifiers
-   * @param {string | null} key the key that went down, null when it went up or only a modifier changed
+   * @param {string | null} key The key that went down, or null when it went up or only a modifier changed.
    * @param {Context} context
    */
   noteKeys(modifiers, key, context) {
@@ -88,8 +94,8 @@ export class Hints {
   }
 
   /**
-   * Returns the tooltip to draw, dropping any whose control was not drawn: a control that went away while the pointer
-   * was on it is never told the pointer left
+   * Returns the tooltip to draw. It drops any tooltip whose control was not drawn, because a control removed while the
+   * pointer was on it gets no leave event.
    */
   shownTooltip() {
     if (this.tooltip && !this.drawnIds.has(this.tooltip.id)) this.tooltip = null;
@@ -99,10 +105,11 @@ export class Hints {
 
   /**
    * Gives the element a tooltip. The element needs an id. Pass `id` to tell tooltips apart when several controls share
-   * a label. `body(theme)` draws more above the label, or returns null for nothing. Under a body, an empty label leaves
-   * the tooltip to the body alone. An element takes one hover handler and the tooltip needs it, so the tooltip's
-   * handler runs `hover` for the element's own use. A screen reader announces `name`, by default the label: a tooltip
-   * reaches the pointer only
+   * a label. `body(theme)` draws more above the label, or returns null to add nothing. With a body, an empty label
+   * leaves the body alone in the tooltip. An element takes one hover handler and the tooltip needs it, so the tooltip's
+   * handler runs `hover` for the element's own use. The tooltip shows TOOLTIP_DELAY_MS after the pointer moves onto
+   * the control, if the pointer has not left it, nor left and come back. A screen reader announces `name`, which is
+   * the label by default, because only a pointer brings up a tooltip.
    * @param {NativeElement} element
    * @param {string} label
    * @param {{
@@ -114,7 +121,7 @@ export class Hints {
     this.drawnIds.add(id);
     return element
       .when(name !== "", (named) => named.accessibility_label(name))
-      .on_mouse_down("left", (_event, context) => this.pressControl(id, context))
+      .on_mouse_down(MouseButton.LEFT, (_event, context) => this.pressControl(id, context))
       .on_mouse_move((event, context) => {
         if (this.pressed === id || this.tooltip?.id === id || this.waiting?.id === id) return;
         const tooltip = { id, label, caps, side, body, bounds: event.bounds };
@@ -126,7 +133,6 @@ export class Hints {
         }
         this.waiting = tooltip;
         context.timer.after(TOOLTIP_DELAY_MS, (context) => {
-          // Still the same visit of the pointer: it has not left, nor left and come back
           if (this.waiting !== tooltip) return;
           this.waiting = null;
           this.tooltip = tooltip;
@@ -159,8 +165,8 @@ export class Hints {
   }
 
   /**
-   * Hides the tooltip on a press. A control gives this to its own press handler, since that one stops the press and the
-   * tooltip's own never sees it
+   * Hides the tooltip on a press. A control calls this from its own press handler, because that handler stops the
+   * press, and the tooltip's handler never receives it.
    * @param {Context} context
    */
   press(context) {
@@ -174,12 +180,12 @@ export class Hints {
   }
 
   /**
-   * Draws the tooltip inside the panel: a mod cannot draw outside its block. `frame` is the panel's bounds
+   * Draws the tooltip inside the panel, because a mod cannot draw outside its block. `frame` is the panel's bounds.
+   * The panel calls `draw` only when `shownTooltip` returned a tooltip.
    * @param {Theme} theme
    * @param {Bounds} frame
    */
   draw(theme, frame) {
-    // The panel calls `draw` only when `showing` returned a tooltip
     const { label, caps, side, bounds, body } = /** @type {Tooltip} */ (this.tooltip);
     const card = body?.(theme) ?? null;
     const hasLabelLine = !card || label !== "";
@@ -220,19 +226,20 @@ export class Hints {
       width: Math.max(lineWidth, card?.width ?? 0) + 2 * (PADDING_X_PX + BORDER_PX),
       height: cardHeight + (hasLabelLine ? LABEL_LINE_HEIGHT_PX : 0) + 2 * BORDER_PX,
     };
-    // Bounds come in window pixels; styles take unzoomed pixels
+    /** The zoom. Bounds come in window pixels, and styles take pixels before zoom. */
     const scale = zoom();
     const panelBounds = unzoomed(frame, scale);
     const spot = tooltipSpot(unzoomed(bounds, scale), panelBounds, side, size);
     const placed = placeAcross(box, spot, panelBounds.width)
-      .id("tooltip");
+      .id(TOOLTIP_ID);
     return spot.top === undefined ? placed.bottom(spot.bottom) : placed.top(spot.top);
   }
 }
 
 /**
- * Places a tooltip across the panel. A centered one sits in a row centered on the control and reaching the nearer edge
- * of the panel on both sides, so its width, which is only estimated, cannot shift it off center
+ * Places a tooltip across the panel. A centered tooltip sits in a row that is centered on the control and reaches the
+ * nearer edge of the panel on both sides. The tooltip's width is only estimated, and the row keeps a wrong estimate
+ * from shifting the tooltip off center.
  * @param {NativeElement} box
  * @param {TooltipSpot} spot
  * @param {number} panelWidth

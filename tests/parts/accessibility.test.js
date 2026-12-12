@@ -1,5 +1,3 @@
-// What a screen reader is told: each control's name and role, the state of a ticked box and of the current view, and
-// the roles of menus, lists, dialogs and headings
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 import { find, icons, press, texts, walk } from "../host/elements.js";
@@ -10,7 +8,7 @@ import { COMMENTS, openFixLoginPage, slideIn } from "./issue-page-helpers.js";
 import { clickOn } from "./panel-helpers.js";
 
 const [fixLogin] = sampleIssues();
-/** Returns the role and name a screen reader announces for the element with this id */
+/** Returns the role and name that a screen reader announces for the element with this id. */
 function announced(root, id) {
   const { role, accessibility_label: name } = find(root, id).$.style;
   return [role, name];

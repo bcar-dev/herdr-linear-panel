@@ -30,6 +30,17 @@ describe("assigneeRows", () => {
       [[null, 0], ["bob", 0], ["ada", 2], ["cy", 2], ["di", 2]]);
   });
 
+  it("lists the signed-in user from the issue when they are in none of its teams", () => {
+    const eve = person("eve");
+    assert.deepEqual(idsAndGroups(assigneeRows([partial({ assignee: eve })], [TEAM], [], "eve")).slice(0, 2),
+      [[null, 0], ["eve", 0]]);
+  });
+
+  it("leaves the signed-in user out when they are in none of the teams and assigned none of the issues", () => {
+    assert.deepEqual(idsAndGroups(assigneeRows([partial({ assignee: null }), partial({ assignee: bob })], [TEAM], [],
+      "eve")), [[null, 0], ["bob", 0], ["ada", 2], ["cy", 2], ["di", 2]]);
+  });
+
   it("lists the signed-in user, then each of several issues' assignees once, in the first block", () => {
     const issues = [partial({ assignee: ada }), partial({ assignee: bob }), partial({ assignee: ada })];
     const rows = assigneeRows(issues, [TEAM], [], "di");

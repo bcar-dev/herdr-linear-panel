@@ -37,13 +37,17 @@ function identifiers(list) {
 describe("byTitle", () => {
   it("ignores case and puts spaces, punctuation, digits, then letters", () => {
     const titles = [
-      "[Cron] deal-manager bump: Timeout", "Start processing", "refuse quietly", "[Cron] acquirer process: Timeout",
-      "Refuse an order item", "10-[Execution] Track", "[cron] a",
+      "[Cron] report-builder bump: Timeout", "Start processing", "refuse quietly", "[Cron] payments process: Timeout",
+      "Refuse a basket item", "10-[Execution] Track", "[cron] a",
     ];
     assert.deepEqual(titles.sort(byTitle), [
-      "[cron] a", "[Cron] acquirer process: Timeout", "[Cron] deal-manager bump: Timeout", "10-[Execution] Track",
-      "Refuse an order item", "refuse quietly", "Start processing",
+      "[cron] a", "[Cron] payments process: Timeout", "[Cron] report-builder bump: Timeout", "10-[Execution] Track",
+      "Refuse a basket item", "refuse quietly", "Start processing",
     ]);
+  });
+
+  it("puts a space before punctuation, punctuation before a digit, and a digit before a letter", () => {
+    assert.deepEqual(["Fixa", "Fix2", "Fix-it", "Fix it"].sort(byTitle), ["Fix it", "Fix-it", "Fix2", "Fixa"]);
   });
 
   it("puts a title before the longer one it starts", () => {
@@ -75,6 +79,11 @@ describe("groups", () => {
       [["BACK-7"], ["BACK-100", "BACK-9"], ["BACK-2", "BACK-10"]]);
   });
 
+  it("orders issues of the same title by their identifiers", () => {
+    const twins = [issue("BACK-12", 3, todo, "Same"), issue("BACK-4", 1, todo, "same")];
+    assert.deepEqual(identifiers(groups(twins, { by: "title" })), [["BACK-4", "BACK-12"]]);
+  });
+
   it("reverses the order inside the groups and leaves the groups where they are", () => {
     const reversed = groups(sample, { by: "priority", reversed: true });
     assert.deepEqual(statusNames(reversed), ["In Review", "In Progress", "Todo"]);
@@ -100,6 +109,21 @@ describe("groups", () => {
     assert.deepEqual(identifiers(groups(mixed, { by: "title" })),
       [["BACK-4", "BACK-5"], ["BACK-1", "BACK-2", "BACK-3"]]);
   });
+
+  it("with recency, counts a canceled issue from its cancel, puts one without a date last, and ties by identifier",
+    () => {
+      const canceled = state("Canceled", "canceled", 5);
+      const at = (identifier, status, dates) => ({ ...issue(identifier, 3, status), completedAt: null,
+        canceledAt: null, ...dates });
+      const finished = [
+        at("BACK-8", done, {}), at("BACK-3", done, { completedAt: "2026-11-20T09:00:00.000Z" }),
+        at("BACK-2", canceled, { canceledAt: "2026-11-21T09:00:00.000Z" }),
+        at("BACK-1", done, { completedAt: "2026-11-20T09:00:00.000Z" }),
+        at("BACK-6", canceled, { canceledAt: "2026-11-22T09:00:00.000Z" }),
+      ];
+      assert.deepEqual(identifiers(groups(finished, { by: "priority", recency: true })),
+        [["BACK-1", "BACK-3", "BACK-8"], ["BACK-6", "BACK-2"]]);
+    });
 });
 
 describe("filters", () => {

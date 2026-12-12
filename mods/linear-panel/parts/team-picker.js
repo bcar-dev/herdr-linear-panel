@@ -1,11 +1,11 @@
-// The team picker, a popup of the signed-in user's teams. For a new issue, picking a team opens the tracker's composer
-// in that team. On an issue's page, picking a team moves the issue to it; the picker then has a search field and ticks
-// the issue's team
 import { div } from "gpui-kit";
 import { InputState } from "gpui-base";
 import { ask, dismiss, submit } from "../channel.js";
 import { RequestKind } from "../enums.js";
-import { chordCaps, takeKeyboard, teamMark } from "../ui.js";
+import { ElementRole, FieldEvent } from "../herdr-names.js";
+import { chordCaps } from "../controls.js";
+import { takeKeyboard } from "../focus.js";
+import { teamMark } from "../marks.js";
 import { caption, frame, item, rule, searchRow } from "./menu.js";
 import { Height, Text } from "../style.js";
 import { PAGE_KEYS } from "../lib/keys.js";
@@ -14,9 +14,12 @@ export const CHROME_PX = 38;
 const ISSUE_CHROME_PX = 52;
 const TEAM_KEY_COLUMN_WIDTH_PX = 52;
 const TEAM_MARK_SIZE_PX = 18;
+const PICKER_ID = "team-picker";
+const Placeholder = Object.freeze({ COMPOSE: "New issue in…", MOVE: "Move to team…" });
+const WORD_SEPARATOR = " ";
 
 /**
- * Returns the picker's height: one row per team, under the caption or the search line
+ * Returns the picker's height, which is one row per team under the caption or the search line.
  * @param {{ teams: MyTeam[], issue?: Issue }} props
  */
 export function heightFor({ teams, issue }) {
@@ -36,7 +39,7 @@ function teamKey(theme, team) {
 }
 
 /**
- * Draws a row of the picker on an issue's page: the team's mark, its name, then its key
+ * Draws a row of the picker on an issue's page: the team's mark, its name, then its key.
  * @param {Theme} theme
  * @param {MyTeam} team
  */
@@ -51,7 +54,7 @@ function moveLabel(theme, team) {
 }
 
 /**
- * Draws a row of the picker for a new issue: the team's key in a column, then its name
+ * Draws a row of the picker for a new issue: the team's key in a column, then its name.
  * @param {Theme} theme
  * @param {MyTeam} team
  */
@@ -65,6 +68,11 @@ function composeLabel(theme, team) {
   ];
 }
 
+/**
+ * The team picker, a popup of the signed-in user's teams. For a new issue, picking a team opens the tracker's composer
+ * in that team. On an issue's page, picking a team moves the issue to it. The picker then has a search field and a
+ * tick on the issue's team.
+ */
 export class TeamPicker {
   /**
    * @param {Opened<TeamPickerProps>} props
@@ -74,8 +82,8 @@ export class TeamPicker {
     this.props = props;
     this.handle = context.focus_handle();
     this.query = "";
-    this.input = InputState.new({ placeholder: "Move to team…" });
-    this.input.on("change", (_event, context) => { this.query = this.input.value(); context.notify(); });
+    this.input = InputState.new({ placeholder: Placeholder.MOVE });
+    this.input.on(FieldEvent.CHANGE, (_event, context) => { this.query = this.input.value(); context.notify(); });
     takeKeyboard(props.issue ? this.input : this.handle, context);
   }
 
@@ -97,13 +105,14 @@ export class TeamPicker {
     const { issue, teams } = this.props;
     const searchText = this.query.trim()
       .toLowerCase();
-    const shown = teams.filter((team) => `${team.name} ${team.key}`.toLowerCase()
+    const shown = teams.filter((team) => [team.name, team.key].join(WORD_SEPARATOR)
+      .toLowerCase()
       .includes(searchText));
     /** @param {MyTeam} team */
     const label = (team) => (issue ? moveLabel(theme, team) : composeLabel(theme, team));
-    return frame(theme, "team-picker", this.handle, "list_box")
+    return frame(theme, PICKER_ID, this.handle, ElementRole.LIST_BOX)
       .children(issue ? [searchRow(theme, this.input, chordCaps(PAGE_KEYS.TEAM.caps)), rule(theme)]
-      : [caption(theme, "New issue in…")])
+      : [caption(theme, Placeholder.COMPOSE)])
       .children(shown.map((team) =>
         item(theme, team.key, label(team), () => this.choose(team), issue ? team.id === issue.team.id : false)));
   }

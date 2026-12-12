@@ -43,6 +43,23 @@ describe("Lookups", () => {
     assert.equal(lookups.get("a"), 4);
   });
 
+  it("lists each answer by its id, a pending one as PENDING", async () => {
+    const lookups = new Lookups();
+    await lookups.ask("a", async () => 3);
+    const pending = lookups.ask("b", async () => 4);
+    assert.deepEqual([...lookups.answers()], [["a", 3], ["b", PENDING]]);
+    await pending;
+  });
+
+  it("asks again for an id it was told to forget, however recent its answer", async () => {
+    const lookups = new Lookups();
+    await lookups.ask("a", async () => 3);
+    lookups.forget("a");
+    assert.equal(lookups.get("a"), undefined);
+    await lookups.ask("a", async () => 4);
+    assert.equal(lookups.get("a"), 4);
+  });
+
   it("forgets an id whose fetch failed, so the next lookup asks again", async () => {
     const lookups = new Lookups();
     await assert.rejects(lookups.ask("a", async () => { throw new Error("Offline"); }), /Offline/);

@@ -13,10 +13,10 @@ function rows(page, targets = [fixLogin, auditLog], more = {}) {
 
 describe("choiceRows, status", () => {
   it("lists the team's statuses in workflow order, the first nine by digit, and what the issues hold", () => {
+    /** The status rows of two issues that hold different statuses, one In Progress and the other Todo. */
     const list = rows("status");
     assert.deepEqual(list.map((row) => [row.label, row.key]),
       [["Backlog", "1"], ["Todo", "2"], ["In Progress", "3"], ["In Review", "4"], ["Done", "5"]]);
-    // The two issues hold different statuses: one is in progress, the other todo
     assert.deepEqual(list.map((row) => row.mark), [null, "some", "some", null, null]);
     assert.deepEqual(list[2].request, { kind: "status", name: "In Progress" });
   });
@@ -70,6 +70,11 @@ describe("choiceRows, cycle", () => {
     assert.match(list[1].note, /Current$/);
     assert.deepEqual(list.map((row) => row.mark), [null, "all", null, null, null]);
     assert.deepEqual(list[2].request, { kind: "update", input: { cycleId: "cycle-13" } });
+  });
+
+  it("marks No cycle for an issue in no cycle", () => {
+    const list = rows("cycle", [{ ...fixLogin, cycle: null }]);
+    assert.deepEqual([list[0].label, list[0].mark], ["No cycle", "all"]);
   });
 
   it("finds a cycle by its name, its days and where it stands", () => {

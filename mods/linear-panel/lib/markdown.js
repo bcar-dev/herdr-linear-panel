@@ -1,18 +1,20 @@
-// Markdown split into the headings, which the mod draws itself, and the text between them
 import { Text } from "../style.js";
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 const HEADING = /^ {0,3}(#{1,6}) +(\S.*?)(?: +#+)? *$/;
 
-/** Headings 1 to 4 have sizes outside the scale (style.js), each one a step smaller than the last */
-export const HEADING_SIZES_PX = { 1: 22, 2: 19, 3: 17, 4: 15, 5: Text.LARGE, 6: Text.BODY };
+/**
+ * The text size of each heading level, in pixels. Headings 1 to 4 have sizes outside the scale in style.js. Each of
+ * them is a step smaller than the one before.
+ */
+export const HEADING_SIZES_PX = Object.freeze({ 1: 22, 2: 19, 3: 17, 4: 15, 5: Text.LARGE, 6: Text.BODY });
 export const TEXT_SIZE_PX = Text.BODY;
 
 /** @typedef {{ heading: { level: number, text: string } } | { markdown: string }} MarkdownBlock */
 
 /**
- * A heading is an ATX line (# to ######, then a space) outside a fenced code block. A block leaves out the blank lines
- * around it
+ * Splits Markdown into its headings, which the mod draws itself, and the text between them. A heading is an ATX line,
+ * one to six "#" signs then a space, outside a fenced code block. A text block leaves out the blank lines around it.
  * @param {string} source
  * @return {MarkdownBlock[]}
  */

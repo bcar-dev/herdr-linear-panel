@@ -7,12 +7,17 @@ import { composeIssue, keySetup, openPage } from "../../mods/linear-panel/tracke
 import { partial, tracker } from "../fixtures.js";
 import { host, reset } from "../host/herdr.js";
 
-/** Starts a fresh app whose fetch is the fake tracker's, or `fetch` when given */
+/** Starts a fresh app whose fetch is the fake tracker's, or `fetch` when a test gives one. */
 function connect(fetch) {
   const server = tracker();
   reset({ exec: server.exec, fetch: fetch ?? server.fetch });
   api.configure(undefined);
   return server;
+}
+
+/** Returns a fetch that answers every request with `data`. */
+function answeringAll(data) {
+  return async () => ({ ok: true, status: 200, json: async () => ({ data }) });
 }
 
 function shellRunCount() {
@@ -108,6 +113,45 @@ describe("requests", () => {
     assert.deepEqual((await api.issueLabels("back-1")).map((label) => label.id), ["l1"]);
   });
 
+  it("reads an issue without a description as empty, and lists its comments oldest first", async () => {
+    connect(answeringAll({ issue: { description: null, comments: { nodes: [
+      { id: "c2", createdAt: "2026-11-21T09:00:00.000Z" }, { id: "c1", createdAt: "2026-11-20T09:00:00.000Z" },
+    ] } } }));
+    const { description, comments } = await api.descriptionAndComments("back-1");
+    assert.deepEqual([description, comments.map((one) => one.id)], ["", ["c1", "c2"]]);
+  });
+
+  it("fails when the tracker refuses a comment or an update", async () => {
+    connect(answeringAll({ commentCreate: { success: false } }));
+    await assert.rejects(() => api.comment("back-1", "Looks good"), /^Error: Linear refused the comment$/);
+    connect(answeringAll({ issueBatchUpdate: { success: false } }));
+    await assert.rejects(() => api.update(["back-1"], { priority: 1 }), /^Error: Linear refused the update$/);
+  });
+
+  it("reopens a resolved comment by its id", async () => {
+    const server = connect();
+    await api.changeComment("unresolve", "c1");
+    assert.deepEqual(server.asked.map(({ kind, variables }) => [kind, variables]),
+      [["comment-unresolve", { id: "c1" }]]);
+  });
+
+  it("mergeDetails names the reviewers who decided, and leaves out a merge request without its changes", async () => {
+    const server = connect();
+    const url = "https://github.com/example/shop/pull/7";
+    server.details = [
+      { url, diffStats: { fileCount: 3, additions: 10, deletions: 2 }, reviewerStates: [
+        { lastSubmittedDecision: "approved", reviewer: { displayName: "lea", name: "Lea Moreau" } },
+        { lastSubmittedDecision: "changesRequested", reviewer: { displayName: null, name: "Marc Petit" } },
+        { lastSubmittedDecision: "pending", reviewer: { displayName: "sam", name: "Sam Roy" } },
+        { lastSubmittedDecision: null, reviewer: { displayName: "ines", name: "Ines Faure" } },
+        { lastSubmittedDecision: "approved", reviewer: null },
+      ] },
+      { url: "https://github.com/example/shop/pull/8", diffStats: null, reviewerStates: [] },
+    ];
+    assert.deepEqual(await api.mergeDetails([7, 8], ["shop"]), [{ url, files: 3, added: 10, removed: 2,
+      reviewers: [{ name: "lea", approved: true }, { name: "Marc Petit", approved: false }] }]);
+  });
+
   it("changeComment fails unless the field of its own mutation reports success", async () => {
     connect(async () => ({ status: 200, json: async () => ({ data: { commentResolve: { success: false } } }) }));
     await assert.rejects(() => api.changeComment("resolve", "c1"), /refused/);
@@ -174,7 +218,7 @@ describe("requests of the panel's popups", () => {
 });
 
 describe("an answer of another shape", () => {
-  /** A fetch that answers `data` to every request */
+  /** Returns a fetch that answers every request with `data`. */
   const answering = (data) => async () => ({ ok: true, status: 200, json: async () => ({ data }) });
 
   it("names the list it lacks, instead of failing later where the list is read", async () => {

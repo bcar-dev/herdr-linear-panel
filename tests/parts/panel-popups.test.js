@@ -1,14 +1,16 @@
 import { describe, it } from "node:test";
-import { find, hover, icons, press, send, text, walk } from "../host/elements.js";
+import { find, hover, working, press, send, text, walk } from "../host/elements.js";
 import { host } from "../host/herdr.js";
 import { ask } from "../../mods/linear-panel/channel.js";
 import { mountOverlay } from "../host/mount.js";
-import { at, partial, settled, startPanel } from "../fixtures.js";
+import { BACK, CURRENT_CYCLE, at, issue, partial, settled, startPanel } from "../fixtures.js";
 import assert from "node:assert/strict";
 import { CHIP_PX, CHOICES_CHROME_PX, REQUESTS_KEY, ROW_PX, SPIN_MS, clickOn, enter, identifiers, row,
   updates } from "./panel-helpers.js";
 import { FRAME_CHROME_PX } from "../../mods/linear-panel/parts/menu.js";
 import { START_CHROME_PX } from "../../mods/linear-panel/parts/sizes.js";
+import { TextareaState } from "../host/gpui-base.js";
+import { openFixLoginPage, openPage, slideIn } from "./issue-page-helpers.js";
 import { CHROME_PX as TEAMS_CHROME_PX } from "../../mods/linear-panel/parts/team-picker.js";
 
 describe("a popup and the panel together", () => {
@@ -50,6 +52,30 @@ describe("a popup and the panel together", () => {
     press(panel.draw(), "c", panel.context);
     const teams = mountOverlay();
     assert.equal(teams.overlay.height, drawnCount(teams, /^item-/) * ROW_PX + TEAMS_CHROME_PX);
+  });
+});
+
+describe("the label picker opened from an issue's page", () => {
+  /**
+   * A label that the made-up issues carry, one of the team's labels that the page loads.
+   * @type {IssueLabel}
+   */
+  const okr = { id: "l-okr", name: "OKR", color: "#f2c94c", parent: null };
+  const labelled = (identifier, title, stateName) =>
+    issue(identifier, title, BACK, stateName, { cycle: CURRENT_CYCLE, labels: { nodes: [okr] } });
+  /** Opens the first issue's page among these issues, then its label picker on L, and returns the picker. */
+  async function openPicker(issues) {
+    const panel = await openPage(issues, { slide: true });
+    press(panel.draw(), "l", panel.context);
+    return host.overlays.at(-1);
+  }
+
+  it("lists first a label used on several issues, under a title, and grows by their two rows", async () => {
+    const alone = await openPicker([labelled("BACK-1", "Fix login", "In Progress")]);
+    const shared = await openPicker([labelled("BACK-1", "Fix login", "In Progress"),
+      labelled("BACK-2", "Add audit log", "Todo")]);
+    assert.deepEqual([alone.props.frequent, shared.props.frequent], [[], ["l-okr"]]);
+    assert.equal(shared.height - alone.height, 2 * ROW_PX);
   });
 });
 
@@ -132,7 +158,7 @@ describe("requests from the popups", () => {
     await settled();
     assert.deepEqual(host.ran.slice(-2).map((ran) => ran.args[0]),
       ["linear://tracker.test/issue/BACK-2", "linear://linear.app/team/WEB/new?assignee=me"]);
-    assert.ok(!icons(panel.draw()).includes("spinner"));
+    assert.ok(!working(panel.draw()));
     assert.deepEqual(panel.server.kinds(), ["issues", "teams"]);
   });
 
@@ -163,11 +189,11 @@ describe("requests from the popups", () => {
     await settled();
     await settled();
     panel.context.elapse(SPIN_MS);
-    assert.ok(icons(panel.draw()).includes("spinner"));
+    assert.ok(working(panel.draw()));
     release();
     await panel.context.idle();
     panel.context.elapse();
-    assert.ok(!icons(panel.draw()).includes("spinner"));
+    assert.ok(!working(panel.draw()));
   });
 
   it("gives up a change that does not answer, shows the failure, and stops its spinner", async () => {
@@ -179,13 +205,13 @@ describe("requests from the popups", () => {
     ask({ ids: ["back-1"], kind: "update", input: { priority: 3 } });
     panel.draw();
     await panel.context.idle();
-    assert.ok(icons(panel.draw()).includes("spinner"));
+    assert.ok(working(panel.draw()));
     panel.context.elapse();
     await panel.context.idle();
     panel.context.elapse();
     const root = panel.draw();
     assert.match(text(root), /BACK-1: Linear did not answer in time/);
-    assert.ok(!icons(root).includes("spinner"));
+    assert.ok(!working(root));
   });
 
   it("shows what failed for which issue, until the line is clicked", async () => {
@@ -235,6 +261,45 @@ describe("requests from the popups", () => {
     assert.deepEqual([host.stored.order, host.stored.reversed, host.stored.recency, host.stored.completed],
       ["title", "1", "1", "week"]);
     assert.deepEqual(panel.server.kinds(), ["issues", "teams"]);
+  });
+
+  it("remembers that completed issues are no longer ordered by recency, for the next run", async () => {
+    const panel = await startPanel();
+    ask({ ids: [], kind: "display", change: { recency: false } });
+    panel.draw();
+    await panel.context.idle();
+    assert.equal(host.stored.recency, "0");
+    const again = await startPanel({ app: { stored: { recency: "0" } } });
+    press(again.draw(), "v", again.context, { shift: true });
+    assert.equal(host.overlays.at(-1).props.display.recency, false);
+  });
+
+  it("shows a failure for a request it does not know, such as one from a newer copy of the mod", async () => {
+    const panel = await startPanel();
+    ask(/** @type {PanelRequest} */ (/** @type {unknown} */ ({ ids: ["back-1"], kind: "archive" })));
+    panel.draw();
+    await panel.context.idle();
+    assert.match(text(find(panel.draw(), "failed")),
+      /^BACK-1: No handler for the request \{"at":\d+,"ids":\["back-1"\],"kind":"archive"\}$/);
+  });
+
+  it("ignores a comment's request while no issue page is open, as once the page has closed", async () => {
+    const panel = await startPanel();
+    ask({ ids: ["back-1"], kind: "comment", change: "confirm-delete", comment: "c1" });
+    panel.draw();
+    await panel.context.idle();
+    assert.deepEqual([host.overlays, panel.server.kinds()], [[], ["issues", "teams"]]);
+  });
+
+  it("shows the failure when Herdr cannot make the field to edit a comment in", async (testContext) => {
+    const panel = await openFixLoginPage();
+    slideIn(panel);
+    testContext.mock.method(TextareaState, "new", () => { throw new Error("No room for a field"); });
+    ask({ ids: ["back-1"], kind: "comment", change: "start-edit", comment: "c1" });
+    panel.draw();
+    panel.context.elapse();
+    assert.equal(text(find(panel.draw(), "page-failed")), "BACK-1: No room for a field");
+    assert.equal(panel.view.part.issuePage.comments.edited, null);
   });
 
   it("reloads with the new filter when the Completed issues option changes", async () => {

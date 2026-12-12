@@ -1,17 +1,16 @@
-// What the panel's keys do: on the issue page when one is open, on the list otherwise. Each handler stops the
-// propagation of the keys it handles
 import { VIEWS, PAGE_COPY_ORDER, copiesFor } from "../config.js";
 import { KeyAction, RequestKind } from "../enums.js";
-import { PAGE_KEYS, copyShortcut, pageShortcut, panelKey, propertyOf } from "../lib/keys.js";
+import { KeyName, PAGE_KEYS, copyShortcut, pageShortcut, panelKey, propertyOf } from "../lib/keys.js";
 import { isMac } from "../tracker.js";
 
 /**
- * The parts of the panel its keys use; the type check rejects any other
+ * The parts of the panel its keys use. The type check rejects any other.
  * @typedef {Pick<Panel, "closeIssuePage" | "highlightedId" | "moveCursor" | "openIssuePage" | "openers" | "refresh"
  *   | "requests" | "selection" | "show" | "store" | "tick" | "view" | "visibleIds">} KeysPanel
  */
 
 /**
+ * Handles a key while the issue page is open. It stops the propagation of each key it handles.
  * @param {KeysPanel} panel
  * @param {import("./issue-page.js").IssuePage} page
  * @param {KeyEvent} event
@@ -25,7 +24,7 @@ export function issuePageKey(panel, page, event, context) {
   const copyWhat = copyShortcut(event, mac);
   const property = propertyOf(event);
   const shortcut = pageShortcut(event, mac);
-  if (event.key === "escape" && !isTyping) {
+  if (event.key === KeyName.ESCAPE && !isTyping) {
     panel.closeIssuePage(context);
   } else if (shortcut === PAGE_KEYS.TEAM) {
     panel.openers.pickTeamByKey(issue);
@@ -44,6 +43,7 @@ export function issuePageKey(panel, page, event, context) {
 }
 
 /**
+ * Handles a key on the list, while no issue page is open. It stops the propagation of each key it handles.
  * @param {KeysPanel} panel
  * @param {KeyEvent} event
  * @param {Context} context
@@ -81,11 +81,13 @@ export function listKey(panel, event, context) {
     case KeyAction.UNTICK: selection.clear(); break;
     case KeyAction.TICK: if (highlighted) panel.tick(highlighted, action.extend, context); break;
     case KeyAction.MOVE: panel.moveCursor(action.by, context); break;
-    case KeyAction.OPEN: if (highlighted) panel.openIssuePage(highlighted, context); break;
     default: {
-      /** @type {never} */
-      const unhandled = action;
-      throw new Error(`No handler for the key action ${JSON.stringify(unhandled)}`);
+      /**
+       * The one action left is OPEN. A new action fails this type check until it has a case of its own.
+       * @type {KeyActions["OPEN"]}
+       */
+      const _open = action.do;
+      if (highlighted) panel.openIssuePage(highlighted, context);
     }
   }
   context.stop_propagation();

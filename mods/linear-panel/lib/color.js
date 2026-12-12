@@ -1,6 +1,7 @@
-// Colors as the API and the theme give them: "#rrggbb", with an optional alpha. A function given anything else returns
-// it unchanged, unless its comment says otherwise
-
+/**
+ * The index where a color's alpha starts. The API and the theme give colors as "#rrggbb", with an optional alpha in
+ * two more digits.
+ */
 const ALPHA_OFFSET = 7;
 const CHANNEL_MAX = 255;
 const DARK_LUMA_BELOW = 128;
@@ -11,8 +12,9 @@ const LUMA_GREEN = 0.587;
 const LUMA_RED = 0.299;
 
 /**
+ * Returns the color with a new alpha. Anything but a color comes back unchanged.
  * @param {Color} color
- * @param {number} alpha 0 to 1, replacing the color's own
+ * @param {number} alpha The new alpha, from 0 to 1. It replaces the color's own.
  * @return {Color}
  */
 export function withAlpha(color, alpha) {
@@ -24,9 +26,10 @@ export function withAlpha(color, alpha) {
 }
 
 /**
- * Keeps the alpha
+ * Returns the color with each channel raised, and keeps its alpha. Anything but a color comes back unchanged.
  * @param {Color} color
- * @param {number} amount 0.32 raises each channel by 32 %, up to 255
+ * @param {number} amount The share to add to each channel, which stops at 255. For example, 0.32 raises each channel
+ *   by 32 percent.
  * @return {Color}
  */
 export function brighten(color, amount) {
@@ -40,8 +43,8 @@ export function brighten(color, amount) {
 }
 
 /**
- * Tells whether a color is dark, by luma, which weighs green most and blue least, as the eye does. Anything but a color
- * counts as dark
+ * Returns true when a color is dark by luma. Luma weighs green most and blue least, as the eye does. Anything but a
+ * color counts as dark.
  * @param {Color} color
  */
 export function isDark(color) {
@@ -52,10 +55,10 @@ export function isDark(color) {
 }
 
 /**
- * Keeps the alpha of `from`, and returns `from` when either is not a color
+ * Returns a mix of two colors, with the alpha of `from`. Returns `from` when either is not a color.
  * @param {Color} from
  * @param {Color} to
- * @param {number} amount of `to`: 0 gives `from`, 1 gives `to`
+ * @param {number} amount The share of `to`, from 0 to 1. 0 gives `from` and 1 gives `to`.
  * @return {Color}
  */
 export function mix(from, to, amount) {
@@ -66,7 +69,7 @@ export function mix(from, to, amount) {
   const start = read(from);
   const end = read(to);
   if (!start || !end) return from;
-  const mixed = start.map((channel, nth) => Math.round(channel + ((end[nth] ?? channel) - channel) * amount)
+  const mixed = start.map((channel, nth) => Math.round(channel + (/** @type {number} */ (end[nth]) - channel) * amount)
     .toString(HEX_RADIX)
     .padStart(HEX_CHANNEL_CHARS, "0"));
   return /** @type {Color} */ (`#${mixed.join("")}${from.slice(ALPHA_OFFSET)}`);

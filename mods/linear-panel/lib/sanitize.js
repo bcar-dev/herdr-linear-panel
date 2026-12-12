@@ -1,7 +1,4 @@
-// Other people type the text the tracker sends, and a title can carry an escape sequence that rewrites the clipboard,
-// the terminal's title or what the screen shows. The mod cleans everything once, where it reads an answer
-
-/* eslint-disable no-control-regex -- these match terminal escape sequences, which are control characters */
+/* eslint-disable no-control-regex -- These match terminal escape sequences, which are control characters. */
 const CONTROLS = /[\u0000-\u001f\u007f-\u009f]/g;
 const CONTROLS_KEEPING_BREAKS = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g;
 const CSI_SEQUENCE = /(?:\u001b\[|\u009b)[0-?]*[ -/]*[@-~]/g;
@@ -13,12 +10,12 @@ const STRING_START = /(?:\u001b[\]PX^_]|[\u0090\u0098\u009d\u009e\u009f])/;
 const STRING_SEQUENCE = new RegExp(STRING_START.source + STRING_BODY.source + STRING_END.source, "g");
 /* eslint-enable no-control-regex */
 
-/** The fields that are prose (Markdown): they keep their line breaks and tabs */
-const PROSE_FIELDS = ["body", "description"];
+/** The fields that hold prose in Markdown. They keep their line breaks and tabs. */
+const PROSE_FIELDS = Object.freeze(["body", "description"]);
 
 /**
  * @param {string} text
- * @param {boolean} [keepBreaks] newlines and tabs stay, for prose; else each becomes a space
+ * @param {boolean} [keepBreaks] True for prose, where newlines and tabs stay. Otherwise each of them becomes a space.
  */
 function cleanText(text, keepBreaks = false) {
   const withoutSequences = text.replace(STRING_SEQUENCE, "")
@@ -31,10 +28,12 @@ function cleanText(text, keepBreaks = false) {
 }
 
 /**
- * Cleans every string of an answer, however deep. The answer keeps its shape, so it keeps its type
+ * Cleans every string of an answer from the tracker, however deep. Other people type the text the tracker sends, and a
+ * title can contain an escape sequence that rewrites the clipboard, the terminal's title or what the screen shows. The
+ * mod cleans each answer once, where it reads the answer. The answer keeps its shape, so it keeps its type.
  * @template T
  * @param {T} value
- * @param {string} [field] the name the value has in its parent
+ * @param {string} [field] The value's name in its parent.
  * @return {T}
  */
 export function cleanAnswer(value, field = "") {

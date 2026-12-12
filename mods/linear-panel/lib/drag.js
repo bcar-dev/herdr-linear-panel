@@ -1,29 +1,31 @@
-// One drag of an issue to another group. A drag lives from a press on a row to the next release; the panel feeds it
-// the pointer's events
-
 const DRAG_THRESHOLD_PX = 5;
 
+/**
+ * One drag of an issue to another group. A drag lasts from a press on a row to the next release. The panel passes the
+ * pointer's events to it.
+ */
 export class Drag {
   /** @type {string | null} */
   pressed = null;
   /**
-   * Null while the pointer is over the pressed issue's own group
+   * The group the issue would move to. It is null while the pointer is over the pressed issue's own group.
    * @type {string | null}
    */
   targetGroup = null;
   /**
-   * Where the carried issue is drawn, in panel coordinates. Null until the pointer moves DRAG_THRESHOLD_PX
+   * The point where the carried issue is drawn, in panel coordinates. It stays null until the pointer moves
+   * DRAG_THRESHOLD_PX pixels from the press.
    * @type {Point | null}
    */
   ghost = null;
   /**
-   * In window coordinates
+   * The point of the press, in window coordinates.
    * @type {Point | null}
    * @private
    */
   pressedAt = null;
   /**
-   * Set by `press`, read and cleared by `settle`
+   * `press` sets it, and `settle` reads and clears it.
    * @private
    */
   pressedOnRow = false;
@@ -31,11 +33,11 @@ export class Drag {
   isCarrying() { return this.ghost !== null; }
 
   /**
+   * Records a press on the row of the issue `id`. It first cancels any drag whose release the panel never saw.
    * @param {string} id
    * @param {Point} at
    */
   press(id, at) {
-    // Drops any drag whose release the panel never saw
     this.cancel();
     this.pressed = id;
     this.pressedAt = at;
@@ -43,9 +45,9 @@ export class Drag {
   }
 
   /**
-   * Cancels a drag that no row's press began. The panel calls this on every press, after a row's `press`. A press off
-   * the rows cancels a drag released outside the panel, which never saw that release and would otherwise drop the issue
-   * on a later, unrelated one
+   * Cancels a drag that no row's press began. The panel calls it on every press, after a row's `press`. A press off the
+   * rows cancels a drag that was released outside the panel. The panel never saw that release, so without this call the
+   * drag would drop the issue on a later, unrelated release.
    */
   settle() {
     if (!this.pressedOnRow) this.cancel();
@@ -61,7 +63,7 @@ export class Drag {
   }
 
   /**
-   * Returns whether the target group changed
+   * Returns whether the target group changed.
    * @param {string} group
    * @param {boolean} isOwnGroup
    */
@@ -73,7 +75,7 @@ export class Drag {
   }
 
   /**
-   * Returns whether the carried issue moved
+   * Returns whether the carried issue moved.
    * @param {Point} windowPoint
    * @param {Point} panelPoint
    */

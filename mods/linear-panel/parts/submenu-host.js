@@ -1,15 +1,19 @@
-// The page a menu opens beside itself when the pointer rests on one of its entries, and closes when it moves to another
 import { closeOverlay } from "herdr";
 import { popups } from "../channel.js";
-import { zoom } from "../ui.js";
+import { zoom } from "../focus.js";
 
 const PAGE_DELAY_MS = 140;
 
+/**
+ * Opens and closes the page a menu shows beside itself. The page opens when the pointer rests on one of the menu's
+ * entries, and closes when the pointer moves to another entry.
+ */
 export class SubmenuHost {
   /** @type {{ entryId: string, overlay: string } | null} */
   page = null;
   /**
-   * Undefined before the pointer rests on an entry, and again once it leaves the menu
+   * The entry the pointer rests on. It is undefined before the pointer rests on an entry, and again once the pointer
+   * leaves the menu.
    * @type {string | null | undefined}
    * @private
    */
@@ -31,8 +35,8 @@ export class SubmenuHost {
   noteMenuBounds = (event) => { this.menuBounds = event.bounds; this.measuredAtZoom = zoom(); };
 
   /**
-   * Opens the page of the entry the pointer rests on. An entry that opens no page (`openPage` null) only closes the
-   * open one. `openPage(bounds)` opens the page and returns its overlay
+   * Opens the page of the entry the pointer rests on, after PAGE_DELAY_MS. An entry whose `openPage` is null opens no
+   * page, and only closes the open one. `openPage(bounds)` opens the page and returns its overlay.
    * @param {string | null} id
    * @param {Bounds} bounds
    * @param {((bounds?: Bounds) => string) | null} openPage
@@ -51,8 +55,8 @@ export class SubmenuHost {
   }
 
   /**
-   * Clears the highlight when the pointer leaves the menu, except on an entry that opens a page: the pointer is then on
-   * its way to that page
+   * Clears the highlight when the pointer leaves the menu, except from an entry that opens a page, because the pointer
+   * is then on its way to that page.
    * @param {Context} context
    */
   leave(context) {
@@ -66,12 +70,13 @@ export class SubmenuHost {
   }
 
   /**
+   * Opens the page of the entry `id` in place of the open one. An open page of the same entry stays open. Herdr may
+   * have closed that page itself, because Escape closes the popup on top, and the page then opens again.
    * @param {string | null} id
    * @param {((bounds?: Bounds) => string) | null} openPage
    * @param {Context} context
    */
   turnTo(id, openPage, context) {
-    // Herdr may have closed the page itself (Escape closes the popup on top): then it opens again
     if (this.page?.entryId === id && popups()
       .includes(this.page.overlay)) {
       return;
@@ -84,9 +89,9 @@ export class SubmenuHost {
   }
 
   /**
-   * Opens the page again against its menu. On a zoom change, Herdr keeps a popup where it opened and scales it from its
-   * top left corner: the page drifts from the menu, so it opens again against it. It waits a tick, because no popup
-   * opens while another is laid out
+   * Opens the page again next to its menu after a zoom change. Herdr keeps a popup where it opened and scales it from
+   * its top left corner, so the page moves away from the menu. The reopening waits for a timer of zero delay, because
+   * no popup opens while another is being laid out.
    * @param {Context} context
    */
   followZoom(context) {

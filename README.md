@@ -42,6 +42,10 @@ herdr-app do layout.switch '{"name":"main-linear"}'
 `ctrl-shift-l` switches back to your own layout. The example copies `main` from Herdr 0.1.19, the version the button
 and the panel are styled for. On a later Herdr, clone your own `main` and add the two blocks instead.
 
+The button block takes `label: false` (the logo alone, with the name as its tooltip, under it after 0.75 s) and
+`width` (a fixed width, so the top bar's buttons share one size). To toggle the panel from the keyboard, bind
+`linear-panel.toggle` in `keys.json`, e.g. `"layout:main-linear": { "cmd-shift-1": "linear-panel.toggle" }`.
+
 The example's panel block also sets `pre_linear_issue_prompt` and `post_linear_issue_prompt` to placeholder text.
 When you start an issue, that text opens and closes your agent's first message, so replace it with your own or delete
 both settings (see Settings).
@@ -116,14 +120,14 @@ The panel reads its settings from its block in your layout (`layouts/<name>.json
 ```json
 { "mod": "linear-panel", "props": {
     "bare": true,
-    "agent": "codex",
+    "agent": "claude",
     "pre_linear_issue_prompt": ["Before you start on the issue below:", "1. Work in this worktree only."],
     "post_linear_issue_prompt": ["Once you have read the issue:", "1. Plan before you write code."] } }
 ```
 
-- `bare`: `true` removes the panel's corners, background and border, as Herdr's `main` layout does for Files and
-  Changes. The panel then sits on the layout's surface, and its border shows in the accent color only while it has the
-  keyboard. Leave it out in a layout that draws panels as cards.
+- `bare`: `true` removes the panel's corners, background and border. The panel then sits on the layout's surface, and
+  its border shows in the accent color only while it has the keyboard. Use it in a layout that draws the sheet around
+  its panels, such as Herdr's `main` layout, and leave it out in a layout that draws panels as cards.
 - `agent`: which agent Start launches, by its key in Herdr's programs (`claude`, `codex`, or one you added to
   `programs.json`). Without it, Start launches the installed agent you start most often.
 - `pre_linear_issue_prompt`: text placed at the start of the agent's first message, as one string or a list of lines.
@@ -156,6 +160,7 @@ taking any new release (`pnpm-workspace.yaml`).
 ```sh
 pnpm install        # once: TypeScript and ESLint, for the two checks below
 pnpm test           # unit tests, and every part driven in a stand-in for Herdr
+pnpm coverage       # the same tests, then how much of each file of the mod they run; fails under 98 %
 pnpm run typecheck  # the strict TypeScript check of the mod, then a lighter check of every test file; needs
                     # gpui-kit.d.ts, which Herdr writes into the mod's folder
 pnpm run lint       # ESLint: its recommended rules, two-space indent, one call per line in a chain of three or
@@ -177,14 +182,21 @@ mods/linear-panel/
   mod.json      the mod's title and place
   config.js     sizes, timings, paths and option lists
   enums.js      the closed sets of strings the mod passes around
+  herdr-names.js  the names Herdr defines: mouse buttons, roles, field events, commands, motions
+  icon-names.js the names of the mod's icons and of the icons it borrows from Herdr
   actions.js    copying an issue, and starting work on it
   dock.js       where the panel sits in the layout
   parts/        the panel (panel.js holds it, panel-view.js draws it, requests.js does its work, loader.js loads),
-                the issue list and page (comments.js holds its comments), its button and each popup
+                the issue list (issue-list.js, issue-row.js), the issue page (issue-page.js and the page-*.js files
+                that draw its parts, comments.js holds its comments), its button and each popup
   lib/          the rules, free of Herdr, tested by node (`sanitize.js` cleans what the tracker sends)
   tracker.js    everything that names Linear
-  api.js        the GraphQL queries
-  ui.js         the shared building blocks: pill rows, buttons, marks, key caps
+  api.js        the requests the panel makes to the tracker
+  queries.js    the GraphQL queries
+  transport.js  sending a query: the address, the key, the timeout and the pages of a long answer
+  marks.js      the shared marks: priority, status, cycle, merge request, faces, labels, teams
+  controls.js   the shared controls: pill rows, buttons, key caps, chevrons
+  focus.js      the zoom, and taking the keyboard after Herdr moves it
   style.js      the scale of text sizes, gaps, corners and heights, and the theme's colors by purpose
   channel.js    how the popups ask the panel for work
   popups.js     every popup's size, place and props
@@ -195,17 +207,19 @@ mods/linear-panel/
 tests/
   fixtures.js   the made-up issues and the stand-in tracker
   host/         the stand-in for Herdr
-  unit/         tests of lib/, of the repository's style, and of how its files import each other
+  unit/         tests of lib/ and of the files that reach the tracker, copy and start; of the example layout, the
+                icons, the recipe's constants, the repository's style, and how its files import each other
   parts/        tests of the parts: clicks, keys, drags
+  coverage.sh   the tests with coverage, failing under 98 % of lines, branches or functions
 ```
 
 CI runs the linter, the type check, `pnpm audit` and the tests on every push to `main` and every pull request
-(`.github/workflows/test.yml`). The tests fail there when the mod's coverage drops under 95 % of its lines, or 90 % of
-its branches or functions. A second job loads the mod in a real Herdr on Linux; it may not pass on a runner without a
-GPU, so it does not fail the run. Dependabot proposes updates of the actions and the dev dependencies once a week,
-none younger than ten days (`.github/dependabot.yml`). The first job has no Herdr, so it uses the copy of Herdr's
-`gpui-kit.d.ts` in `vendor/herdr/`, taken from Herdr 0.1.19. After a Herdr update, refresh it:
-`cp mods/linear-panel/gpui-kit.d.ts vendor/herdr/`.
+(`.github/workflows/test.yml`). The tests reach every line, branch and function of the mod, and fail there when the
+mod's coverage drops under 98 % of its lines, branches or functions. A second job loads the mod in a real Herdr on
+Linux; it may not pass on a runner without a GPU, so it does not fail the run. Dependabot proposes updates of the
+actions and the dev dependencies once a week, none younger than ten days (`.github/dependabot.yml`). The first job has
+no Herdr, so it uses the copy of Herdr's `gpui-kit.d.ts` in `vendor/herdr/`, taken from Herdr 0.1.19. After a Herdr
+update, refresh it: `cp mods/linear-panel/gpui-kit.d.ts vendor/herdr/`.
 
 The [changelog](CHANGELOG.md) lists what changed. The version in `package.json` is the date of the latest changelog
 entry, so a bug report can name the version it was seen in.
@@ -213,10 +227,10 @@ entry, so a bug report can name the version it was seen in.
 ## Icons
 
 These icons come unchanged from [Lucide](https://lucide.dev) 1.82.0, under the ISC and MIT licenses in
-`LUCIDE-LICENSE.txt`: `clipboard.svg`, `external-link.svg`, `refresh.svg`, `sort-down.svg`, `sort-up.svg`,
-`git-merge.svg`, `git-pull-request.svg`, `git-pull-request-draft.svg` and `git-pull-request-closed.svg`. Here
-`refresh.svg` is Lucide's `refresh-cw`, `sort-down.svg` its `arrow-down-wide-narrow` and `sort-up.svg` its
-`arrow-up-narrow-wide`.
+`LUCIDE-LICENSE.txt`: `bot.svg`, `check.svg`, `clipboard.svg`, `external-link.svg`, `refresh.svg`, `sort-down.svg`,
+`sort-up.svg`, `triangle-alert.svg`, `git-merge.svg`, `git-pull-request.svg`, `git-pull-request-draft.svg` and
+`git-pull-request-closed.svg`. Here `refresh.svg` is Lucide's `refresh-cw`, `sort-down.svg` its
+`arrow-down-wide-narrow` and `sort-up.svg` its `arrow-up-narrow-wide`.
 
 ## Trademarks
 

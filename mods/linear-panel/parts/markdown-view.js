@@ -1,7 +1,6 @@
-// A Markdown text as the page draws it: the text between headings in a TextView, each heading in a size of its own,
-// because a TextView draws every heading nearly as small as the text
 import { div } from "gpui-kit";
 import { v_flex, TextView } from "gpui-base";
+import { ElementRole } from "../herdr-names.js";
 import { openLink } from "../tracker.js";
 import { HEADING_SIZES_PX, TEXT_SIZE_PX, markdownBlocks } from "../lib/markdown.js";
 import { Space } from "../style.js";
@@ -10,6 +9,9 @@ const HEADING_GAP_BOTTOM_PX = Space.XS;
 const HEADING_GAP_TOP_PX = 10;
 
 /**
+ * Draws a Markdown text the way the issue page shows it. The text between headings goes in a TextView. Each heading
+ * gets its own TextView with a size from HEADING_SIZES_PX, because a TextView draws every heading nearly as small as
+ * the text.
  * @param {string} id
  * @param {string} markdown
  * @param {boolean} [selectable]
@@ -34,7 +36,7 @@ export function markdownView(id, markdown, selectable = false) {
         return div()
           .pt(index === 0 ? 0 : HEADING_GAP_TOP_PX)
           .pb(HEADING_GAP_BOTTOM_PX)
-          .role("heading")
+          .role(ElementRole.HEADING)
           .child(textView(key, text)
             .text_size(HEADING_SIZES_PX[/** @type {keyof typeof HEADING_SIZES_PX} */ (level)])
             .font_bold());

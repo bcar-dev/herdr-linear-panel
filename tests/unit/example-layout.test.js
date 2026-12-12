@@ -1,4 +1,3 @@
-// The example layout a person can copy: it must hold the two blocks the mod needs, and no one's own settings
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { it } from "node:test";
@@ -6,6 +5,7 @@ import { MOD } from "../../mods/linear-panel/config.js";
 import { SLOT } from "../../mods/linear-panel/tracker.js";
 
 const file = new URL(`../../mods/${MOD}/examples/main-linear.json`, import.meta.url);
+/** The example layout that a person can copy. It must hold the two blocks the mod needs, and no one's own settings. */
 const layout = JSON.parse(readFileSync(file, "utf8"));
 
 function* nodes(node) {

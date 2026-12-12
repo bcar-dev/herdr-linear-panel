@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { PRIORITIES, VIEWS, copiesFor } from "../../mods/linear-panel/config.js";
+import { HerdrIcon } from "../../mods/linear-panel/icon-names.js";
 import { PROPERTIES } from "../../mods/linear-panel/lib/keys.js";
 import { CycleTense, cycleIcon } from "../../mods/linear-panel/lib/cycles.js";
 import { STARTED_ICONS, StatusIcon } from "../../mods/linear-panel/lib/teams.js";
@@ -42,16 +43,16 @@ describe("the icon tables", () => {
     assert.deepEqual(files.filter((name) => !code.includes(`"${name}"`)), []);
   });
 
-  // The tick, chevrons, spinner and terminal come from the mod Herdr ships for its own chrome (config.js `herdrIcon`).
-  // Without Herdr installed, as in CI, there is nothing to look in
   it("borrow only icons that Herdr ships", (testContext) => {
     const home = process.env.HERDR_APP_HOME ?? join(homedir(), ".config", "herdr-app");
+    /**
+     * The folder `mods/workspace-chrome`, where Herdr keeps the icons of its own window. The tick, chevrons and spinner
+     * come from there, through `herdrIcon` in config.js. Without Herdr installed, as in CI, the folder is missing and
+     * the test is skipped.
+     */
     const folder = join(home, "mods", "workspace-chrome");
     if (!existsSync(folder)) return testContext.skip("Herdr is not installed here");
-    const borrowed = [...new Set(sources(MOD)
-      .join("\n")
-      .matchAll(/herdrIcon\("([\w-]+)"\)/g)
-      .map((match) => match[1]))];
+    const borrowed = Object.values(HerdrIcon);
     assert.ok(borrowed.length);
     assert.deepEqual(borrowed.filter((name) => !existsSync(join(folder, `${name}.svg`))), []);
   });

@@ -1,4 +1,3 @@
-// The rows of the choices of a property (status, priority, estimate, assignee, cycle) for some issues
 import { PRIORITIES } from "../config.js";
 import { Property, RequestKind } from "../enums.js";
 import { assigneeRows } from "./assignees.js";
@@ -8,7 +7,7 @@ import { commonCycles, commonEstimates, commonStates, estimateText, markFor, mem
 const DIGIT_KEYS_MAX = 9;
 
 /**
- * The value a row sets, tagged with its property. The command window draws the row's icon from it
+ * The value a row sets, tagged with its property. The command window draws the row's icon from it.
  * @typedef {{ property: typeof Property.STATUS, state: WorkflowState }
  *   | { property: typeof Property.PRIORITY, priority: number }
  *   | { property: typeof Property.ESTIMATE, estimate: number | null }
@@ -18,7 +17,7 @@ const DIGIT_KEYS_MAX = 9;
  */
 
 /**
- * A choice before the command window gives it an icon and an action. `Choice` documents the fields they share
+ * A choice before the command window adds its icon and its action. `Choice` documents the fields the two types share.
  * @typedef {object} ChoiceRow
  * @property {string} label
  * @property {string} [note]
@@ -28,7 +27,7 @@ const DIGIT_KEYS_MAX = 9;
  * @property {string} [title]
  * @property {string} searchText
  * @property {ChoiceValue} value
- * @property {Ask} request sent when the row is picked
+ * @property {Ask} request The request sent when the row is picked.
  */
 
 /**
@@ -143,15 +142,17 @@ function cycleRows({ targets, teams, now }) {
 }
 
 /** @type {Record<Property, (context: ChoiceContext) => ChoiceRow[]>} */
-const ROWS = {
+const ROWS = Object.freeze({
   [Property.STATUS]: statusRows,
   [Property.PRIORITY]: priorityRows,
   [Property.ESTIMATE]: estimateRows,
   [Property.ASSIGN]: assigneeChoiceRows,
   [Property.CYCLE]: cycleRows,
-};
+});
 
 /**
+ * Returns the choices of a property for the issues in `context.targets`, one row per choice. The property is one of
+ * status, priority, estimate, assignee and cycle.
  * @param {Property} property
  * @param {Omit<ChoiceContext, "now"> & { now?: number }} context
  * @return {ChoiceRow[]}

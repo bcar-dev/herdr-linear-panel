@@ -1,10 +1,9 @@
-// What each entry of the Copy menu puts on the clipboard
 import { CopyWhat } from "../enums.js";
 import { MergeStatus, merges, reference } from "./merges.js";
 import { firstMessage } from "./start.js";
 
-/** @type {CopyWhat[]} */
-const DOCUMENTS = [CopyWhat.MARKDOWN, CopyWhat.EVERYTHING, CopyWhat.PROMPT];
+/** @type {readonly CopyWhat[]} */
+const DOCUMENTS = Object.freeze([CopyWhat.MARKDOWN, CopyWhat.EVERYTHING, CopyWhat.PROMPT]);
 const ISO_DATE_LENGTH = 10;
 const RULE = "\n\n---\n\n";
 
@@ -17,13 +16,13 @@ function escapeMarkdown(text) {
 }
 
 /** @type {Partial<Record<CopyWhat, (issue: Issue) => string>>} */
-const FIELDS = {
+const FIELDS = Object.freeze({
   [CopyWhat.ID]: (issue) => issue.identifier,
   [CopyWhat.URL]: (issue) => issue.url,
   [CopyWhat.TITLE]: (issue) => issue.title,
   [CopyWhat.LINK]: (issue) => `[${escapeMarkdown(issue.title)}](${issue.url})`,
   [CopyWhat.BRANCH]: (issue) => issue.branchName,
-};
+});
 
 /** @param {Issue[]} issues */
 function diffLinks(issues) {
@@ -46,6 +45,8 @@ function paragraphs(parts) {
 }
 
 /**
+ * Returns the text one issue gives for the Copy entry `what`. The Prompt entry gives the same first message that Start
+ * sends the agent, so the issue's text is fenced and comes after the warning.
  * @param {CopyWhat} what
  * @param {Issue} issue
  * @param {IssueDetails} details
@@ -61,14 +62,14 @@ function issueText(what, issue, { description, comments = [] } = {}, tracker) {
     return paragraphs([markdown, ...(comments.length ? [COMMENTS_HEADING] : []),
       ...comments.map(commentText)]);
   }
-  // The prompt is the agent's first message under Start, so the issue's text arrives fenced, after the same warning
   return firstMessage({ ...issue, description: body }, tracker);
 }
 
 /**
- * Returns what the Copy entry `what` puts on the clipboard for the issues. `details[nth]` holds the description and
- * comments of `issues[nth]`, which only the Markdown, Everything and Prompt entries use. Several issues give a line
- * each, the title after its identifier, or a document each, with a rule between documents
+ * Returns the text the Copy menu's entry `what` puts on the clipboard for the issues. `details[nth]` holds the
+ * description and comments of `issues[nth]`. Only the Markdown, Everything and Prompt entries use them. Several issues
+ * give one line each, or one document each with a rule between documents. A line of the Title entry puts the title
+ * after the identifier.
  * @param {CopyWhat} what
  * @param {Issue[]} issues
  * @param {IssueDetails[]} details

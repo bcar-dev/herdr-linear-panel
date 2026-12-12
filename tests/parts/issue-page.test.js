@@ -8,9 +8,12 @@ import { FRAME, at, clickRow, partial, startPanel } from "../fixtures.js";
 import assert from "node:assert/strict";
 import { fixLogin, slideIn, openFixLoginPage, clickOn } from "./issue-page-helpers.js";
 import { enter } from "./panel-helpers.js";
-import { KEYCAP_MIN_WIDTH_PX } from "../../mods/linear-panel/ui.js";
+import { KEYCAP_MIN_WIDTH_PX } from "../../mods/linear-panel/controls.js";
 
-/** The page's left edge before it slides in and after it slides out: the panel's default width, past its right edge */
+/**
+ * The page's left edge before it slides in and after it slides out. It is the panel's default width, so the page sits
+ * past the panel's right edge.
+ */
 const SLID_OUT_LEFT = 368;
 
 describe("an issue's page", () => {
@@ -174,14 +177,17 @@ describe("an issue's page", () => {
 });
 
 describe("a popup opened by its key on the page", () => {
-  // The page notes where a control is as the pointer moves anywhere in the window, and where its scrolling part is:
-  // the stand-in gives one place to every element on the way, so the scrolling part is noted last, on its own
   const scrollBounds = { x: 900, y: 120, width: 400, height: 620 };
+  /**
+   * Has the page note where a control is, and where its scrolling part is. The page notes both as the pointer moves
+   * anywhere in the window. The stand-in gives one place to every element on the way, so the scrolling part is noted
+   * last, on its own.
+   */
   const note = (root, id, bounds, context) => {
     send(root, find(root, id), "on_window_mouse_move", { ...at(100, 100), bounds }, context);
     send(root, find(root, "page-scroll"), "on_window_mouse_move", { ...at(100, 100), bounds: scrollBounds }, context);
   };
-  // Slid in, then settled: the page notes nothing while it slides
+  /** Slides the page in and lets it settle, because the page notes nothing while it slides. */
   const settle = (panel) => { slideIn(panel); return slideIn(panel); };
 
   it("opens the label picker by Add label, on its left when the panel has no room on its right", async () => {
@@ -213,7 +219,6 @@ describe("a popup opened by its key on the page", () => {
     const root = settle(panel);
     note(root, "page-priority", { x: 1040, y: 60, width: 100, height: 28 }, panel.context);
     press(panel.draw(), "p", panel.context);
-    // At the pointer the choices name their issue
     assert.equal(host.overlays.at(-1).props.hideIssueChip, false);
     note(panel.draw(), "page-priority", { x: 1040, y: 300, width: 100, height: 28 }, panel.context);
     panel.view.part.requests.failureMessage = "Something went wrong";
@@ -253,7 +258,6 @@ describe("a press on the page", () => {
     const input = [...walk(root)].find((node) => node.$.kind === "Input");
     send(root, input, "on_mouse_down:left", at(950, 120), panel.context);
     assert.equal(focuses(root), before + 1);
-    // The press, on the field or in the padding around it, gives the field the keyboard
     assert.equal(panel.view.part.issuePage.title.focused, 1);
   });
 
@@ -356,7 +360,7 @@ describe("the pickers of the properties", () => {
 
 describe("the properties in a grid", () => {
   const propertyLines = ["page-status", "page-team", "page-priority", "page-assign", "page-estimate", "page-cycle"];
-  // The ids of the property lines in each vertical column of the drawing, in order
+  /** Returns the ids of the property lines in each vertical column of the drawing, in order. */
   const columnsOf = (root) => [...walk(find(root, "issue-page"))]
     .filter((node) => node.$.kind === "v_flex" && node.$.children.some((child) => propertyLines.includes(child.$.id)))
     .map((node) => node.$.children.map((child) => child.$.id)
@@ -501,7 +505,10 @@ describe("the keys of a tooltip while they are held", () => {
     const bounds = { x: 1200, y: 90, width: 24, height: 24 };
     send(root, find(root, "page-copy-url"), "on_mouse_move", { ...at(1200, 100), bounds }, panel.context);
     panel.context.elapse();
-    // A key held shows in the color of text that is lit (the stand-in theme's colors are not mixable)
+    /**
+     * Returns the text colors of the tooltip's keycaps. A held key shows in the color of lit text, because the stand-in
+     * theme's colors cannot be mixed.
+     */
     const keycapColors = () => [...walk(find(panel.draw(), "tooltip"))]
       .filter((node) => node.$.style.min_w === KEYCAP_MIN_WIDTH_PX)
       .map((node) => node.$.style.text_color);
@@ -512,7 +519,6 @@ describe("the keys of a tooltip while they are held", () => {
     const drawn = panel.draw();
     send(drawn, drawn, "on_modifiers_changed", { modifiers }, panel.context);
     assert.ok(panel.context.notified > before);
-    // The command and shift keys are lit; the comma is not yet
     assert.deepEqual(keycapColors(), ["theme.foreground", "theme.foreground", "theme.muted"]);
     send(drawn, drawn, "on_modifiers_changed", { modifiers: { ...modifiers, shift: false, platform: false } },
       panel.context);
@@ -564,8 +570,7 @@ describe("a change made from the page", () => {
     ask({ ids: ["back-1"], kind: "update", input: { priority: 2 } });
     return panel.draw();
   };
-  const hasSpinner = (root) =>
-    [...walk(root)].some((node) => node.$.kind === "svg" && node.$.args[0].endsWith("/spinner.svg"));
+  const hasSpinner = (root) => [...walk(root)].some((node) => node.$.id === "reload-halo");
 
   it("reloads in the background: no spinner, and the issue is read again", async () => {
     const panel = await openFixLoginPage();
@@ -603,7 +608,7 @@ describe("a list the tracker answers a page at a time", () => {
   });
 });
 
-/** Four blocks: each heading splits the text */
+/** A description in four blocks. Each heading splits the text. */
 const DESCRIPTION = "# Title\n\nfirst line\nsecond line\n\n## Next\n\nlast";
 
 function descriptionViews(panel) {
@@ -630,7 +635,6 @@ describe("the description", () => {
     const panel = await openWithDescription();
     const page = find(slideIn(panel), "issue-page");
     const nodes = [...walk(find(page, "page-body"))];
-    // Nothing in the description listens to a press
     assert.deepEqual(nodes.filter((node) => Object.keys(node.$.handlers)
       .some((event) => event.startsWith("on_mouse_down") || event === "on_click")), []);
     send(page, find(page, "page-body"), "on_click", { click_count: 1 }, panel.context);

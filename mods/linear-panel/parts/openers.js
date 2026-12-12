@@ -1,25 +1,31 @@
-// Opens the panel's popups where they belong: below or beside the control pressed or, for a key, where a click on its
-// control would open them, else at the pointer
 import { HEADER_HEIGHT_PX } from "../config.js";
 import { Page } from "../enums.js";
 import { openChoices, openCommands, openCommentMenu, openConfirmDelete, openDisplayOptions, openIssueMenu, openLabels,
   openTeamPicker } from "../popups.js";
 import { composeIssue } from "../tracker.js";
-import { zoom } from "../ui.js";
+import { zoom } from "../focus.js";
 import { frequent } from "../lib/labels.js";
 import { CONTROL_GAP_PX } from "../lib/placement.js";
+import { required } from "../lib/required.js";
 import { changeable } from "../lib/teams.js";
 import { compareText } from "../lib/text.js";
-import { addLabelsId } from "./issue-page.js";
+import { PageLine, addLabelsId, lineId } from "./page-names.js";
 import { Space } from "../style.js";
 
 const CORNER_OFFSET_X_PX = 8;
 const CORNER_OFFSET_Y_PX = 4;
 const PROPERTY_GAP_PX = Space.XXS;
+/** The name of the issue page in the error of a property's picker opened without it, which nothing does. */
+const ISSUE_PAGE = "the issue page";
 
 const Placement = Object.freeze({ BELOW: "below", RIGHT: "right", EITHER_SIDE: "either side" });
 /** @typedef {typeof Placement[keyof typeof Placement]} Placement */
 
+/**
+ * Opens the panel's popups in their places. A popup opened by a press goes below or beside the pressed control. A popup
+ * opened by a key goes where a click on the key's control would open it, or at the pointer when that control is not in
+ * sight.
+ */
 export class Openers {
   /**
    * @param {Pick<Panel, "agent" | "display" | "frame" | "handle" | "inListOrder" | "issuePage" | "loadLabels"
@@ -102,7 +108,7 @@ export class Openers {
    * @param {Property} page
    */
   pickBeside(issue, page) {
-    this.openChoicesFor(issue, page, this.propertyWhere(), { hideIssueChip: true, anchor: `page-${page}` });
+    this.openChoicesFor(issue, page, this.propertyWhere(), { hideIssueChip: true, anchor: lineId(page) });
   }
 
   /**
@@ -110,7 +116,7 @@ export class Openers {
    * @param {Property} page
    */
   pickByKey(issue, page) {
-    const anchor = `page-${page}`;
+    const anchor = lineId(page);
     const bounds = this.panel.issuePage?.visibleBounds(anchor);
     if (!bounds) return this.openChoicesFor(issue, page, this.atPointer(), { hideIssueChip: false, anchor });
     this.openChoicesFor(issue, page, this.propertyWhere(bounds), { hideIssueChip: true, anchor });
@@ -136,7 +142,7 @@ export class Openers {
 
   /** @param {Issue} issue */
   pickTeamByKey(issue) {
-    const bounds = this.panel.issuePage?.visibleBounds("page-team");
+    const bounds = this.panel.issuePage?.visibleBounds(lineId(PageLine.TEAM));
     this.pickTeamAt(issue, bounds ? this.propertyWhere(bounds) : this.atPointer());
   }
 
@@ -147,27 +153,29 @@ export class Openers {
    */
   pickTeamAt(issue, where) {
     const teams = this.myTeamsSortedByKey();
-    if (teams.length) openTeamPicker(teams, issue, where, "page-team");
+    if (teams.length) openTeamPicker(teams, issue, where, lineId(PageLine.TEAM));
   }
 
   /**
-   * Returns where a property's picker opens from the page: with one column of properties, on the right of the longest
-   * line; with several, under the line pressed, since the next column is on its right
+   * Returns where a property's picker opens from the page. With one column of properties, it opens on the right of the
+   * longest line. With several columns, it opens under the pressed line, because the next column is on that line's
+   * right.
    * @param {Bounds} [bounds]
    */
   propertyWhere(bounds = this.panel.pressedBounds) {
-    const columns = this.panel.issuePage?.columns ?? 1;
+    const { columns } = required(this.panel.issuePage, ISSUE_PAGE);
     if (bounds && columns === 1) return this.placed(Placement.RIGHT, this.widenedToLongestLine(bounds));
     return { ...this.placed(Placement.BELOW, bounds), gap: PROPERTY_GAP_PX };
   }
 
   /**
-   * Returns a property line's bounds as wide as the longest line of the page's properties: a picker opened beside it
-   * then starts past all of them, at one place whichever line was pressed
+   * Returns a property line's bounds, widened to the longest property line of the page. A picker opened beside these
+   * bounds then starts past all the lines, at the same place whichever line was pressed.
    * @param {Bounds} bounds
    */
   widenedToLongestLine(bounds) {
-    return { ...bounds, width: Math.max(bounds.width, (this.panel.issuePage?.widestLinePx ?? 0) * zoom()) };
+    const { widestLinePx } = required(this.panel.issuePage, ISSUE_PAGE);
+    return { ...bounds, width: Math.max(bounds.width, widestLinePx * zoom()) };
   }
 
   /**
@@ -202,12 +210,12 @@ export class Openers {
   }
 
   /**
-   * Opens the popup of one of the issue's labels: for a label in a group, the group's labels, to change or remove it;
-   * for any other, the label picker
+   * Opens the popup of one of the issue's labels. For a label in a group, the popup lists the group's labels, to
+   * change or remove it. For any other label, the popup is the label picker.
    * @param {Issue} issue
    * @param {IssueLabel} label
    * @param {Context} context
-   * @param {string} [anchor] the label's control, kept highlighted while its popup is open
+   * @param {string} [anchor] The id of the label's control, which stays highlighted while its popup is open.
    */
   chooseLabel(issue, label, context, anchor) {
     const { panel } = this;
@@ -221,7 +229,7 @@ export class Openers {
   /**
    * @param {Issue} issue
    * @param {Context} context
-   * @param {string} [anchor] the page's control pressed, kept highlighted while the picker is open
+   * @param {string} [anchor] The id of the page's pressed control, which stays highlighted while the picker is open.
    */
   chooseLabels(issue, context, anchor) {
     this.chooseLabelsAt(issue, this.placed(Placement.EITHER_SIDE), context, anchor);

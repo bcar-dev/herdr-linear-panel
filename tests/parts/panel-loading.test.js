@@ -1,11 +1,14 @@
 import { describe, it } from "node:test";
-import { click, find, icons, press, text, texts } from "../host/elements.js";
+import { click, find, working, press, text, texts } from "../host/elements.js";
 import { host } from "../host/herdr.js";
 import { ask, projectMembersOf } from "../../mods/linear-panel/channel.js";
 import { CACHE_SHAPE } from "../../mods/linear-panel/api.js";
 import { BACK, CURRENT_CYCLE, clickRow, issue, sampleIssues, settled, startPanel, tracker } from "../fixtures.js";
 import assert from "node:assert/strict";
-import { identifiers, clickOn, startWithoutKey } from "./panel-helpers.js";
+import { iconOf, identifiers, clickOn, startWithoutKey } from "./panel-helpers.js";
+import { Palette, withPurposes } from "../../mods/linear-panel/style.js";
+
+const MINUTE_MS = 60_000;
 
 describe("loading", () => {
   it("asks once for the members of the loaded issues' projects, and shares them with the assignee picker", async () => {
@@ -67,11 +70,21 @@ describe("loading", () => {
   it("shows a spinner for the first load, for at least a moment after the answer", async () => {
     const panel = await startPanel({ load: false });
     assert.match(text(panel.draw()), /Loading issues…/);
-    assert.ok(icons(panel.draw()).includes("spinner"));
+    assert.ok(working(panel.draw()));
     await panel.context.idle();
-    assert.ok(icons(panel.draw()).includes("spinner"));
+    assert.ok(working(panel.draw()));
     panel.context.elapse();
-    assert.ok(!icons(panel.draw()).includes("spinner"));
+    assert.ok(!working(panel.draw()));
+  });
+
+  it("ends a load on a check on the reload button, then shows the arrows again", async () => {
+    const panel = await startPanel({ load: false });
+    await panel.context.idle();
+    panel.context.elapse();
+    assert.ok(!working(panel.draw()));
+    assert.ok(iconOf(find(panel.draw(), "reload"), "check"));
+    panel.context.elapse();
+    assert.ok(iconOf(find(panel.draw(), "reload"), "refresh"));
   });
 
   it("shows how to add a key when there is none, and copies the command that stores one", async () => {
@@ -104,6 +117,57 @@ describe("loading", () => {
     await panel.context.idle();
     assert.match(text(panel.draw()), /Rate limited/);
     assert.doesNotMatch(text(panel.draw()), /No issues in the current cycle/);
+  });
+
+  it("says when the tracker limits its requests, and waits ten minutes before its timer reloads again",
+    async (testContext) => {
+      testContext.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+      let requests = 0;
+      const refusal = { errors: [{ message: "Too many requests.", extensions: { code: "RATELIMITED" } }] };
+      const limited = async () => {
+        requests++;
+        return { ok: false, status: 400, json: async () => refusal };
+      };
+      const panel = await startPanel({ load: false, app: { fetch: limited } });
+      await panel.context.idle();
+      assert.match(text(panel.draw()), /Too many requests\. The panel reloads on its own again in 10 minutes\./);
+      testContext.mock.timers.tick(9 * MINUTE_MS);
+      panel.context.tick();
+      await panel.context.idle();
+      assert.equal(requests, 1);
+      testContext.mock.timers.tick(MINUTE_MS);
+      panel.context.tick();
+      await panel.context.idle();
+      assert.equal(requests, 2);
+    });
+
+  it("draws the check that ends a load in a darker green on a light theme", async () => {
+    const panel = await startPanel();
+    panel.context.elapse();
+    const light = withPurposes(/** @type {Theme} */ (new Proxy({},
+      { get: (_colors, name) => (name === "background" ? "#ffffff" : `theme.${String(name)}`) })));
+    const checkColor = (root) => iconOf(find(root, "reload"), "check").$.style.text_color;
+    assert.equal(checkColor(panel.view.part.render(light, panel.context)), Palette.RELOAD_DONE_GREEN_ON_LIGHT);
+    assert.equal(checkColor(panel.draw()), Palette.RELOAD_DONE_GREEN);
+  });
+
+  it("reads every label of an issue that has more of them than the issues' request reads", async () => {
+    /** @type {IssueLabel[]} */
+    const labels = [
+      { id: "l-backend", name: "Backend", color: "#f2c94c", parent: null },
+      { id: "l-billing", name: "Billing", color: "#f2c94c", parent: null },
+      { id: "l-customer", name: "Customer", color: "#f2c94c", parent: null },
+    ];
+    const crowded = issue("BACK-1", "Fix login", BACK, "In Progress",
+      { cycle: CURRENT_CYCLE, labels: { nodes: labels.slice(0, 1), pageInfo: { hasNextPage: true } } });
+    const panel = await startPanel({ load: false, issues: [crowded] });
+    panel.server.allLabels = { "back-1": labels };
+    await panel.context.idle();
+    assert.deepEqual(panel.server.asked.filter((request) => request.kind === "issue-labels")
+      .map((request) => request.variables.id), ["back-1"]);
+    await clickRow(panel, "back-1");
+    panel.context.elapse();
+    assert.deepEqual(labels.map(({ id }) => Boolean(find(panel.draw(), `page-label-${id}`))), [true, true, true]);
   });
 
   it("shows when a view holds more issues than it loaded", async () => {
@@ -166,7 +230,7 @@ describe("loading", () => {
     panel.context.tick();
     await panel.context.idle();
     assert.deepEqual(panel.server.kinds(), ["issues", "teams", "issues"]);
-    assert.ok(!icons(panel.draw()).includes("spinner"));
+    assert.ok(!working(panel.draw()));
   });
 
   it("does not reload on the timer while another panel shows", async () => {
@@ -213,7 +277,6 @@ describe("on Linux and Windows", () => {
     clickOn(panel, "copy-command");
     assert.equal(panel.context.clipboard, 'secret-tool store --label="Linear API key" service herdr-linear');
     clickOn(panel, "key-page");
-    // The tracker's page: its app is tried first
     assert.deepEqual(host.ran.at(-1).args, ["linear://linear.app/settings/account/security"]);
     assert.equal(host.ran.at(-1).command, "xdg-open");
   });

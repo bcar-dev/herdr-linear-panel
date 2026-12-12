@@ -22,7 +22,7 @@ describe("ticking", () => {
     assert.deepEqual([isHidden("back-1"), isHidden("back-2")], [true, true]);
     hover(row(panel.draw(), "back-1"), true, panel.context);
     assert.deepEqual([isHidden("back-1"), isHidden("back-2")], [false, true]);
-    // Shown, the box is outlined in gray, in the accent only under the pointer itself, and filled once ticked
+    /** The shown box. It is outlined in gray, in the accent only under the pointer itself, and filled once ticked. */
     const box = find(panel.draw(), "tick-back-1").$;
     assert.deepEqual([box.style.border_color, box.hover, box.style.bg],
       ["theme.input", { border_color: "theme.accent" }, "theme.background"]);
@@ -64,6 +64,10 @@ describe("ticking", () => {
   it("names the box and its key while the pointer is on it, one box at a time", async () => {
     const panel = await startPanel();
     enter(panel);
+    /**
+     * Returns a pointer move over a box at the height `y`. The fake app passes the box's bounds to the panel as the
+     * panel's own, so `enter` gives the panel its own bounds again before the panel places the tooltip.
+     */
     const moveAt = (y) => ({ ...at(915, y), bounds: { x: 908, y, width: 14, height: 14 } });
     const root = panel.draw();
     send(root, find(root, "tick-back-1"), "on_mouse_move", moveAt(150), panel.context);
@@ -72,7 +76,6 @@ describe("ticking", () => {
     hover(find(root, "tick-back-1"), false, panel.context);
     send(root, find(root, "tick-back-2"), "on_mouse_move", moveAt(220), panel.context);
     panel.context.elapse();
-    // The fake app handed the box's bounds to the panel as its own. Told its own again, it can place the tooltip
     enter(panel);
     assert.equal(find(panel.draw(), "tooltip").$.style.top, 220 - FRAME.y + 14 + 6);
   });
@@ -138,7 +141,6 @@ describe("ticking", () => {
     assert.match(text(panel.draw()), /Clear selected Esc$/);
     press(panel.draw(), "escape", panel.context);
     assert.doesNotMatch(text(panel.draw()), /Clear selected/);
-    // Dropped, not only hidden: the control coming back does not bring it back
     clickOn(panel, "tick-back-1");
     assert.equal(find(panel.draw(), "tooltip"), null);
   });
@@ -160,7 +162,7 @@ describe("ticking", () => {
 });
 
 describe("drag and drop", () => {
-  // Presses the row of `id`, carries it a little, and brings it over the row of `over`
+  /** Presses the row of `id`, carries it a little, and brings it over the row of `over`. */
   function carry(panel, id, over) {
     const root = panel.draw();
     send(root, row(root, id), "on_mouse_down:left", at(950, 200), panel.context);
@@ -168,7 +170,7 @@ describe("drag and drop", () => {
     send(root, row(root, over), "on_mouse_move", at(950, 260), panel.context);
     return panel.draw();
   }
-  // The groups outlined in the theme's accent, by name: the one a drag is over
+  /** Returns the names of the groups outlined in the theme's accent, which marks the group a drag is over. */
   const outlined = (root) => find(root, "issues").$.children
     .filter((group) => group.$.style.border_color === "theme.accent")
     .map((group) => texts(group)[0]);
@@ -182,7 +184,10 @@ describe("drag and drop", () => {
   });
 
   it("keeps the carried issue beside the pointer whatever the person's zoom", async () => {
-    // The pointer is 50 by 220 window pixels inside the panel: half as much in the pixels of a style at zoom 2
+    /**
+     * A panel at zoom 2. The pointer is 50 by 220 window pixels inside the panel, which is half as much in a style's
+     * pixels.
+     */
     const zoomed = await startPanel({ app: { settings: { zoom: 2 } } });
     const beside = (root) =>
       [...walk(root)].find((node) => node.$.style.absolute && text(node).includes("BACK-2")).$.style;
@@ -190,6 +195,15 @@ describe("drag and drop", () => {
     assert.deepEqual([twice.left, twice.top], [25 + 14, 110 + 10]);
     const once = beside(carry(await startPanel(), "back-2", "back-1"));
     assert.deepEqual([once.left, once.top], [50 + 14, 220 + 10]);
+  });
+
+  it("outlines the group whose heading the carried issue is over", async () => {
+    const panel = await startPanel();
+    const root = carry(panel, "back-2", "back-2");
+    const heading = [...walk(find(root, "issues"))]
+      .find((node) => node.$.handlers.on_mouse_move && node.$.children.includes(find(root, "fold-back-doing")));
+    send(root, heading, "on_mouse_move", at(950, 180), panel.context);
+    assert.deepEqual(outlined(panel.draw()), ["In Progress"]);
   });
 
   it("moves the issue to the status it is dropped on, then reloads", async () => {

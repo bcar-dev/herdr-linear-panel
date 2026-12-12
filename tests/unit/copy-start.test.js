@@ -79,12 +79,12 @@ describe("copyText", () => {
     const link = (sourceType, repoName, number, status = "open") => ({ sourceType,
       metadata: { repoName, number, status, url: `https://${sourceType}.test/${repoName}/${number ?? "commit"}` } });
     /** @type {Issue} */
-    const linked = partial({ ...issue, attachments: { nodes: [link("gitlab", "order_service", 12),
-      link("gitlab", "order_service", undefined), link("gitlab", "order_service", 9, "closed"),
+    const linked = partial({ ...issue, attachments: { nodes: [link("gitlab", "people_service", 12),
+      link("gitlab", "people_service", undefined), link("gitlab", "people_service", 9, "closed"),
       link("github", "web-app", 4, "merged")] } });
     /** @type {Issue} */
     const bare = partial({ ...issue, attachments: { nodes: [] } });
-    const list = "- :gitlab: [order_service!12](https://gitlab.test/order_service/12)\n"
+    const list = "- :gitlab: [people_service!12](https://gitlab.test/people_service/12)\n"
       + "- :github: [web-app#4](https://github.test/web-app/4)";
     assert.equal(copyText("diffs", [linked]), list);
     assert.equal(copyText("diffs", [bare, linked, bare]), list);
@@ -94,11 +94,11 @@ describe("copyText", () => {
   it("lists a merge request linked to several issues once", () => {
     /** @type {Issue["attachments"]["nodes"][number]} */
     const shared = partial({ sourceType: "gitlab",
-      metadata: { repoName: "order", number: 12, status: "open", url: "https://gitlab.test/order/12" } });
+      metadata: { repoName: "orders", number: 12, status: "open", url: "https://gitlab.test/orders/12" } });
     /** @type {Issue[]} */
     const both = partial([issue, { ...issue, identifier: "BACK-9" }]
       .map((each) => ({ ...each, attachments: { nodes: [shared] } })));
-    assert.equal(copyText("diffs", both), "- :gitlab: [order!12](https://gitlab.test/order/12)");
+    assert.equal(copyText("diffs", both), "- :gitlab: [orders!12](https://gitlab.test/orders/12)");
   });
 
   it("copies the prompt Start would send: the warning, then the title and description fenced", () => {
@@ -230,5 +230,11 @@ describe("worktrees", () => {
       { path: "/repo", branch: "dev" }, { path: "/wt/repo/feat-x", branch: "feat/x" },
       { path: "/wt/repo/detached", branch: null },
     ]);
+  });
+
+  it("skips the blank block after the last checkout, and reads nothing from no output", () => {
+    assert.deepEqual(worktrees("worktree /repo\nHEAD abc\nbranch refs/heads/dev\n\n\n"),
+      [{ path: "/repo", branch: "dev" }]);
+    assert.deepEqual(worktrees(""), []);
   });
 });

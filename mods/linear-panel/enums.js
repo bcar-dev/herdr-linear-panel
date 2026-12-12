@@ -1,12 +1,13 @@
-// The closed sets of strings the mod passes around, named once. The mod stores, sends and compares these values, so a
-// value must never change
-
+/**
+ * The changes that the tracker applies to a comment. The mod stores, sends and compares the values of every set in this
+ * file, so a value must never change.
+ */
 export const CommentChange = Object.freeze({
   DELETE: "delete", EDIT: "edit", RESOLVE: "resolve", UNRESOLVE: "unresolve",
 });
 /** @typedef {typeof CommentChange[keyof typeof CommentChange]} CommentChange */
 
-/** What a comment's menu asks of the issue page itself, besides a CommentChange the tracker applies */
+/** The actions that a comment's menu requests from the issue page itself, besides a `CommentChange` for the tracker. */
 export const CommentAction = Object.freeze({ CONFIRM_DELETE: "confirm-delete", START_EDIT: "start-edit" });
 /** @typedef {typeof CommentAction[keyof typeof CommentAction]} CommentAction */
 
@@ -49,6 +50,14 @@ export const Property = Object.freeze({
 export const Page = Object.freeze({ ...Property, ACTIONS: "actions" });
 /** @typedef {typeof Page[keyof typeof Page]} Page */
 
+/** The parts that a copy of the mod shows, by the `part` of its props, which main.js reads. The panel has no `part`. */
+export const PartName = Object.freeze({
+  BUTTON: "button", COMMANDS: "commands", COMMENT_MENU: "comment-menu", CONFIRM_DELETE: "confirm-delete",
+  COPY_MENU: "copy-menu", DISPLAY: "display", ISSUE_MENU: "issue-menu", LABELS: "labels", START: "start",
+  TEAMS: "teams",
+});
+/** @typedef {typeof PartName[keyof typeof PartName]} PartName */
+
 export const RequestKind = Object.freeze({
   CLIPBOARD: "clipboard", COMMENT: "comment", COMPOSE: "compose", COPY: "copy", DISPLAY: "display", OPEN: "open",
   START: "start", STATUS: "status", UPDATE: "update",
@@ -67,7 +76,7 @@ export const StateType = Object.freeze({
 });
 /** @typedef {typeof StateType[keyof typeof StateType]} StateType */
 
-/** What every group's figure shows: its issue count or its estimate points */
+/** What every group's figure shows: its issue count or its estimate points. */
 export const Totals = Object.freeze({ COUNT: "count", POINTS: "points" });
 /** @typedef {typeof Totals[keyof typeof Totals]} Totals */
 

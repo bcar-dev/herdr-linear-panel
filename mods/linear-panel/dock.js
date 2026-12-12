@@ -1,11 +1,12 @@
-// Where the panel sits in the layout: a child of the side panel's stack, beside the panels that ship with Herdr
 import { layout, run, shared, setShared } from "herdr";
+import { HerdrCommand } from "./herdr-names.js";
 import { SLOT } from "./tracker.js";
 
-/** The side panels that ship with Herdr, which the list starts from */
-const DEFAULT_PANELS = ["files", "changes"];
+/** The side panels that ship with Herdr. The tab bar's list of side panels starts from them when it is not set. */
+const DEFAULT_PANELS = Object.freeze(["files", "changes"]);
 const PANEL = "panel";
 const PANELS = "workspace.panels";
+/** The side panel's stack. The panel is one child of it, beside the panels that ship with Herdr. */
 const STACK = "panel-body";
 
 /**
@@ -29,17 +30,17 @@ export function isShown() {
 }
 
 export function show() {
-  run("layout.select", { stack: STACK, child: SLOT });
-  run("layout.show", { id: PANEL });
+  run(HerdrCommand.LAYOUT_SELECT, { stack: STACK, child: SLOT });
+  run(HerdrCommand.LAYOUT_SHOW, { id: PANEL });
 }
 
 export function hide() {
-  return run("layout.hide", { id: PANEL });
+  return run(HerdrCommand.LAYOUT_HIDE, { id: PANEL });
 }
 
 /**
  * Adds the panel to the tab bar's list of side panels. The tab bar restores a space's side panel only when that panel
- * is in this list
+ * is in this list.
  */
 export function register() {
   const panels = /** @type {string[]} */ (shared(PANELS)) ?? DEFAULT_PANELS;

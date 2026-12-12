@@ -1,5 +1,3 @@
-// What the panel knows from the tracker: the issues of each view; the teams, projects and labels, cached between runs;
-// and the details fetched when the pointer rests on something. The panel decides when to load, and draws the result
 import * as api from "../api.js";
 import * as channel from "../channel.js";
 import { VIEWS } from "../config.js";
@@ -10,16 +8,25 @@ import { points } from "../lib/listing.js";
 import { merges } from "../lib/merges.js";
 
 const MAX_DRAFTS = 50;
-const PROJECT_KEY_PREFIX = "project:";
+/** The names the store keeps its data under between runs. */
+const CacheName = Object.freeze({ DRAFTS: "drafts", LABELS: "labels", PROJECTS: "projects", TEAMS: "teams" });
+/** The keys of `asked` name a project or a team's labels with these prefixes, and a team by its id alone. */
+const AskedPrefix = Object.freeze({ LABELS: "labels:", PROJECT: "project:" });
+const CACHE_SHAPE_SEPARATOR = ".";
 /**
  * Tags the cache key with the shape of the queries, so the panel never reads back an answer saved by a version with
- * other queries
+ * other queries.
  * @param {string} name
  */
 function cacheKey(name) {
-  return `${name}.${api.CACHE_SHAPE}`;
+  return [name, api.CACHE_SHAPE].join(CACHE_SHAPE_SEPARATOR);
 }
 
+/**
+ * Holds the data the panel reads from the tracker: the issues of each view, the teams, projects and labels, and the
+ * details fetched when the pointer rests on an element. The teams, projects and labels are cached between runs. The
+ * panel decides when to load, and draws the result.
+ */
 export class Store {
   /** @type {Record<ViewKey, Issue[]>} */
   issues = { [ViewKey.CYCLE]: [], [ViewKey.ALL]: [] };
@@ -31,41 +38,42 @@ export class Store {
   /** @type {MyTeam[]} */
   myTeams = [];
   /**
-   * Teams, projects and labels start from the last run's cache, and are fetched again once in the background
+   * The teams, projects and labels start from the last run's cache, and are fetched again once in the background.
    * @type {Map<string, Team>}
    */
-  teams = new Map(readCache(cacheKey("teams"), []));
+  teams = new Map(readCache(cacheKey(CacheName.TEAMS), []));
   /** @type {Record<string, Member[]>} */
-  projects = readCache(cacheKey("projects"), {});
+  projects = readCache(cacheKey(CacheName.PROJECTS), {});
   /** @type {Map<string, AnyLabel[]>} */
-  labels = new Map(readCache(cacheKey("labels"), []));
+  labels = new Map(readCache(cacheKey(CacheName.LABELS), []));
   /**
-   * The description and comments last read of each issue: its page opens with them, then reads again
+   * The description and comments last read of each issue. Its page opens with them, then reads them again.
    * @type {Map<string, { description: string, comments: PageComment[] }>}
    */
   pages = new Map();
   /**
-   * Unsent comment text, kept between runs, by the key of the field it was typed in (parts/comments.js)
+   * Unsent comment text, kept between runs, by the key of the field it was typed in. `Comments` in comments.js makes
+   * the keys.
    * @type {Map<string, string>}
    */
-  drafts = new Map(readCache("drafts", []));
+  drafts = new Map(readCache(CacheName.DRAFTS, []));
   /**
-   * The teams, projects and labels fetched since the run began or the last reload the user asked for
+   * The teams, projects and labels fetched since the run began or since the last reload the user asked for.
    * @type {AskedKeys}
    */
   asked = new AskedKeys();
   /**
-   * How long each issue stayed in each status, fetched once the pointer rests on its status mark
+   * How long each issue stayed in each status, fetched once the pointer rests on its status mark.
    * @type {Lookups<StatusSpan[]>}
    */
   historyByIssueId = new Lookups();
   /**
-   * The points planned in an upcoming cycle, fetched once the pointer rests on it
+   * The points planned in an upcoming cycle, fetched once the pointer rests on the cycle.
    * @type {Lookups<number>}
    */
   plannedPointsByCycleId = new Lookups();
   /**
-   * What an issue's merge requests changed and who reviewed them, fetched once the pointer rests on them
+   * What an issue's merge requests changed and who reviewed them, fetched once the pointer rests on them.
    * @type {Lookups<MergeDetails[]>}
    */
   mergeDetailsByIssueId = new Lookups();
@@ -76,7 +84,7 @@ export class Store {
     channel.writeProjectMembers(this.projects);
   }
 
-  /** Returns the loaded issues by id, built once per load */
+  /** Returns the loaded issues by id. The map is built once per load. */
   issuesById() {
     this.byId ??= new Map(Object.values(this.issues)
       .flat()
@@ -84,7 +92,11 @@ export class Store {
     return this.byId;
   }
 
-  /** @param {Viewer} viewer */
+  /**
+   * Stores the issues of a load. It drops the status history of each issue whose status changed, because that history
+   * is then out of date.
+   * @param {Viewer} viewer
+   */
   apply(viewer) {
     this.myId = viewer.id;
     this.viewer = viewer;
@@ -94,7 +106,6 @@ export class Store {
       this.hasMoreByView[view] = viewer[view].pageInfo.hasNextPage;
     }
     this.byId = null;
-    // An issue's status history is out of date once its status changes
     for (const [id, spans] of [...this.historyByIssueId.answers()]) {
       if (spans?.at(-1)?.state?.id !== this.issuesById().get(id)?.state.id) this.historyByIssueId.forget(id);
     }
@@ -105,15 +116,15 @@ export class Store {
     return [...new Set(issues.map((issue) => issue.team.id))].flatMap((id) => this.teams.get(id) ?? []);
   }
 
-  /** Tells whether a team of the loaded issues was never seen: the issues wait for it */
+  /** Returns whether a loaded issue belongs to a team the store has not loaded yet. The issues then wait for it. */
   hasUnseenTeams() {
     return [...this.issuesById()
       .values()].some((issue) => !this.teams.has(issue.team.id));
   }
 
   /**
-   * Loads the teams of the loaded issues. A team's states, estimate scale, members and cycles change rarely, so the
-   * store asks for them once a run, and again on a reload the person asks for (`askAgainWhenNeeded`)
+   * Loads the teams of the loaded issues. A team's states, estimate scale, members and cycles change rarely. The
+   * store fetches them once a run, and again when the user asks for a reload, which calls `askAgainWhenNeeded`.
    */
   loadTeams() {
     const ids = [...new Set([...this.issuesById()
@@ -122,31 +133,31 @@ export class Store {
       for (const team of await api.teams(fresh)) {
         this.teams.set(team.id, team);
       }
-      writeCache(cacheKey("teams"), [...this.teams]);
+      writeCache(cacheKey(CacheName.TEAMS), [...this.teams]);
     });
   }
 
   loadProjects() {
     const ids = [...new Set([...this.issuesById()
       .values()].flatMap((issue) => (issue.project ? [issue.project.id] : [])))];
-    return this.asked.once(ids.map((id) => `${PROJECT_KEY_PREFIX}${id}`), async (fresh) => {
-      Object.assign(this.projects, await api.projectMembers(fresh.map((key) => key.slice(PROJECT_KEY_PREFIX.length))));
-      writeCache(cacheKey("projects"), this.projects);
+    return this.asked.once(ids.map((id) => `${AskedPrefix.PROJECT}${id}`), async (fresh) => {
+      Object.assign(this.projects, await api.projectMembers(fresh.map((key) => key.slice(AskedPrefix.PROJECT.length))));
+      writeCache(cacheKey(CacheName.PROJECTS), this.projects);
       channel.writeProjectMembers({ ...this.projects });
     });
   }
 
   /** @param {string} team */
   loadLabels(team) {
-    return this.asked.once([`labels:${team}`], async () => {
+    return this.asked.once([`${AskedPrefix.LABELS}${team}`], async () => {
       this.labels.set(team, await api.labels(team));
-      writeCache(cacheKey("labels"), [...this.labels]);
+      writeCache(cacheKey(CacheName.LABELS), [...this.labels]);
     });
   }
 
   /**
-   * Keeps the drafts between runs. Blank text deletes a draft. Only the latest MAX_DRAFTS are stored, so drafts of
-   * issues never opened again drop out
+   * Keeps the drafts between runs. Blank text deletes a draft. Only the latest MAX_DRAFTS are stored, so the drafts of
+   * issues never opened again drop out.
    * @param {[key: string, text: string][]} drafts
    */
   saveDrafts(drafts) {
@@ -154,10 +165,10 @@ export class Store {
       this.drafts.delete(key);
       if (text.trim()) this.drafts.set(key, text);
     }
-    writeCache("drafts", [...this.drafts].slice(-MAX_DRAFTS));
+    writeCache(CacheName.DRAFTS, [...this.drafts].slice(-MAX_DRAFTS));
   }
 
-  /** Fetches all labels of the issues that have more than the few per issue the issues query reads */
+  /** Fetches all the labels of each issue that has more labels than the issues query reads per issue. */
   loadAllIssueLabels() {
     const truncated = [...this.issuesById()
       .values()].filter((issue) => issue.labels.pageInfo?.hasNextPage);
@@ -175,8 +186,8 @@ export class Store {
   }
 
   /**
-   * Loads the points planned in the cycle, again after each load (`since`), because issues come and go; meanwhile the
-   * tooltip keeps the last answer
+   * Loads the points planned in the cycle. An answer older than `since`, the time of the last load, is fetched
+   * again, because issues join and leave the cycle. Meanwhile the tooltip keeps the last answer.
    * @param {Cycle} cycle
    * @param {number} since
    */
@@ -186,13 +197,15 @@ export class Store {
   }
 
   /**
+   * Loads what the issue's merge requests changed and who reviewed them. An answer older than `since` is fetched
+   * again. The tracker does not document the `MERGES` query of queries.js. When the query fails, the card shows
+   * without these details.
    * @param {Issue} issue
    * @param {number} since
    */
   loadMergeDetails(issue, since) {
     const list = merges(issue);
     const urls = new Set(list.map((merge) => merge.url));
-    // The tracker does not document this query (api.js): when it fails, the card shows without these details
     return this.mergeDetailsByIssueId.ask(issue.id, async () => {
       const fetched = await api.mergeDetails(list.map((merge) => merge.number),
         [...new Set(list.map((merge) => merge.repoName))]).catch(() => []);

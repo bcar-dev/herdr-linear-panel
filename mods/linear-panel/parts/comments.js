@@ -1,38 +1,49 @@
-// An issue page's comments: what the tracker says of them and of the description, and the fields that write, reply and
-// edit. Text the user typed but did not send, an unsaved edit included, stays in the store as a draft, and a field is
-// sent once, however often the user submits it. The page draws from here; this file draws nothing
 import { TextareaState } from "gpui-base";
 import * as api from "../api.js";
 import { CommentChange } from "../enums.js";
-import { focusSoon } from "../ui.js";
+import { FieldEvent } from "../herdr-names.js";
+import { focusSoon } from "../focus.js";
 
 const FIELD_MAX_ROWS = 8;
 const FIELD_MIN_ROWS = 1;
-/** Passed to `send` for the field under the comments, which starts a new thread instead of replying */
+const Placeholder = Object.freeze({ COMMENT: "Leave a comment…", EDIT: "Edit comment…", REPLY: "Leave a reply…" });
+/**
+ * A draft's key joins the issue's id with the id of the comment it replies to, or with EDIT_DRAFT and the id of the
+ * comment it edits.
+ */
+const DRAFT_KEY_SEPARATOR = ":";
+const EDIT_DRAFT = "edit";
+/** Passed to `send` for the field under the comments, which starts a new thread instead of replying. */
 export const NEW_THREAD = "";
 
 /** @typedef {import("gpui-base").TextareaState} Field */
 /** @typedef {(field: Field, left?: (context: Context) => void) => void} Watch */
 
+/**
+ * Holds the comments of an issue page: the description and comments as the tracker returns them, and the fields to
+ * write, reply to and edit comments. Text the user typed but did not send stays in the store as a draft, an unsaved
+ * edit included. A field's text is sent once, however often the user submits it. The page draws from this class,
+ * which draws nothing.
+ */
 export class Comments {
   /** @type {string | null} */ description = null;
   /** @type {PageComment[]} */ posted = [];
   loaded = false;
-  /** @type {Map<string, Field>} keyed by the id of the thread's first comment */ replies = new Map();
+  /** @type {Map<string, Field>} The reply fields by the id of each thread's first comment. */ replies = new Map();
   /** @type {{ id: string, field: Field } | null} */ edited = null;
-  /** @private @type {Set<string>} the keys of the fields whose text is being sent */
+  /** @private @type {Set<string>} The keys of the fields whose text is being sent. */
   sending = new Set();
 
   /**
    * @param {Pick<Panel, "requests" | "store">} panel
    * @param {Issue} issue
-   * @param {Watch} watch counts the fields that have the keyboard
+   * @param {Watch} watch Counts the fields that have the keyboard.
    */
   constructor(panel, issue, watch) {
     this.panel = panel;
     this.issue = issue;
     this.watch = watch;
-    this.composer = this.field("Leave a comment…", (context) => this.send(NEW_THREAD, context),
+    this.composer = this.field(Placeholder.COMMENT, (context) => this.send(NEW_THREAD, context),
       this.replyKey(NEW_THREAD));
     const cachedPage = panel.store.pages.get(issue.id);
     if (cachedPage) this.applyPage(cachedPage);
@@ -53,7 +64,7 @@ export class Comments {
   }
 
   /**
-   * @param {string} replyTo the thread's first comment, or NEW_THREAD
+   * @param {string} replyTo The id of the thread's first comment, or NEW_THREAD.
    * @param {Context} context
    */
   send(replyTo, context) {
@@ -78,7 +89,7 @@ export class Comments {
     const comment = this.posted.find((found) => found.id === id);
     if (!comment) return;
     if (this.edited) this.saveEdit(context);
-    const field = this.field("Edit comment…", (context) => this.saveEdit(context), this.editKey(id), comment.body);
+    const field = this.field(Placeholder.EDIT, (context) => this.saveEdit(context), this.editKey(id), comment.body);
     this.edited = { id, field };
     context.notify();
     const text = field.value();
@@ -90,7 +101,7 @@ export class Comments {
   }
 
   /**
-   * Sends the edited comment. The field stays, with what was typed, until the tracker has taken it
+   * Sends the edited comment. The field stays, with the typed text, until the tracker accepts the edit.
    * @param {Context} context
    */
   saveEdit(context) {
@@ -111,7 +122,7 @@ export class Comments {
   }
 
   /**
-   * Cancels the edit and deletes its draft
+   * Cancels the edit and deletes its draft.
    * @param {Context} context
    */
   stopEdit(context) {
@@ -142,6 +153,8 @@ export class Comments {
   }
 
   /**
+   * Makes a text field whose text is saved as a draft under `key` on every change, so nothing is lost if Herdr quits
+   * with the page open.
    * @param {string} placeholder
    * @param {(context: Context) => void} submit
    * @param {string} key
@@ -153,18 +166,17 @@ export class Comments {
     field.set_value(this.panel.store.drafts.get(key) ?? initialText);
     field.set_auto_grow(FIELD_MIN_ROWS, FIELD_MAX_ROWS);
     this.watch(field);
-    // Saved on every change, so nothing is lost if Herdr quits with the page open
-    field.on("change", () => {
+    field.on(FieldEvent.CHANGE, () => {
       const typed = field.value();
       this.panel.store.saveDrafts([[key, typed.trim() === initialText.trim() ? "" : typed]]);
     });
-    field.on("submit", (_event, context) => submit(context));
+    field.on(FieldEvent.SUBMIT, (_event, context) => submit(context));
     return field;
   }
 
   /**
-   * Marks the field as sending, or returns false when it already is: a second press while the first is on its way would
-   * send the text twice
+   * Marks the field as sending, or returns false when it already is. A second press while the first text is on its way
+   * would send the text twice.
    * @param {string} key
    * @private
    */
@@ -191,7 +203,7 @@ export class Comments {
     }
     for (const { id, parent } of page.comments) {
       if (!parent && !this.replies.has(id)) {
-        this.replies.set(id, this.field("Leave a reply…", (context) => this.send(id, context), this.replyKey(id)));
+        this.replies.set(id, this.field(Placeholder.REPLY, (context) => this.send(id, context), this.replyKey(id)));
       }
     }
     this.loaded = true;
@@ -199,16 +211,17 @@ export class Comments {
 
   /** @private @param {string} replyTo */
   replyKey(replyTo) {
-    return `${this.issue.id}:${replyTo}`;
+    return [this.issue.id, replyTo].join(DRAFT_KEY_SEPARATOR);
   }
 
   /** @private @param {string} id */
   editKey(id) {
-    return `${this.issue.id}:edit:${id}`;
+    return [this.issue.id, EDIT_DRAFT, id].join(DRAFT_KEY_SEPARATOR);
   }
 
   /**
-   * Blurs the field first: the page counts the fields that have the keyboard, and a release is not a blur
+   * Blurs the field before releasing it, because the page counts the fields that have the keyboard, and releasing a
+   * field does not blur it.
    * @param {Field} field
    * @private
    */

@@ -1,7 +1,7 @@
-// What the tests' stand-ins for Herdr add to Herdr's types, for the tests' type check only (tests/jsconfig.json).
-// The mod's own check never reads this file
-
-/** What a stand-in element recorded of the calls that describe it (host/elements.js) */
+/**
+ * What a stand-in element of host/elements.js recorded of the calls that describe it. Only the tests' type check, set
+ * up in tests/jsconfig.json, reads this file. The mod's own check never reads it.
+ */
 interface Recorded {
   kind: string;
   args: unknown[];
@@ -11,23 +11,23 @@ interface Recorded {
   style: Record<string, unknown>;
   hover: Record<string, unknown> | null;
   focus: Record<string, unknown> | null;
-  /** The props of the copy that drew it (host/mount.js) */
+  /** The props of the copy of the mod that drew the element, which host/mount.js sets. */
   copy?: unknown;
 }
 
 declare module "gpui-kit" {
   interface NativeElement {
-    /** What the stand-in recorded; Herdr's own elements have no such field */
+    /** What the stand-in recorded. Herdr's own elements have no such field. */
     $: Recorded;
   }
 }
 
-/** The fields a test reads and sets on the stand-in's text fields (host/gpui-base.js) */
+/** The fields a test reads and sets on the text fields of the stand-in in host/gpui-base.js. */
 interface StandInField {
   text: string;
   focused: number;
   placeholder?: string;
-  /** Set for the field's focus and blur to reach the mod, as Herdr tells them */
+  /** When a test sets it, the field's focus and blur call the mod's listeners, as they do in Herdr. */
   context: Context | null;
   selected: { start: number; end: number };
   type(text: string, context: Context): void;
@@ -38,22 +38,22 @@ declare module "gpui-base" {
   interface InputState extends StandInField {}
   interface TextareaState extends StandInField {}
   interface ScrollHandle {
-    /** Where a test scrolled the area to */
+    /** The position a test scrolled the area to. */
     scrolled: number;
-    /** The child last asked to be shown */
+    /** The index of the last child passed to `scroll_to_item`. */
     revealed: number | null;
     released: boolean;
   }
 }
 
-/** A timer the fake context holds until a test runs it */
+/** A timer the fake context holds until a test runs it. */
 interface FakeTimer {
   ms: number;
   run: (context: FakeContext) => void;
   repeats?: boolean;
 }
 
-/** The fake context (host/mount.js): Herdr's, with what a test counts and the timers it runs */
+/** The fake context of host/mount.js. It has Herdr's context, plus what a test counts and the timers it runs. */
 interface FakeContext extends Context {
   notified: number;
   stopped: boolean;
@@ -66,7 +66,7 @@ interface FakeContext extends Context {
   tick(): void;
 }
 
-/** Every part a copy of the mod can show: a test reads the one its props picked */
+/** Every part a copy of the mod can show. A test reads the one that its props picked. */
 type AnyPart = import("../mods/linear-panel/parts/panel.js").Panel
   & import("../mods/linear-panel/parts/label-picker.js").LabelPicker
   & import("../mods/linear-panel/parts/commands.js").Commands
@@ -74,7 +74,7 @@ type AnyPart = import("../mods/linear-panel/parts/panel.js").Panel
   & import("../mods/linear-panel/parts/issue-menu.js").IssueMenu
   & import("../mods/linear-panel/parts/start-prompt.js").StartPrompt;
 
-/** A copy of the mod a test drives (host/mount.js) */
+/** A copy of the mod that a test drives, as host/mount.js starts it. */
 interface Mounted {
   view: {
     part: AnyPart;
@@ -86,7 +86,7 @@ interface Mounted {
   draw(): NativeElement;
 }
 
-/** What a test may set on the fake tracker (fixtures.js) */
+/** What a test may set on the fake tracker of fixtures.js. */
 interface TrackerOptions {
   issues?: Issue[];
   teams?: (Team & Pick<MyTeam, "key" | "name">)[];
@@ -97,7 +97,10 @@ interface TrackerOptions {
   projectMembers?: Record<string, Member[]>;
 }
 
-/** What a test may set when it starts the panel (fixtures.js): the tracker's options, and the fake app's */
+/**
+ * What a test may set when it starts the panel with `startPanel` in fixtures.js. It has the tracker's options and the
+ * fake app's.
+ */
 interface StartOptions extends TrackerOptions {
   load?: boolean;
   app?: Record<string, unknown>;
@@ -106,14 +109,14 @@ interface StartOptions extends TrackerOptions {
   stored?: Record<string, string>;
 }
 
-/** An API filter as the panel sends it (lib/listing.js) */
+/** An API filter as the panel sends it. lib/listing.js builds it. */
 interface ApiFilter {
   and?: ApiFilter[];
   or?: ApiFilter[];
   [field: string]: unknown;
 }
 
-/** The variables of a request, with the ones the tests read typed */
+/** The variables of a request. The ones that the tests read have types. */
 interface AskedVariables {
   ids?: string[];
   id?: string;
@@ -122,7 +125,7 @@ interface AskedVariables {
   [name: string]: unknown;
 }
 
-/** A request the fake tracker answered */
+/** A request the fake tracker answered. */
 interface AskedRequest {
   kind: string;
   variables: AskedVariables;
@@ -130,7 +133,10 @@ interface AskedRequest {
   authorization: string;
 }
 
-/** The fake tracker (fixtures.js): what it holds, what it was asked, and the app's `fetch` and `exec` it answers */
+/**
+ * The fake tracker of fixtures.js. It has what it holds, what it was asked, and the `fetch` and `exec` that answer the
+ * fake app.
+ */
 interface FakeServer {
   issues: Issue[];
   asked: AskedRequest[];
@@ -151,17 +157,17 @@ interface FakeServer {
   kinds?: () => string[];
 }
 
-/** How the tests' fake repository answers git (parts/button-start.test.js) */
+/** How the fake repository of parts/button-start.test.js answers git. */
 interface GitAnswers {
-  /** What `git worktree list --porcelain` prints */
+  /** What `git worktree list --porcelain` prints. */
   list?: string;
   branchExists?: boolean;
   validBranch?: boolean;
-  /** What `git worktree add` answers */
+  /** What `git worktree add` returns. */
   add?: { code?: number; stdout?: string; stderr?: string };
 }
 
-/** Every field a request to the panel may carry, for a test that reads the one it expects */
+/** Every field that a request to the panel may carry. A test reads the field it expects. */
 interface RequestFields {
   kind?: string;
   ids?: string[];
