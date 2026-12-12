@@ -3,7 +3,8 @@ const FNV_OFFSET = 0x811c9dc5;
 const FNV_PRIME = 0x01000193;
 
 /**
- * Orders two texts as `sort` wants, 0 when they are equal. `<` and `>` compare code units: the mod runtime has no ICU
+ * Compares two texts for `sort`, and returns 0 when they are equal. `<` and `>` compare code units, since the mod
+ * runtime has no ICU.
  * @param {string} first
  * @param {string} second
  */
@@ -18,7 +19,7 @@ export function issuesName([first, ...rest]) {
 }
 
 /**
- * Returns a short id for the text; two different texts rarely share one (a 32-bit FNV-1a hash, in base 36)
+ * Returns a short id for the text, a 32-bit FNV-1a hash in base 36. Two different texts rarely share one.
  * @param {string} text
  */
 export function fingerprint(text) {

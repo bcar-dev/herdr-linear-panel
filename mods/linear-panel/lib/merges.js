@@ -1,27 +1,32 @@
-// An issue's merge requests: how its row and their card name them and color them
 import { SourceType } from "../enums.js";
 import { timeLabel } from "./history.js";
 
 const ELLIPSIS = "...";
 const INITIALS_LENGTH = 2;
+/** The sign before a merge request's number, for example "!3463" on GitLab and "#47" on GitHub. */
+const NumberSign = Object.freeze({ GITHUB: "#", GITLAB: "!" });
+/** The verb before the age of a merged, closed or open merge request, as in "Merged 3d ago". */
+const StatusVerb = Object.freeze({ CLOSED: "Closed", MERGED: "Merged", OPENED: "Opened" });
+const OWNER_SEPARATOR = "/";
 
 export const MergeStatus = Object.freeze({
   CLOSED: "closed", DRAFT: "draft", IN_REVIEW: "inReview", MERGED: "merged", OPEN: "open",
 });
 /** @typedef {typeof MergeStatus[keyof typeof MergeStatus]} MergeStatus */
 
-/** The statuses that color a merge request: one in review counts as open */
+/** The statuses that set a merge request's color. A merge request in review counts as open. */
 export const MergeStanding = Object.freeze({
   CLOSED: MergeStatus.CLOSED, DRAFT: MergeStatus.DRAFT, MERGED: MergeStatus.MERGED, OPEN: MergeStatus.OPEN,
 });
 /** @typedef {typeof MergeStanding[keyof typeof MergeStanding]} MergeStanding */
 
-/** Where merge requests stand, for their color: `MIXED` when some are merged and others open */
+/** The standing of several merge requests, which sets their color. `MIXED` means some are merged and others open. */
 export const MergeTint = Object.freeze({ ...MergeStanding, MIXED: "mixed" });
 /** @typedef {typeof MergeTint[keyof typeof MergeTint]} MergeTint */
 
 /**
- * An attachment with no number is some other link of the same source (a commit, say), not a merge request
+ * Returns an issue's merge requests. An attachment with no number is another kind of link from the same source, for
+ * example a commit, so the list leaves it out.
  * @param {Issue} issue
  */
 export function merges(issue) {
@@ -29,8 +34,8 @@ export function merges(issue) {
     .map(({ sourceType, metadata }) => ({ ...metadata, sourceType }));
 }
 
-/** @type {MergeStatus[]} */
-const STANDING_STATUSES = [MergeStatus.MERGED, MergeStatus.CLOSED, MergeStatus.DRAFT];
+/** @type {readonly MergeStatus[]} */
+const STANDING_STATUSES = Object.freeze([MergeStatus.MERGED, MergeStatus.CLOSED, MergeStatus.DRAFT]);
 
 /**
  * @param {Merge} merge
@@ -42,8 +47,8 @@ export function standing(merge) {
 }
 
 /**
- * Returns the color of several merge requests together. The closed ones count only when all are closed, and the drafts
- * are grey only when all that are left are drafts: next to an open one, a draft counts as open
+ * Returns the tint of several merge requests together. The closed ones count only when all are closed. The drafts show
+ * grey only when every merge request that is not closed is a draft, since next to an open one a draft counts as open.
  * @param {Merge[]} list
  * @return {MergeTint}
  */
@@ -56,11 +61,11 @@ export function tint(list) {
 }
 
 /**
- * Returns the merge request's number as its host writes it: GitLab "!3463", GitHub "#47"
+ * Returns the merge request's number as its host writes it, for example "!3463" on GitLab and "#47" on GitHub.
  * @param {Merge} merge
  */
 function numbered(merge) {
-  return `${merge.sourceType === SourceType.GITLAB ? "!" : "#"}${merge.number}`;
+  return `${merge.sourceType === SourceType.GITLAB ? NumberSign.GITLAB : NumberSign.GITHUB}${merge.number}`;
 }
 
 /**
@@ -68,7 +73,7 @@ function numbered(merge) {
  * @param {boolean} owner
  */
 export function reference(merge, owner) {
-  return `${owner ? `${merge.repoLogin}/` : ""}${merge.repoName}${numbered(merge)}`;
+  return `${owner ? `${merge.repoLogin}${OWNER_SEPARATOR}` : ""}${merge.repoName}${numbered(merge)}`;
 }
 
 /** @param {Merge[]} list */
@@ -93,8 +98,8 @@ export function reviewedBy(names) {
  * @param {number} now
  */
 export function statusAge(merge, now) {
-  const [verb, at] = merge.status === MergeStatus.MERGED ? ["Merged", merge.mergedAt]
-    : merge.status === MergeStatus.CLOSED ? ["Closed", merge.closedAt] : ["Opened", merge.createdAt];
+  const [verb, at] = merge.status === MergeStatus.MERGED ? [StatusVerb.MERGED, merge.mergedAt]
+    : merge.status === MergeStatus.CLOSED ? [StatusVerb.CLOSED, merge.closedAt] : [StatusVerb.OPENED, merge.createdAt];
   return `${verb} ${timeLabel(now - Date.parse(at ?? merge.createdAt))} ago`;
 }
 

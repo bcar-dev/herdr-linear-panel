@@ -10,7 +10,7 @@ export default [
   {
     files: ["mods/**/*.js"],
     languageOptions: { globals: HERDR },
-    // A drawing function longer than this mixes several controls: give each its own function
+    /** A drawing function over this limit mixes several controls. Give each control its own function. */
     rules: { "max-lines-per-function": ["warn", { max: 80, skipBlankLines: true, skipComments: true }] },
   },
   { files: ["tests/**/*.js"], languageOptions: { globals: NODE } },
@@ -66,14 +66,17 @@ export default [
       "prefer-spread": "error",
       radix: "error",
       "@stylistic/spaced-comment": ["error", "always"],
-      // GPUI code calls a context `cx`; this project spells names out
+      /** GPUI code calls a context `cx`. This project spells names out. */
       "id-denylist": ["error", "cb", "cx", "ctx", "el", "err", "evt", "fn", "idx", "msg", "tmp", "val"],
       "id-length": ["error", { min: 2, properties: "never", exceptions: ["_", "x", "y"] }],
       "@stylistic/indent": ["error", 2, { MemberExpression: 1, SwitchCase: 1, flatTernaryExpressions: true }],
       "@stylistic/newline-per-chained-call": ["error", { ignoreChainWithDepth: 2 }],
       "no-inline-comments": ["error", { ignorePattern: "^\\* @(type|param) " }],
       "no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrors: "none" }],
-      // Mark a known limit with a `shortcut:` comment that says when to lift it
+      /**
+       * Bans these words at the start of a comment. A known limit has a `shortcut:` comment instead, which says when to
+       * lift it.
+       */
       "no-warning-comments": ["error", { terms: ["todo", "fixme", "hack", "xxx"], location: "start" }],
     },
   },

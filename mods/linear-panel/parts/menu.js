@@ -1,17 +1,21 @@
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, Input } from "gpui-base";
 import { herdrIcon } from "../config.js";
-import { chevron, keycaps, pillRow } from "../ui.js";
+import { ElementRole } from "../herdr-names.js";
+import { HerdrIcon } from "../icon-names.js";
+import { chevron, keycaps, pillRow } from "../controls.js";
 import { Height, Radius, Space, Text } from "../style.js";
 
 const BORDER_PX = 1;
 const FRAME_INSET_PX = 5;
-/** The height the frame adds around its rows: padding and border, top and bottom */
+/** The height the frame adds around its rows. It is the padding and the border, at the top and at the bottom. */
 export const FRAME_CHROME_PX = 2 * (FRAME_INSET_PX + BORDER_PX);
 const SEARCH_ROW_HEIGHT_PX = 34;
+/** A choice's id is ITEM followed by the id the menu gives it, and an entry's id is ENTRY followed by that id. */
+const IdPrefix = Object.freeze({ ENTRY: "entry-", ITEM: "item-" });
 
 /**
- * Draws the box around a popup: Herdr's own has corners that cannot be made rounder
+ * Draws the box around a popup. Herdr's own box has corners that cannot be made rounder.
  * @param {Theme} theme
  * @param {NativeElement} element
  */
@@ -27,9 +31,9 @@ export function boxed(theme, element) {
  * @param {Theme} theme
  * @param {string} id
  * @param {FocusHandle} handle
- * @param {Role} [role] a menu of actions, a list box of choices, or a dialog
+ * @param {Role} [role] A menu of actions, a list box of choices, or a dialog.
  */
-export function frame(theme, id, handle, role = "menu") {
+export function frame(theme, id, handle, role = ElementRole.MENU) {
   return boxed(theme, v_flex()
     .id(id)
     .role(role)
@@ -48,9 +52,9 @@ export function frame(theme, id, handle, role = "menu") {
  * @param {boolean} [isTicked]
  */
 export function item(theme, id, label, action, isTicked) {
-  return pillRow(theme, `item-${id}`, Height.MENU_ROW)
+  return pillRow(theme, `${IdPrefix.ITEM}${id}`, Height.MENU_ROW)
     .rounded(Radius.ROW)
-    .role("list_box_option")
+    .role(ElementRole.LIST_BOX_OPTION)
     .aria_selected(Boolean(isTicked))
     .text_color(theme.foreground)
     .on_click(action)
@@ -60,14 +64,15 @@ export function item(theme, id, label, action, isTicked) {
       .gap(Space.M)
       .items_center()
       .children(label))
-    .when(Boolean(isTicked), (element) => element.child(svg(herdrIcon("check"))
+    .when(Boolean(isTicked), (element) => element.child(svg(herdrIcon(HerdrIcon.CHECK))
       .size(13)
       .flex_none()
       .text_color(theme.muted)));
 }
 
 /**
- * A menu that passes `highlighted` decides which row is highlighted: the row then has no hover light of its own
+ * Draws a menu's entry. When the menu passes `highlighted`, the menu sets which row is highlighted, and the row has no
+ * hover light of its own.
  * @param {Theme} theme
  * @param {string} id
  * @param {NativeElement} icon
@@ -75,9 +80,9 @@ export function item(theme, id, label, action, isTicked) {
  * @param {{ caps?: string[] | null, arrow?: boolean, highlighted?: boolean }} options
  */
 export function entry(theme, id, icon, label, { caps, arrow, highlighted } = {}) {
-  return pillRow(theme, `entry-${id}`, Height.MENU_ROW, { hoverable: highlighted === undefined })
+  return pillRow(theme, `${IdPrefix.ENTRY}${id}`, Height.MENU_ROW, { hoverable: highlighted === undefined })
     .rounded(Radius.ROW)
-    .role("menu_item")
+    .role(ElementRole.MENU_ITEM)
     .text_color(theme.foreground)
     .when(Boolean(highlighted), (element) => element.bg(theme.selected))
     .child(div()
@@ -136,7 +141,7 @@ export function searchField(theme, input, textSize = Text.BODY) {
 }
 
 /**
- * Draws a popup's search line: the field, then the keys that open the popup
+ * Draws a popup's search line, which holds the field and then the keys that open the popup.
  * @param {Theme} theme
  * @param {import("gpui-base").InputState} input
  * @param {string[]} [caps]

@@ -1,6 +1,6 @@
 /**
- * Returns the ids from `from` to `to` in `order`, both included, whichever comes first. Only `to` when either is not in
- * it
+ * Returns the ids in `order` between `from` and `to`, both included, whichever of the two comes first. It returns only
+ * `to` when either is missing from `order`.
  * @param {string[]} order
  * @param {string} from
  * @param {string} to
@@ -23,9 +23,9 @@ export class Selection {
   list() { return [...this.ids]; }
 
   /**
-   * Ticks or unticks the issue, or with `extend` ticks the range from the last box clicked. `order` is the ids as the
-   * list shows them, whatever their groups. A range needs a tick to start from: while nothing is ticked, the last box
-   * clicked is ignored
+   * Ticks or unticks the issue. With `extend`, it ticks the range from the last box clicked instead. `order` lists the
+   * ids as the list shows them, across all groups. A range needs a tick to start from, so while nothing is ticked, the
+   * last box clicked is ignored.
    * @param {string} id
    * @param {boolean} extend
    * @param {string[]} order

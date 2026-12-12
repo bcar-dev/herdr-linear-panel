@@ -5,7 +5,7 @@ import { PAGE_KEYS, PROPERTIES, capHeld, commandDown, copyCaps, copyShortcut, no
   propertyKey, typedKey } from "../../mods/linear-panel/lib/keys.js";
 
 /**
- * Returns the event of a key pressed with the modifiers `held`
+ * Returns the event of a key pressed with the modifiers `held`.
  * @param {string} key
  * @param {Partial<KeyEvent["modifiers"]>} [held]
  * @return {KeyEvent}
@@ -100,7 +100,6 @@ describe("panelKey", () => {
   it("composes on c and reloads on r", () => {
     assert.deepEqual(actionFor("c"), { do: "compose" });
     assert.deepEqual(actionFor("r"), { do: "reload" });
-    // Shift+C is the cycle's key
     assert.equal(actionFor("c", { shift: true }), null);
   });
 

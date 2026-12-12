@@ -1,13 +1,17 @@
-// When the panel loads its issues, and when its spinner shows. One load runs at a time: a load requested meanwhile
-// runs once that one ends. The spinner stays for at least MIN_SPIN_MS, and while a load or a change is under way. The
-// panel passes in the load itself; this file draws nothing
 import { NoKey, RateLimited } from "../api.js";
-import { MIN_SPIN_MS } from "../config.js";
+import { MIN_SPIN_MS, RELOAD_RESULT_MS } from "../config.js";
+import { ReloadPhase } from "./reload-look.js";
 import { errorMessage } from "../lib/text.js";
 
 const MINUTE_MS = 60_000;
 const RATE_LIMIT_PAUSE_MS = 10 * MINUTE_MS;
 
+/**
+ * Runs the loads of the panel's issues and holds the phase of the reload button. One load runs at a time. A load
+ * requested meanwhile runs once the current one ends. The button shows its busy look for at least MIN_SPIN_MS, and as
+ * long as a load or a change is under way. This file calls that look spinning, though nothing turns. The button then
+ * shows how the load went for RELOAD_RESULT_MS. The panel passes in the load itself. This class draws nothing.
+ */
 export class Loader {
   hasQueuedReload = false;
   /** @type {string | null} */
@@ -17,8 +21,14 @@ export class Loader {
   needsKey = false;
   spinning = false;
   spinStartedAt = 0;
+  /** How the last spin ended, as a ReloadPhase, while the button shows it. Null otherwise. @type {string | null} */
+  result = null;
+  /** Counts the spins, so the timer of an old result does not clear a newer one. @private */
+  spins = 0;
+  /** Whether a change failed during this spin. The button then ends on a warning. @private */
+  changeFailed = false;
   changesUnderWay = 0;
-  /** Until this time the timer skips its reloads, because the tracker rate-limited the panel */
+  /** Until this time the timer skips its reloads, because the tracker rate-limited the panel. */
   pausedUntil = 0;
 
   /** @param {(context: Context) => Promise<unknown>} load */
@@ -30,26 +40,55 @@ export class Loader {
     if (this.spinning) return;
     this.spinning = true;
     this.spinStartedAt = Date.now();
+    this.result = null;
+    this.changeFailed = false;
+    this.spins++;
+  }
+
+  /** Returns the ReloadPhase the reload button shows. */
+  reloadPhase() {
+    return this.spinning ? ReloadPhase.BUSY : this.result ?? ReloadPhase.IDLE;
   }
 
   /**
-   * Stops the spinner once it has shown long enough, unless a load or a change is still under way: a quiet reload
-   * that ends must not hide the spinner of a change that has not
+   * Ends the spin, and shows how the load went for RELOAD_RESULT_MS.
+   * @param {Context} context
+   * @private
+   */
+  endSpin(context) {
+    this.spinning = false;
+    this.result = this.loadError || this.needsKey || this.changeFailed ? ReloadPhase.FAILED : ReloadPhase.DONE;
+    const spin = this.spins;
+    context.timer.after(RELOAD_RESULT_MS, (later) => {
+      if (this.spins !== spin || this.spinning) return;
+      this.result = null;
+      later.notify();
+    });
+  }
+
+  /**
+   * Stops the spinner once it has shown long enough, unless a load or a change is still under way. A quiet reload
+   * that ends must not hide the spinner of a change still under way.
    * @param {Context} context
    */
   stopSpinner(context) {
     const isIdle = () => !this.loading && !this.changesUnderWay;
-    if (!isIdle()) return;
+    if (!this.spinning || !isIdle()) return;
     const remainingMs = this.spinStartedAt + MIN_SPIN_MS - Date.now();
     if (remainingMs <= 0) {
-      this.spinning = false;
+      this.endSpin(context);
       return;
     }
     context.timer.after(remainingMs, (context) => {
       if (!isIdle()) return;
-      this.spinning = false;
+      this.endSpin(context);
       context.notify();
     });
+  }
+
+  /** Notes a change that failed while the button spins. The button then ends on a warning instead of a check. */
+  noteFailedChange() {
+    if (this.spinning) this.changeFailed = true;
   }
 
   beginChange(quiet = false) {
@@ -62,8 +101,8 @@ export class Loader {
   }
 
   /**
-   * Reloads the issues with the spinner. A click or a key that asks for a reload must context.notify() to show the
-   * spinner
+   * Reloads the issues with the spinner. The handler of a click or a key that requests a reload must call
+   * `context.notify()` to show the spinner.
    * @param {Context} context
    */
   reload(context) {
@@ -72,7 +111,8 @@ export class Loader {
   }
 
   /**
-   * For the reloads the user did not ask for: the timer, reading back a change made on a page
+   * Reloads the issues without the spinner, for the reloads the user did not ask for: those of the timer, and those
+   * that read back a change made on a page.
    * @param {Context} context
    */
   reloadQuietly(context) {
@@ -100,7 +140,7 @@ export class Loader {
   }
 
   /**
-   * @param {unknown} failure undefined when the load went well
+   * @param {unknown} failure Undefined when the load went well.
    * @param {Context} context
    * @private
    */

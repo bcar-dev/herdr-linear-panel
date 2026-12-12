@@ -1,5 +1,5 @@
-// Where popups open (in window pixels) and where tooltips sit in the panel (in style pixels)
 import { Side } from "../enums.js";
+import { AT_POINTER } from "../herdr-names.js";
 import { Space } from "../style.js";
 
 const FIT_CHARACTER_WIDTH_PX = 7;
@@ -11,7 +11,7 @@ const TEXT_CHARACTER_WIDTH_PX = 6;
 
 /**
  * Estimates the width of a text from its length, since the runtime cannot measure text. `characterPx` is the average
- * width of a character, by default that of the cards' text
+ * width of a character in pixels. By default it is the width of a character in the cards' text.
  * @param {string} text
  * @param {number} [characterPx]
  */
@@ -28,10 +28,10 @@ function rightLimit(frame, width) {
 }
 
 /**
- * Returns where a popup opens, in window pixels. Herdr cuts a popup off at the window's edge, so `place` pulls a popup
+ * Returns where a popup opens, in window pixels. Herdr cuts a popup off at the window's edge, so `place` moves a popup
  * back inside the panel when it would pass the panel's right or bottom edge. Beside a menu entry, the popup opens on
- * its right when there is room, else on its left when the window has room there, as a submenu does, its first row level
- * with the entry. Without a point or a frame it opens at the pointer
+ * the entry's right when there is room. Otherwise it opens on the entry's left when the window has room there, as a
+ * submenu does. Its first row is level with the entry. Without a point or a frame, it opens at the pointer.
  * @param {Where} where
  * @param {number} width
  * @param {number} height
@@ -60,7 +60,7 @@ export function place({ point, frame, beside, below, above, narrow, gap, lead } 
     const top = lead === undefined ? beside.y - CONTROL_GAP_PX : beside.y + beside.height / 2 - lead;
     return { x: fits || left < 0 ? right : left, y: Math.max(frame?.y ?? 0, Math.min(top, bottom - height)) };
   }
-  if (!point || !frame) return "pointer";
+  if (!point || !frame) return AT_POINTER;
   return {
     x: Math.max(frame.x, Math.min(point.x, frame.x + frame.width - width)),
     y: Math.max(frame.y, Math.min(point.y, frame.y + frame.height - height)),
@@ -68,11 +68,11 @@ export function place({ point, frame, beside, below, above, narrow, gap, lead } 
 }
 
 /**
- * Returns the side a list opens on and how many of its rows show. `room` is the space below and above the control
+ * Returns the side a list opens on and how many of its rows show. `room` is the space below and above the control.
  * @param {{ below: number, above: number }} room
  * @param {number} rows
  * @param {number} rowHeight
- * @param {number} chromeHeight what the popup takes besides its rows
+ * @param {number} chromeHeight The height the popup takes besides its rows.
  * @param {number} minRows
  * @return {{ side: Exclude<Side, "right">, visible: number }}
  */
@@ -86,8 +86,8 @@ export function listFit({ below, above }, rows, rowHeight, chromeHeight, minRows
 }
 
 /**
- * Returns the side of the control that a popup of `height` opens on. `control` and `frame` are in window pixels,
- * `height` in the pixels of a style
+ * Returns the side of the control that a popup of `height` opens on. `control` and `frame` are in window pixels, and
+ * `height` is in style pixels.
  * @param {Bounds} control
  * @param {Bounds} frame
  * @param {number} height
@@ -121,9 +121,10 @@ export function unzoomed({ x, y, width, height }, zoom) {
 }
 
 /**
- * Returns where a tooltip sits in the panel. Down the panel: `top` is an offset from the panel's top, `bottom` from its
- * bottom (when asked by `side`, or when the panel has no room under the control). Across: `center` is from the panel's
- * left edge, or the tooltip sits against `left` or `right` when, centered, it would pass that edge
+ * Returns where a tooltip sits in the panel, in style pixels. Vertically, `top` is an offset from the panel's top and
+ * `bottom` is an offset from its bottom. The tooltip uses `bottom` when `side` is above, or when the panel has no room
+ * under the control. Horizontally, `center` is an offset from the panel's left edge. The tooltip sits against `left`
+ * or `right` instead when it would pass that edge if centered.
  * @param {Bounds} bounds
  * @param {Bounds} frame
  * @param {Side} side

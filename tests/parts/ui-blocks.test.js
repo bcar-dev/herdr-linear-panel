@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { pillRow, priorityColor, roundButton } from "../../mods/linear-panel/ui.js";
+import { pillRow, roundButton } from "../../mods/linear-panel/controls.js";
+import { priorityColor } from "../../mods/linear-panel/marks.js";
 import { partial } from "../fixtures.js";
 
 /** @type {Theme} */

@@ -1,16 +1,21 @@
-// What the panel keeps in its storage between runs: its settings (a view, an ordering), unsent comment text, and the
-// tracker's data that hardly ever changes (a team's states, members and cycles, a project's members, the labels).
-// Storage can be missing or full, so nothing here throws
-
-/** Bumped with any change to what is kept: older entries are never read */
+/**
+ * The prefix of every entry. Its version goes up with any change to what is kept, so the panel never reads older
+ * entries.
+ */
 const PREFIX = "cache.v1.";
 
 /**
- * Returns the entry kept under `name`, else `fallback`. Beyond its kind, the entry is trusted to have the fallback's
- * type: its name tells the shape it was kept in
+ * Returns the entry kept under `name`, else `fallback`. The panel keeps these entries in its storage between runs.
+ * They hold unsent comment text and the tracker's data that rarely changes, such as a team's states, members and
+ * cycles, a project's members and the labels. The panel's settings, such as a view or an ordering, go through
+ * `readSetting` and `writeSetting`. Storage can be missing or full, so no function in this file throws.
+ *
+ * The check covers the entry's kind only. Beyond that, the entry is trusted to have the fallback's type, since its
+ * name sets the shape it was kept in.
  * @template T
  * @param {string} name
- * @param {T} fallback returned when the entry is missing, corrupt, or not of the fallback's kind (list or record)
+ * @param {T} fallback The value to return when the entry is missing, corrupt, or of another kind than the fallback.
+ *   The two kinds are list and record.
  * @return {T}
  */
 export function readCache(name, fallback) {
@@ -33,6 +38,7 @@ export function readSetting(name) {
 }
 
 /**
+ * Stores a setting. When storage is missing or full, the write fails and the next run starts from the default.
  * @param {string} name
  * @param {string} value
  */
@@ -40,11 +46,12 @@ export function writeSetting(name, value) {
   try {
     localStorage.setItem(name, value);
   } catch {
-    // Storage refused the setting, so the next run starts from the default
+    /* Storage is missing or full, so the setting is lost. */
   }
 }
 
 /**
+ * Stores an entry. When storage is missing or full, the write fails and the next run starts without the entry.
  * @param {string} name
  * @param {unknown} value
  */
@@ -52,6 +59,6 @@ export function writeCache(name, value) {
   try {
     localStorage.setItem(`${PREFIX}${name}`, JSON.stringify(value));
   } catch {
-    // Storage refused the entry, so the next run starts without it
+    /* Storage is missing or full, so the entry is lost. */
   }
 }

@@ -1,4 +1,3 @@
-// Sample teams and issues, and a fake tracker that answers the mod's API requests with them
 import { find, send } from "./host/elements.js";
 import { host, reset } from "./host/herdr.js";
 import { mount } from "./host/mount.js";
@@ -14,11 +13,10 @@ function state(id, name, type, position) {
   return { id, name, type, position, color: `#${type}` };
 }
 /** @type {Member} */
-const ADA = { id: "ada", name: "Ada Lovelace", displayName: "ada", initials: "AL", avatarBackgroundColor: null };
+const ADA = { id: "ada", name: "Ada Lopez", displayName: "ada", initials: "AL", avatarBackgroundColor: null };
 /** @type {Member} */
 const ME = { id: "me", name: "Me Myself", displayName: "me", initials: "MM", avatarBackgroundColor: "#123456" };
 
-/** Two-week cycles around the time the tests run: 12 is the current one, 11 the previous, 13 and 14 to come */
 const WEEK = 7 * 86_400_000;
 const NOW = Date.now();
 function weeksFromNow(weeks) {
@@ -28,16 +26,20 @@ function cycle(number, startWeek) {
   return { id: `cycle-${number}`, number, name: null,
     startsAt: weeksFromNow(startWeek), endsAt: weeksFromNow(startWeek + 2) };
 }
+/**
+ * Two-week cycles around the time the tests run. Cycle 12 is the current one, 11 is the previous one, and 13 and 14 are
+ * still to come.
+ */
 const CYCLES = [cycle(11, -3), cycle(12, -1), cycle(13, 1), cycle(14, 3)];
-/** In the shape an issue carries it */
+/** The current cycle, in the shape an issue carries it. */
 export const CURRENT_CYCLE = {
   ...CYCLES[1], description: "Capacity: 20 pts\nMore below", progress: 0.7, scopeHistory: [8, 10],
 };
 export const NEXT_CYCLE = { ...CYCLES[2], description: null, progress: 0, scopeHistory: [] };
 
 /**
- * Returns `value` as the type the code under test takes, though it holds only the fields that code reads, so the test
- * shows what matters to it
+ * Returns `value` as the type that the code under test takes. The value holds only the fields that the code reads, so
+ * the test shows what matters to it.
  * @template T
  * @param {unknown} value
  * @return {T}
@@ -49,7 +51,7 @@ export function partial(value) {
 /** @typedef {Team & Pick<MyTeam, "key" | "name">} SampleTeam */
 
 /**
- * A team that estimates in Fibonacci points and has cycles, and one that does neither
+ * A team that estimates in Fibonacci points and has cycles.
  * @type {SampleTeam}
  */
 export const BACK = {
@@ -64,7 +66,10 @@ export const BACK = {
   members: [ME, ADA],
   cycles: CYCLES,
 };
-/** @type {SampleTeam} */
+/**
+ * A team that neither estimates nor has cycles.
+ * @type {SampleTeam}
+ */
 export const WEB = {
   id: "team-web", key: "WEB", name: "Website",
   issueEstimationType: "notUsed", issueEstimationAllowZero: false, issueEstimationExtended: false,
@@ -76,7 +81,7 @@ export const WEB = {
 };
 
 /**
- * Returns an issue of the team, in its state of that name, with `more` over the defaults
+ * Returns an issue of the team, in the team's state named `stateName`. The fields in `more` replace the defaults.
  * @param {string} identifier
  * @param {string} title
  * @param {SampleTeam} team
@@ -96,7 +101,7 @@ export function issue(identifier, title, team, stateName, more = {}) {
 }
 
 /**
- * Returns a merge request linked to an issue, as the tracker's attachment holds it. `repo` is "owner/name"
+ * Returns a merge request linked to an issue, as the tracker's attachment holds it. `repo` has the form "owner/name".
  * @param {SourceType} sourceType
  * @param {string} repo
  * @param {number} number
@@ -110,21 +115,25 @@ export function mergeRequest(sourceType, repo, number, status, more = {}) {
     : `https://github.com/${repo}/pull/${number}`;
   return { sourceType, metadata: { url, number, title: `Change ${number}`, status, repoLogin, repoName,
     createdAt: "2026-11-24T07:00:00.000Z", mergedAt: status === "merged" ? "2026-11-23T11:00:00.000Z" : null,
-    closedAt: status === "closed" ? "2026-11-22T10:00:00.000Z" : null, userLogin: "benjamin.carlier", ...more } };
+    closedAt: status === "closed" ? "2026-11-22T10:00:00.000Z" : null, userLogin: "bea.lopez", ...more } };
 }
 
 /**
- * Returns one pull request as the tracker's pull requests query returns it: 6 files, +41 -4, approved by koromyslo
+ * Returns one pull request as the tracker's pull requests query returns it. It changes 6 files, with 41 lines added
+ * and 4 removed, and one reviewer approved it.
  * @param {string} url
  * @param {Partial<ApiData["pullRequests"]["nodes"][number]>} [more]
  * @return {ApiData["pullRequests"]["nodes"][number]}
  */
 export function pullRequestDetails(url, more = {}) {
   return { url, diffStats: { fileCount: 6, additions: 41, deletions: 4 },
-    reviewerStates: [{ lastSubmittedDecision: "approved", reviewer: { displayName: "koromyslo" } }], ...more };
+    reviewerStates: [{ lastSubmittedDecision: "approved", reviewer: { displayName: "kofi.mensah" } }], ...more };
 }
 
-/** Returns three issues in the current cycle (one urgent and open, one urgent and done) and two outside it */
+/**
+ * Returns three issues in the current cycle and two outside it. Of the three, one is urgent and open, and one is urgent
+ * and done.
+ */
 export function sampleIssues() {
   return [
     issue("BACK-1", "Fix login", BACK, "In Progress", { priority: 1, estimate: 3, cycle: CURRENT_CYCLE }),
@@ -136,7 +145,10 @@ export function sampleIssues() {
   ];
 }
 
-/** A request's kind, by a piece of its query. The first match wins; a query that matches none reads a description */
+/**
+ * Pairs a piece of a query with the kind of request it marks. The first match wins. A query that matches none reads a
+ * description.
+ */
 const REQUEST_KINDS = [
   ["botActor", "page"], ["issueLabels", "labels"], ["commentCreate", "comment"], ["commentUpdate", "comment-change"],
   ["commentDelete", "comment-delete"], ["commentUnresolve", "comment-unresolve"], ["commentResolve", "comment-resolve"],
@@ -145,10 +157,12 @@ const REQUEST_KINDS = [
 ];
 
 /**
- * Returns a fake tracker: `fetch` and `exec` for the fake app, the `issues` it holds (an update changes them), and what
- * it was `asked`, as { kind, variables, url, authorization }. Set `key` to "" for a computer with no API key, `error`
- * to make every request fail with that message, `more` for an API that has more issues than its page. For the pull
- * requests it describes, set `details` on the returned server. `projectMembers` lists each project's members by its id
+ * Returns a fake tracker that answers the mod's API requests with the sample teams and issues. It has `fetch` and
+ * `exec` for the fake app, the `issues` it holds, and the requests it was `asked`. An update request changes the
+ * issues. Each request in `asked` has the fields `kind`, `variables`, `url` and `authorization`. Set `key` to "" for a
+ * computer with no API key. Set `error` to make every request fail with that message. Set `more` for an API that has
+ * more issues than one page holds. To describe pull requests, set `details` on the returned server. `projectMembers`
+ * lists each project's members by the project's id.
  * @param {TrackerOptions} [options]
  * @return {FakeServer}
  */
@@ -206,7 +220,10 @@ export function tracker({ issues = sampleIssues(), teams = [BACK, WEB], myTeams 
     },
   };
   const kindOf = (query) => REQUEST_KINDS.find(([piece]) => query.includes(piece))?.[1] ?? "description";
-  // The key as each system's shell answers it: cmd echoes the variable's name back when it is not set
+  /**
+   * Returns the API key as each system's shell prints it. When the variable is not set, `cmd` prints the variable's
+   * name back.
+   */
   server.exec = (command) => {
     if (command === "sh") return { stdout: server.key };
     if (command === "cmd") return { stdout: `${server.key || "%LINEAR_API_KEY%"}\r\n` };
@@ -223,15 +240,16 @@ export function tracker({ issues = sampleIssues(), teams = [BACK, WEB], myTeams 
   return server;
 }
 
-/** The panel's bounds in the window, and a pointer event at a place in it */
+/** The panel's bounds in the window. */
 export const FRAME = { x: 900, y: 40, width: 400, height: 700 };
+/** Returns a pointer event at a place in the panel. */
 export function at(x, y, modifiers = {}) {
   return { position: { x, y }, local_position: { x: x - FRAME.x, y: y - FRAME.y }, bounds: FRAME, modifiers };
 }
 
 /**
- * Clicks an issue's row: pressed and released in place, with the keys `held` down at its release. Waits until what that
- * asked is done, unless `wait` is false
+ * Clicks an issue's row. The press and the release happen at the same place, and the keys in `held` are down at the
+ * release. Unless `wait` is false, it then waits until the work that the click started is done.
  */
 export async function clickRow(panel, id = "back-1", { wait = true, held = {} } = {}) {
   const root = panel.draw();
@@ -241,15 +259,16 @@ export async function clickRow(panel, id = "back-1", { wait = true, held = {} } 
   if (wait) await panel.context.idle();
 }
 
-/** Gives a turn to the promises that no task tracks: an `open` that falls back to the browser, for one */
+/** Gives a turn to the promises that no task tracks, for example an `open` that falls back to the browser. */
 export function settled() {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
 /**
- * Starts the panel in a fresh fake app, with a fake tracker behind it. With `load` (the default) the panel has drawn
- * once and its first load has ended. `git(args, options)` answers the git commands, `settings` are the person's (the
- * props of the panel's block in their layout), `app` overrides the fake app, and the rest goes to tracker()
+ * Starts the panel in a fresh fake app, with a fake tracker behind it. When `load` is true, which is the default, the
+ * panel has drawn once and its first load has ended. `git(args, options)` answers the git commands. `settings` are the
+ * person's settings, the props of the panel's block in their layout. `app` overrides fields of the fake app. `stored`
+ * is what an earlier run kept in the panel's storage. The other options go to `tracker()`.
  * @param {StartOptions} [options]
  * @return {Promise<Mounted & { server: FakeServer }>}
  */
@@ -257,7 +276,6 @@ export async function startPanel({ load = true, app = {}, git, settings, stored,
   const server = tracker(given);
   const exec = (command, args, options) => (command === "git" && git ? git(args, options) : server.exec(command));
   reset({ exec, fetch: server.fetch, ...app });
-  // What an earlier run kept in the panel's storage
   Object.assign(host.stored, stored);
   const panel = mount(settings);
   if (load) {

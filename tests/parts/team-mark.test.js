@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { text } from "../host/elements.js";
-import { teamMark } from "../../mods/linear-panel/ui.js";
+import { teamMark } from "../../mods/linear-panel/marks.js";
 
 describe("a team's mark", () => {
   it("is the team's own emoji when its icon is one", () => {
@@ -16,7 +16,7 @@ describe("a team's mark", () => {
   });
 
   it("is the same for a custom emoji of the workspace, which is a picture the panel cannot draw", () => {
-    assert.equal(text(teamMark({ name: "Phoenix", icon: ":favicon_production:", color: "#bec2c8" }, 16)), "P");
+    assert.equal(text(teamMark({ name: "Storefront", icon: ":favicon_production:", color: "#bec2c8" }, 16)), "S");
   });
 
   it("is on a neutral grey when the team has no color, and the same without an icon", () => {

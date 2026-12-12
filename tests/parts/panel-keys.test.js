@@ -1,12 +1,16 @@
 import { describe, it } from "node:test";
-import { focuses, hover, icons, press, send } from "../host/elements.js";
+import { find, focuses, hover, working, press, send, walk } from "../host/elements.js";
 import { host } from "../host/herdr.js";
 import { mountOverlay } from "../host/mount.js";
-import { FOCUS_RETRY_MS } from "../../mods/linear-panel/ui.js";
+import { FOCUS_RETRY_MS } from "../../mods/linear-panel/focus.js";
 import { Palette } from "../../mods/linear-panel/style.js";
+import { KEYCAP_MIN_WIDTH_PX } from "../../mods/linear-panel/controls.js";
 import { WEB, at, startPanel } from "../fixtures.js";
 import assert from "node:assert/strict";
 import { CHIP_PX, CHOICES_CHROME_PX, ROW_PX, clickOn, enter, row, updates } from "./panel-helpers.js";
+
+/** The modifiers of a key event when none is held. */
+const NO_KEYS = { shift: false, control: false, alt: false, platform: false };
 
 describe("keys", () => {
   it("opens one property's choices for the issue under the pointer, where the pointer is", async () => {
@@ -113,7 +117,7 @@ describe("keys", () => {
     const panel = await startPanel();
     panel.context.elapse();
     press(panel.draw(), "r", panel.context);
-    assert.ok(icons(panel.draw()).includes("spinner"));
+    assert.ok(working(panel.draw()));
     await panel.context.idle();
     assert.deepEqual(panel.server.kinds(), ["issues", "teams", "issues", "teams"]);
   });
@@ -196,6 +200,32 @@ describe("keys", () => {
     panel.draw();
     panel.context.elapse();
     assert.equal(focuses(panel.draw()), before);
+  });
+
+  it("takes the keyboard on a right press anywhere in it", async () => {
+    const panel = await startPanel();
+    const root = panel.draw();
+    send(root, root, "on_mouse_down:right", at(950, 600), panel.context);
+    assert.equal(focuses(panel.draw()), 1);
+  });
+
+  it("lights a tooltip's keycap while its key is held, and dims it once the key is released", async () => {
+    const panel = await startPanel();
+    enter(panel);
+    const root = panel.draw();
+    send(root, find(root, "reload"), "on_mouse_move",
+      { ...at(1270, 60), bounds: { x: 1260, y: 48, width: 26, height: 26 } }, panel.context);
+    panel.context.elapse();
+    const keycapColors = () => [...walk(find(panel.draw(), "tooltip"))]
+      .filter((node) => node.$.style.min_w === KEYCAP_MIN_WIDTH_PX)
+      .map((node) => node.$.style.text_color);
+    assert.deepEqual(keycapColors(), ["theme.muted"]);
+    press(panel.draw(), "r", panel.context);
+    assert.deepEqual(keycapColors(), ["theme.foreground"]);
+    const drawn = panel.draw();
+    send(drawn, drawn, "on_key_up", { key: "r", modifiers: NO_KEYS }, panel.context);
+    assert.deepEqual(keycapColors(), ["theme.muted"]);
+    await panel.context.idle();
   });
 
   it("takes no key while it waits for an API key", async () => {

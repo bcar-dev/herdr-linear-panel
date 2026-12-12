@@ -2,9 +2,14 @@ import { div } from "gpui-kit";
 import { h_flex, InputState } from "gpui-base";
 import { submit } from "../channel.js";
 import { RequestKind } from "../enums.js";
-import { takeKeyboard } from "../ui.js";
+import { ElementRole, FieldEvent } from "../herdr-names.js";
+import { takeKeyboard } from "../focus.js";
 import { caption, frame, searchField } from "./menu.js";
 import { Height, Radius, Space, Text } from "../style.js";
+
+const ElementId = Object.freeze({ PROMPT: "start-prompt", SUBMIT: "submit" });
+const PLACEHOLDER = "Add instructions (optional)…";
+const START_LABEL = "Start";
 
 export class StartPrompt {
   /**
@@ -14,8 +19,8 @@ export class StartPrompt {
   constructor(props, context) {
     this.props = props;
     this.handle = context.focus_handle();
-    this.input = InputState.new({ placeholder: "Add instructions (optional)…" });
-    this.input.on("submit", () => this.start());
+    this.input = InputState.new({ placeholder: PLACEHOLDER });
+    this.input.on(FieldEvent.SUBMIT, () => this.start());
     takeKeyboard(this.input, context);
   }
 
@@ -25,7 +30,7 @@ export class StartPrompt {
 
   /** @param {Theme} theme */
   render(theme) {
-    return frame(theme, "start-prompt", this.handle, "dialog")
+    return frame(theme, ElementId.PROMPT, this.handle, ElementRole.DIALOG)
       .child(caption(theme, `Start ${this.props.issue.identifier} with ${this.props.agentName}`))
       .child(h_flex()
         .h(Height.FIELD)
@@ -42,7 +47,7 @@ export class StartPrompt {
         .bg(theme.background)
         .child(searchField(theme, this.input))
         .child(div()
-          .id("submit")
+          .id(ElementId.SUBMIT)
           .h(24)
           .px(24)
           .flex_none()
@@ -57,6 +62,6 @@ export class StartPrompt {
             .text_color(theme.accent_foreground))
           .text_size(Text.SMALL)
           .on_click(() => this.start())
-          .child("Start")));
+          .child(START_LABEL)));
   }
 }

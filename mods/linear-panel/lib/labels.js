@@ -1,4 +1,3 @@
-// Which labels the label picker lists, and in what order
 import { compareText } from "./text.js";
 
 const FREQUENT_MAX = 3;
@@ -6,7 +5,7 @@ const FREQUENT_MIN_USES = 2;
 export const FREQUENT_TITLE = "Frequently used";
 
 /**
- * Returns the ids of the `max` labels used most on `issues`, each on at least two of them
+ * Returns the ids of the `max` labels used most on `issues`. Each of these labels is on at least two of the issues.
  * @param {Issue[]} issues
  * @param {AnyLabel[]} offered
  * @param {number} [max]
@@ -19,8 +18,10 @@ export function frequent(issues, offered, max = FREQUENT_MAX) {
       counts.set(id, (counts.get(id) ?? 0) + 1);
     }
   }
-  return offered.filter((label) => !label.isGroup && (counts.get(label.id) ?? 0) >= FREQUENT_MIN_USES)
-    .sort((first, second) => (counts.get(second.id) ?? 0) - (counts.get(first.id) ?? 0))
+  /** @param {AnyLabel} label */
+  const uses = (label) => counts.get(label.id) ?? 0;
+  return offered.filter((label) => !label.isGroup && uses(label) >= FREQUENT_MIN_USES)
+    .sort((first, second) => uses(second) - uses(first))
     .slice(0, max)
     .map((label) => label.id);
 }
@@ -34,7 +35,8 @@ export function groupOf(label, all) {
 }
 
 /**
- * Leaves out the groups: an issue takes a group's labels, never the group
+ * Returns the labels whose name contains `query`, without regard to case. It leaves out the groups, since an issue
+ * takes a group's labels and never the group itself.
  * @param {AnyLabel[]} all
  * @param {string} query
  */
@@ -46,8 +48,8 @@ export function matching(all, query) {
 }
 
 /**
- * Returns one row per applied label, except that a label of a group shows as `{ label: group, child: label }`, once per
- * group
+ * Returns one row per applied label. A label in a group shows as `{ label: group, child: label }` instead, and each
+ * group shows once.
  * @param {AnyLabel[]} all
  * @param {string[]} appliedIds
  */
@@ -68,7 +70,7 @@ export function appliedRows(all, appliedIds) {
 }
 
 /**
- * Sorts labels by name, ignoring case: "incident" sorts between "EPIC" and "Legal"
+ * Sorts labels by name without regard to case. For example, "incident" sorts between "EPIC" and "Legal".
  * @param {AnyLabel[]} labels
  */
 function alphabetical(labels) {
@@ -90,7 +92,8 @@ function ordered(labels) {
 }
 
 /**
- * Returns the picker's blocks: the frequent labels, then the team's and the workspace's, each with its groups first
+ * Returns the label picker's blocks, in this order: the frequent labels, the team's labels, then the workspace's
+ * labels. The team and workspace blocks list their groups first.
  * @param {AnyLabel[]} all
  * @param {string[]} frequentIds
  */
@@ -104,7 +107,7 @@ export function blocks(all, frequentIds) {
 }
 
 /**
- * Returns the labels of `group`, or those in no group when `group` is undefined
+ * Returns the labels of `group`, or those in no group when `group` is undefined.
  * @param {AnyLabel[]} labels
  * @param {string | undefined} group
  */

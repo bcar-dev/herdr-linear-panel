@@ -1,5 +1,3 @@
-// How the mod's files import each other: no file imports itself back through others, and lib/ holds rules that node
-// runs without Herdr
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -9,7 +7,7 @@ const MOD = new URL("../../mods/linear-panel", import.meta.url).pathname;
 const IMPORT = /^import[^"]*"([^"]+)";$/gm;
 const HOST_MODULES = ["herdr", "gpui-kit", "gpui-base"];
 
-/** @return {Map<string, string[]>} each file of the mod, by its path in the mod, and what it imports */
+/** @return {Map<string, string[]>} Each file of the mod, keyed by its path in the mod, with what it imports. */
 function imports() {
   const found = new Map();
   for (const entry of readdirSync(MOD, { recursive: true, withFileTypes: true })) {
@@ -46,7 +44,7 @@ it("has no file that imports itself back through others", () => {
 
 it("keeps lib/ free of Herdr, so node runs its rules", () => {
   const graph = imports();
-  /** @param {string} path @param {Set<string>} seen @return {string[]} the modules of Herdr it reaches */
+  /** @param {string} path @param {Set<string>} seen @return {string[]} The modules of Herdr that the file reaches. */
   const reached = (path, seen = new Set()) => {
     if (HOST_MODULES.includes(path)) return [path];
     if (seen.has(path)) return [];

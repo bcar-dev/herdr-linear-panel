@@ -12,13 +12,13 @@ const NOW = Date.parse("2026-11-24T10:00:00.000Z");
  */
 function merge(status, more = {}) {
   return {
-    sourceType: "gitlab", url: "https://gitlab.com/worklife-io/nuxt-frontend/-/merge_requests/3463", number: 3463,
-    title: "Reload the page", status, repoLogin: "worklife-io", repoName: "nuxt-frontend",
-    createdAt: "2026-11-24T07:00:00.000Z", mergedAt: null, closedAt: null, userLogin: "benjamin.carlier", ...more,
+    sourceType: "gitlab", url: "https://gitlab.com/example/storefront-web/-/merge_requests/3463", number: 3463,
+    title: "Reload the page", status, repoLogin: "example", repoName: "storefront-web",
+    createdAt: "2026-11-24T07:00:00.000Z", mergedAt: null, closedAt: null, userLogin: "bea.lopez", ...more,
   };
 }
-const PHOENIX = merge("open", { sourceType: "github", url: "https://github.com/WorklifeCare/phoenix/pull/47",
-  number: 47, repoLogin: "WorklifeCare", repoName: "phoenix" });
+const STOREFRONT = merge("open", { sourceType: "github", url: "https://github.com/example-labs/storefront/pull/47",
+  number: 47, repoLogin: "example-labs", repoName: "storefront" });
 
 describe("merges", () => {
   it("reads each attachment's merge request, with where it comes from", () => {
@@ -28,7 +28,8 @@ describe("merges", () => {
 
   it("leaves out an attachment that is not a merge request: one with no number", () => {
     const { sourceType, ...metadata } = merge("merged");
-    const commit = { sourceType: "github", metadata: { url: "https://github.com/WorklifeCare/phoenix/commit/1a2b" } };
+    const url = "https://github.com/example-labs/storefront/commit/1a2b";
+    const commit = { sourceType: "github", metadata: { url } };
     const issue = partial({ attachments: { nodes: [commit, { sourceType, metadata }] } });
     assert.deepEqual(merges(issue), [merge("merged")]);
   });
@@ -64,28 +65,28 @@ describe("tint", () => {
 
 describe("chipLabel", () => {
   it("labels one merge request by its number, several by their count", () => {
-    assert.deepEqual([chipLabel([merge("open")]), chipLabel([PHOENIX]), chipLabel([merge("open"), PHOENIX, PHOENIX])],
-      ["!3463", "#47", "3 PRs"]);
+    const labels = [[merge("open")], [STOREFRONT], [merge("open"), STOREFRONT, STOREFRONT]].map(chipLabel);
+    assert.deepEqual(labels, ["!3463", "#47", "3 PRs"]);
   });
 });
 
 describe("reference", () => {
   it("names a merge request by its repository and number, with its owner when asked", () => {
-    assert.deepEqual([reference(merge("open"), false), reference(merge("open"), true), reference(PHOENIX, false)],
-      ["nuxt-frontend!3463", "worklife-io/nuxt-frontend!3463", "phoenix#47"]);
+    assert.deepEqual([reference(merge("open"), false), reference(merge("open"), true), reference(STOREFRONT, false)],
+      ["storefront-web!3463", "example/storefront-web!3463", "storefront#47"]);
   });
 });
 
 describe("initials", () => {
   it("takes the first two letters of a login, uppercased", () => {
-    assert.deepEqual(["benjamin.carlier", "koromyslo", "x"].map(initials), ["BE", "KO", "X"]);
+    assert.deepEqual(["bea.lopez", "kofi.mensah", "x"].map(initials), ["BE", "KO", "X"]);
   });
 });
 
 describe("reviewedBy", () => {
   it("names the reviewers in a sentence, or nothing without any", () => {
-    assert.deepEqual([[], ["amalchaker"], ["Codex", "Claude"], ["a", "b", "c"]].map(reviewedBy),
-      ["", "Reviewed by amalchaker", "Reviewed by Codex and Claude", "Reviewed by a, b and c"]);
+    assert.deepEqual([[], ["lea.martin"], ["Codex", "Claude"], ["a", "b", "c"]].map(reviewedBy),
+      ["", "Reviewed by lea.martin", "Reviewed by Codex and Claude", "Reviewed by a, b and c"]);
   });
 });
 
@@ -96,6 +97,11 @@ describe("statusAge", () => {
       statusAge(merge("closed", { closedAt: "2026-11-22T10:00:00.000Z" }), NOW),
       statusAge(merge("inReview"), NOW),
     ], ["Merged 23h ago", "Closed 2d ago", "Opened 3h ago"]);
+  });
+
+  it("counts from the opening when the tracker gives no time of the merge or the close", () => {
+    assert.deepEqual([statusAge(merge("merged"), NOW), statusAge(merge("closed"), NOW)],
+      ["Merged 3h ago", "Closed 3h ago"]);
   });
 });
 

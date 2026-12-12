@@ -1,16 +1,22 @@
-// The dialog that asks before the panel deletes a comment, which cannot be undone. Herdr closes the dialog on Escape
-// before the mod sees the key, so the dialog has no handler for it
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { ask, dismiss } from "../channel.js";
 import { CommentChange, RequestKind } from "../enums.js";
-import { ButtonTone, button, takeKeyboard } from "../ui.js";
+import { ElementRole } from "../herdr-names.js";
+import { KeyName } from "../lib/keys.js";
+import { ButtonTone, button } from "../controls.js";
+import { takeKeyboard } from "../focus.js";
 import { boxed } from "./menu.js";
 import { Space, Text } from "../style.js";
 
-/** The ring around Delete shows that Enter presses it */
+/** The space between Delete and the ring around it. The ring shows that Enter presses Delete. */
 const RING_GAP_PX = Space.XXS;
+const ElementId = Object.freeze({ DIALOG: "confirm-delete", NO: "confirm-delete-no", YES: "confirm-delete-yes" });
 
+/**
+ * The dialog that asks for a confirmation before the panel deletes a comment, because a deletion cannot be undone.
+ * Herdr closes the dialog on Escape before the mod receives the key, so the dialog has no handler for Escape.
+ */
 export class ConfirmDelete {
   /**
    * @param {Opened<ConfirmDeleteProps>} props
@@ -31,22 +37,22 @@ export class ConfirmDelete {
   /** @param {Theme} theme */
   render(theme) {
     const deleteButton = button(theme, {
-      id: "confirm-delete-yes",
+      id: ElementId.YES,
       label: "Delete",
       tone: ButtonTone.DANGER,
       action: () => this.confirm(),
     });
     const cancelButton = button(theme, {
-      id: "confirm-delete-no",
+      id: ElementId.NO,
       label: "Cancel",
       action: () => dismiss(this.props.overlay),
     });
     return boxed(theme, v_flex()
-      .id("confirm-delete")
-      .role("alert_dialog")
+      .id(ElementId.DIALOG)
+      .role(ElementRole.ALERT_DIALOG)
       .track_focus(this.handle)
       .on_key_down((event, context) => {
-        if (event.key !== "enter") return;
+        if (event.key !== KeyName.ENTER) return;
         context.stop_propagation();
         this.confirm();
       })

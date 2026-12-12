@@ -1,5 +1,3 @@
-// The heights of the issue menu, its Copy page and the label picker, which popups.js needs before it opens them. They
-// live apart from those parts because the parts import popups.js, which therefore cannot import them
 import { MENU_RULE_HEIGHT_PX, copiesFor } from "../config.js";
 import { shownLabels, appliedRows } from "../lib/labels.js";
 import { changeable } from "../lib/teams.js";
@@ -14,8 +12,12 @@ export const MENU_CHROME_PX = 47;
 export const START_CHROME_PX = 56;
 
 /**
- * Returns the issue menu's height. Under its caption: the properties, then Copy after a rule, Open for a single issue,
- * and Start under a rule of its own when there is an agent to start
+ * Returns the issue menu's height. Under its caption come the properties, then Copy after a rule, Open for a single
+ * issue, and Start under a rule of its own when there is an agent to start.
+ *
+ * The file popups.js needs the heights of the issue menu, its Copy page and the label picker before it opens them.
+ * These heights live in this file, apart from those parts, because the parts import popups.js, which therefore cannot
+ * import them.
  * @param {{ issues: Issue[], teams: Team[], agentName: string | null }} props
  */
 export function menuHeightFor({ issues, teams, agentName }) {
@@ -31,8 +33,8 @@ export function copyHeightFor({ issues }) {
 }
 
 /**
- * Returns the label picker's height outside its list: the frame, plus a search line on a group page opened from an
- * issue label
+ * Returns the label picker's height outside its list. This height covers the frame, plus a search line on a group page
+ * opened from an issue label.
  * @param {{ group?: string, standalone: boolean }} props
  */
 export function chromeFor({ group, standalone }) {

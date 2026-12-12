@@ -1,4 +1,3 @@
-// A stand-in for Herdr's "gpui-base" module: the flex helpers and the text field
 import { element } from "./elements.js";
 
 export function v_flex() {
@@ -8,7 +7,10 @@ export function h_flex() {
   return element("h_flex");
 }
 
-/** The state of a text field. A test types with `type(text, context)` and presses Enter with `submit(context)` */
+/** A popup. The mod makes one with `new(id, trigger)` and passes what it shows to `.content(element)`. */
+export const Popup = { new: (id, trigger) => element("Popup", id, trigger) };
+
+/** The state of a text field. A test types with `type(text, context)` and presses Enter with `submit(context)`. */
 export const InputState = {
   /** @param {{ placeholder?: string }} [options] */
   new({ placeholder } = {}) {
@@ -18,7 +20,7 @@ export const InputState = {
       text: "",
       focused: 0,
       value: () => state.text,
-      // Set `context` on a state for its focus and blur to be told to the mod, as the host tells them
+      /** When a test sets it, the field's focus and blur call the mod's listeners, as they do in Herdr. */
       context: null,
       focus() { state.focused++; if (state.context) listeners.focus?.({}, state.context); },
       set_value(text) { state.text = text; },
@@ -36,7 +38,10 @@ export const InputState = {
 
 export const Input = { new: (state) => element("Input", state) };
 
-/** A scroll area's position, as a test sets it with `scrolled`. `revealed` is the child last asked to be shown */
+/**
+ * A scroll area's position, which a test sets with `scrolled`. `revealed` is the index of the last child passed to
+ * `scroll_to_item`.
+ */
 export const ScrollHandle = {
   new() {
     const handle = { scrolled: 0, revealed: null, released: false, offset: () => ({ x: 0, y: handle.scrolled }),
@@ -45,7 +50,10 @@ export const ScrollHandle = {
   },
 };
 
-/** The state of a multi-line field, as a test sees it: the same as a single line's, with the sizes it is told */
+/**
+ * The state of a multi-line field, as a test sees it. It is a single-line field's state that also accepts the sizes it
+ * is told, and ignores them.
+ */
 export const TextareaState = {
   new(options) {
     const state = InputState.new(options);

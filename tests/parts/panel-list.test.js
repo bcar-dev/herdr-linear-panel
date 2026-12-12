@@ -148,8 +148,8 @@ describe("rows", () => {
     enter(panel);
     const root = panel.draw();
     send(root, row(root, "back-1"), "on_mouse_down:right", at(1250, 700), panel.context);
+    /** The issue menu. It draws its own box, so Herdr's frame is left out. */
     const [menu] = host.overlays;
-    // It draws its own box: Herdr's frame is left out
     assert.deepEqual({ mod: menu.mod, kind: menu.kind, frame: menu.frame, width: menu.width, height: menu.height,
       at: menu.at },
     { mod: "linear-panel", kind: "popup", frame: "none", width: 228, height: 304, at: { x: 1072, y: 436 } });
@@ -173,7 +173,7 @@ describe("rows", () => {
     };
     assert.equal((await menuOf()).props.agentName, "Claude Code");
     assert.equal((await menuOf({ settings: { agent: "codex" } })).props.agentName, "Codex");
-    // No agent: no Start, and a menu shorter by that entry and its rule
+    /** The menu when there is no agent. It has no Start, and it is shorter by that entry and its rule. */
     const noAgent = await menuOf({ app: { agents: [] } });
     assert.deepEqual([noAgent.props.agentName, noAgent.height], [null, 304 - ROW_PX - RULE_PX]);
   });
@@ -210,6 +210,7 @@ describe("rows", () => {
 
   it("moves one light through the rows with the arrow keys and the pointer, and opens the lit issue on Enter",
     async () => {
+      /** A started panel. Its list scrolls the lit row's group into view. */
       const panel = await startPanel();
       const highlightedRows = () => identifiers(panel.draw())
         .filter((id) => row(panel.draw(), id.toLowerCase()).$.style.bg === "theme.hover");
@@ -218,7 +219,6 @@ describe("rows", () => {
       press(panel.draw(), "down", panel.context);
       press(panel.draw(), "down", panel.context);
       assert.deepEqual(highlightedRows(), ["BACK-3"]);
-      // The list scrolls the row's group into view
       assert.equal(panel.view.part.scroll.revealed, 2);
       press(panel.draw(), "up", panel.context);
       assert.deepEqual(highlightedRows(), ["BACK-2"]);
@@ -228,6 +228,21 @@ describe("rows", () => {
       press(panel.draw(), "enter", panel.context);
       assert.equal(panel.view.part.issuePage?.issue.id, "back-1");
     });
+
+  it("lights the last row on Up while no row is lit", async () => {
+    const panel = await startPanel();
+    press(panel.draw(), "up", panel.context);
+    assert.equal(row(panel.draw(), "back-3").$.style.bg, "theme.hover");
+    assert.equal(panel.view.part.scroll.revealed, 2);
+  });
+
+  it("lights nothing and scrolls nowhere on the arrow keys in an empty list", async () => {
+    const panel = await startPanel({ issues: [] });
+    press(panel.draw(), "down", panel.context);
+    press(panel.draw(), "up", panel.context);
+    assert.equal(panel.view.part.highlightedId, null);
+    assert.equal(panel.view.part.scroll.revealed, null);
+  });
 
   it("opens the statuses from the row's status mark and the estimates from its estimate, without naming the issue",
     async () => {
@@ -283,6 +298,8 @@ describe("folding a group", () => {
     assert.deepEqual(identifiers(again.draw()), ["BACK-1", "BACK-2"]);
     const broken = await startPanel({ app: { stored: { folded: "not a list" } } });
     assert.deepEqual(identifiers(broken.draw()), ["BACK-1", "BACK-2", "BACK-3"]);
+    const notAList = await startPanel({ app: { stored: { folded: '{"Done":true}' } } });
+    assert.deepEqual(identifiers(notAList.draw()), ["BACK-1", "BACK-2", "BACK-3"]);
   });
 
   it("leaves the issues of a folded group out of a range of ticks", async () => {
@@ -324,8 +341,11 @@ describe("the total of the view", () => {
     assert.ok(pieces.indexOf("3 issues") > pieces.indexOf("My issues"));
     assert.equal(text(total(counting)), "3 issues");
     assert.deepEqual(icons(total(counting)), []);
+    /**
+     * A panel that counts points. The cycle's three issues count 3, the team's default of 1 for the one without an
+     * estimate, and 5.
+     */
     const points = await startPanel();
-    // The cycle's three issues: 3, the team's default 1 for the one without, and 5 points
     assert.deepEqual([text(total(points)), icons(total(points))], ["9", ["estimate"]]);
   });
 

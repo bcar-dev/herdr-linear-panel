@@ -1,4 +1,3 @@
-// The popups, each started with the props popups.js gives it: what they show and what they ask of the panel
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 import { click, field, find, focuses, hover, icons, press, send, text, texts, walk } from "../host/elements.js";
@@ -6,13 +5,13 @@ import { host, reset } from "../host/herdr.js";
 import { mount } from "../host/mount.js";
 import { latestRequest, writeProjectMembers } from "../../mods/linear-panel/channel.js";
 import { BACK, FRAME, WEB, sampleIssues, settled } from "../fixtures.js";
-import { FOCUS_RETRY_MS } from "../../mods/linear-panel/ui.js";
+import { FOCUS_RETRY_MS } from "../../mods/linear-panel/focus.js";
 import { CHIP_PX, CHOICES_CHROME_PX, FIRST_CHOICE_LEAD_PX, ROW_PX, RULE_PX } from "./panel-helpers.js";
 import { FRAME_CHROME_PX } from "../../mods/linear-panel/parts/menu.js";
 
 const [fixLogin, auditLog, , landingPage] = sampleIssues();
 /**
- * Returns what a popup asked of the panel, without the time it asked
+ * Returns the latest request of a popup to the panel, without the time of the request.
  * @return {RequestFields}
  */
 function asked() {
@@ -26,7 +25,7 @@ function clickOn(popup, id) {
 function pressKey(popup, key, modifiers) {
   return press(popup.draw(), key, popup.context, modifiers);
 }
-/** A menu entry's bounds in the window, across most of the panel's width (FRAME) */
+/** A menu entry's bounds in the window. The entry spans most of the width of the panel's `FRAME`. */
 const MENU_ENTRY = { x: 905, y: 300, width: 270, height: 31 };
 
 beforeEach(() => reset());
@@ -83,10 +82,12 @@ describe("issue menu", () => {
     const root = menu.draw();
     send(root, root, "on_size_change", { width: 114, height: 200 }, menu.context);
     menu.context.elapse();
+    /**
+     * The page that was open, and the page opened again after the zoom change. The menu shrank to half its size from
+     * its corner, so its right edge is now in the middle of the entry, with room past it.
+     */
     const [first, again] = host.overlays;
     assert.deepEqual(host.closed, [first.id]);
-    // The menu shrank to half its size from its corner: its right edge is now in the middle of the entry, with room
-    // past it
     assert.equal(again.at.x, MENU_ENTRY.x + MENU_ENTRY.width / 2);
     assert.equal(again.at.y + FIRST_CHOICE_LEAD_PX / 2, MENU_ENTRY.y + MENU_ENTRY.height / 4);
   });
@@ -103,13 +104,15 @@ describe("issue menu", () => {
     rest(menu, "status");
     assert.deepEqual(host.overlays, []);
     menu.context.elapse();
+    /**
+     * The entry's page. The panel has no room on the entry's right, so the page opens on its left, against the menu's
+     * edge. The stand-in gives the menu the entry's bounds, so that edge is the entry's. The page's first choice is
+     * level with the entry.
+     */
     const [page] = host.overlays;
     assert.deepEqual([page.props.part, page.props.page, page.props.parent, page.props.hideIssueChip],
       ["commands", "status", "menu", true]);
-    // No room on the entry's right inside the panel: the page opens on its left, against the menu's edge (here the
-    // entry's, which the stand-in gives the menu too)
     assert.equal(page.at.x, MENU_ENTRY.x - page.width);
-    // Its first choice is level with the entry
     assert.equal(page.at.y + FIRST_CHOICE_LEAD_PX, MENU_ENTRY.y + MENU_ENTRY.height / 2);
     assert.equal(find(menu.draw(), "entry-status").$.style.bg, "theme.selected");
     assert.equal(host.shared["linear-panel.open"], undefined);
@@ -134,7 +137,6 @@ describe("issue menu", () => {
     rest(menu, "open");
     menu.context.elapse();
     assert.deepEqual(host.closed, ["overlay-1", "overlay-2"]);
-    // The light is on the entry under the pointer, which opens no page
     assert.deepEqual(highlightedIds(menu), ["entry-open"]);
   });
 
@@ -168,9 +170,12 @@ describe("issue menu", () => {
     const menu = mount({ part: "issue-menu", issues: [fixLogin], teams: [BACK], myId: "me", frame: FRAME,
       origin: { x: 1020, y: 600 }, overlay: "menu" });
     pressKey(menu, "s");
+    /**
+     * The property's choices, in the menu's place. They open where the menu opened, pulled up so the taller list stays
+     * inside the panel.
+     */
     const [choices] = host.overlays;
     assert.deepEqual(host.closed, ["menu"]);
-    // In the menu's place: where the menu opened, pulled up so the taller list stays inside the panel
     assert.deepEqual([choices.props.page, choices.props.parent, choices.props.hideIssueChip, choices.at],
       ["status", undefined, false, { x: 1020, y: 506 }]);
     assert.deepEqual(host.shared["linear-panel.open"], { issue: "back-1", owner: "overlay-1" });
@@ -224,6 +229,14 @@ describe("issue menu", () => {
       row, overlay: "menu" }), "entry-start");
     const [startField] = host.overlays;
     assert.deepEqual([startField.at, startField.width], [{ x: row.x, y: row.y + row.height }, row.width]);
+  });
+
+  it("opens Start right over a row at the bottom of the panel, where it has no room under the row", () => {
+    const row = { x: 904, y: 700, width: 392, height: 30 };
+    clickOn(mount({ part: "issue-menu", issues: [fixLogin], teams: [BACK], myId: "me", agentName: "Codex", frame: FRAME,
+      row, overlay: "menu" }), "entry-start");
+    const [startField] = host.overlays;
+    assert.deepEqual(startField.at, { x: row.x, y: row.y - startField.height });
   });
 
   it("is about every issue it is given: what they share, and no opening or starting", () => {
@@ -392,18 +405,21 @@ describe("command window", () => {
   const open = commandWindow;
   const rows = (commands) => [...walk(commands.draw())].filter((node) => /^command-\d+$/.test(node.$.id ?? ""));
   const labels = (commands) => rows(commands).map((row) => text(row.$.children[1]));
-  // What each row shows beside its value: a check when all the issues have it, a dash when only some do
+  /**
+   * Returns the mark beside each row's value. A check, "all", means every issue has the value. A dash, "some", means
+   * only some issues have it.
+   */
   const marks = (commands) => rows(commands).map((row) => {
     if (icons(row).includes("check")) return "all";
     return texts(row).includes("–") ? "some" : null;
   });
   const highlightedRows = (commands) => rows(commands).map((row) => row.$.style.bg === "theme.selected");
-  // Escape as the window gets it: through its own binding
+  /** Sends Escape as the window gets it, through the window's own key binding. */
   const escape = (commands) => {
     const root = commands.draw();
     send(root, root, "on_action:linear_panel_escape", {}, commands.context);
   };
-  /** Each cycle row's first two words: "No cycle", or the cycle's name */
+  /** Returns each cycle row's first two words, which are "No cycle" or the cycle's name. */
   const cycleNames = (commands) => labels(commands)
     .map((label) => label.split(" ")
       .slice(0, 2)
@@ -515,7 +531,7 @@ describe("command window", () => {
     assert.equal(field(commands.draw()).focused > 0, true);
     assert.deepEqual(labels(commands), ["No assignee", "me", "ada"]);
     assert.deepEqual(marks(commands), ["all", null, null]);
-    field(commands.draw()).type("love", commands.context);
+    field(commands.draw()).type("lop", commands.context);
     assert.deepEqual(labels(commands), ["ada"]);
     field(commands.draw()).submit(commands.context);
     assert.deepEqual(asked().input, { assigneeId: "ada" });
@@ -554,7 +570,7 @@ describe("command window", () => {
   });
 
   it("closes without asking anything when the value picked is the one every issue already has", () => {
-    // Neither issue has an assignee: No assignee is held
+    /** Neither issue has an assignee, so every issue already has No assignee. */
     const commands = open({ page: "assign", asPopup: true, hideIssueChip: true, parent: "menu" });
     pressKey(commands, "0");
     assert.deepEqual(asked(), {});
@@ -565,7 +581,6 @@ describe("command window", () => {
     const commands = open({ page: "cycle" });
     const drawn = commands.draw();
     const list = find(drawn, "commands-list").$.children;
-    // The rule sits between the last cycle to come and the previous one
     const rules = list.map((child, nth) => (child.$.style.h === 1 ? nth : null)).filter((nth) => nth !== null);
     assert.deepEqual(rules, [4]);
     pressKey(commands, "0");
@@ -574,7 +589,6 @@ describe("command window", () => {
 
   it("shows as many rows as it was given room for, and scrolls past them", () => {
     const commands = open({ page: "cycle", asPopup: true, hideIssueChip: true, visible: 3 });
-    // Three rows, and the room of the rule above the previous cycle
     assert.equal(find(commands.draw(), "commands-list").$.style.h, 3 * ROW_PX + RULE_PX);
     const listStyle = find(commands.draw(), "commands-list").$.style;
     assert.deepEqual([listStyle.overflow_y_scroll, listStyle.overflow_y_scrollbar, listStyle.pr],
@@ -586,7 +600,6 @@ describe("command window", () => {
     pressKey(commands, "c", { shift: true });
     assert.equal(field(commands.draw()).focused > 0, true);
     assert.deepEqual(cycleNames(commands), ["No cycle", "Cycle 12", "Cycle 13", "Cycle 14", "Cycle 11"]);
-    // Each cycle's days follow its name, then where it stands, when it has a word
     assert.deepEqual(labels(commands).map((label) => label.match(/ · (\w+)$/)?.[1] ?? null),
       [null, "Current", "Upcoming", null, "Previous"]);
     assert.deepEqual(marks(commands), [null, "all", null, null, null]);
@@ -648,8 +661,11 @@ describe("command window", () => {
     const previous = BACK.cycles.find((cycle) => cycle.number === 11);
     const commands = open({ targets: [{ ...fixLogin, cycle: previous }], page: "cycle", asPopup: true,
       hideIssueChip: true });
+    /**
+     * The list's scroll handle. The list holds No cycle, 12, 13, 14, the rule, then 11, so the fifth row is the list's
+     * sixth child.
+     */
     const { scroll } = commands.view.part;
-    // No cycle, 12, 13, 14, then the rule, then 11: the fifth row is the list's sixth child
     assert.equal(highlightedRows(commands).indexOf(true), 4);
     assert.equal(scroll.revealed, 5);
     field(commands.draw()).type("Cycle", commands.context);
@@ -680,16 +696,16 @@ describe("command window", () => {
 
 describe("the assignee page in blocks", () => {
   it("sets apart No assignee and the assignee, then the project's members and the team's, each under its title", () => {
-    writeProjectMembers({ "project-1": [{ id: "ada", name: "Ada Lovelace", displayName: "ada", initials: "AL",
+    writeProjectMembers({ "project-1": [{ id: "ada", name: "Ada Lopez", displayName: "ada", initials: "AL",
       avatarBackgroundColor: null }] });
     const inProject = { ...fixLogin, project: { id: "project-1", name: "Payroll" },
       assignee: { id: "me", name: "Me Myself", displayName: "me", initials: "MM", avatarBackgroundColor: null } };
     const commands = mount({ part: "commands", targets: [inProject], teams: [BACK], page: "assign", myId: "me",
       asPopup: true, hideIssueChip: true, overlay: "commands" });
+    /** The drawn page. Both of the team's members are listed already, so it has no third block and no rule. */
     const drawn = commands.draw();
     assert.deepEqual(texts(drawn).filter((piece) => ["No assignee", "me", "ada"].includes(piece)),
       ["No assignee", "me", "ada"]);
-    // The team's members are both listed already: no third block, and no rule
     assert.ok(texts(drawn).includes("Project members"));
     assert.ok(!texts(drawn).includes("Team members"));
     assert.equal([...walk(drawn)].filter((node) => node.$.style.h === 1 && node.$.id !== "commands-rule").length, 0);
@@ -716,9 +732,12 @@ describe("a group's page of labels", () => {
       ...["Discovery", "Spec", "Timebox"].map(inGroup)];
     openLabels(fixLogin, labels, [], { beside: MENU_ENTRY, frame: FRAME },
       { group: "g", parent: "picker" });
+    /**
+     * The group's page. Its width is 80 for the padding, the mark and the tick, plus the longest name at 7 pixels a
+     * character.
+     */
     const page = host.overlays.at(-1);
     assert.equal(page.props.list, 3 * ROW_PX);
-    // The padding, the mark and the tick beside the longest name, reckoned at 7 px a character
     assert.equal(page.width, 80 + 7 * "Discovery".length);
   });
 
@@ -765,9 +784,12 @@ describe("a long page of choices beside a menu", () => {
       openChoices([fixLogin], [{ ...BACK, states }], "status", "me",
         { beside: MENU_ENTRY, frame: { ...FRAME, height } }, { parent: "menu" });
     }
+    /**
+     * The pages opened in a panel 2000 and 700 pixels high. The shorter panel holds 20 rows under the page's search
+     * line, and the list scrolls past them.
+     */
     const [roomy, cramped] = host.overlays;
     assert.equal(roomy.props.visible, 50);
-    // The panel holds 20 rows under the page's search line: past them, the list scrolls
     assert.equal(cramped.props.visible, Math.floor((700 - CHOICES_CHROME_PX) / ROW_PX));
   });
 });

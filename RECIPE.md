@@ -13,14 +13,18 @@ the panel. Not affiliated with or endorsed by Linear.
 ## What you see
 
 **The top-bar button**, right of the tab bar's Files and Changes buttons and drawn like them: 28 px high with 7 px
-corners, 9 px padding a side, Linear's logomark at 14 px, 6 px gap, then "Linear" in 12.5 px text, centered in the bar's
+corners, 9 px padding a side, Linear's logomark at 16 px, 6 px gap, then "Linear" in 12.5 px text, centered in the bar's
 bottom 35 px where Herdr 0.1.19's tab bar centers its own buttons. Muted while the panel is hidden, filled with the
 theme's selected color while it shows, the hover color under the pointer. The logomark keeps its own colors: the white
-file on a dark theme, the dark one on a light theme, told by the lightness of the theme's chrome color.
+file on a dark theme, the dark one on a light theme, told by the lightness of the theme's chrome color. A block can ask
+for the logomark alone: its name then shows in a card centered under the button, 6 px below it, 26 px high, 9 px
+padding a side, 8 px corners, on the theme's background with a 1 px border and a shadow, in 12 px text. A block can
+also give the button a fixed width, its content centered, so the top bar's buttons share one size.
 
 **The panel**, in the right-hand side panel (368 px wide by default): a box with 10 px corners, the background color and
 a 1 px border. With the `bare` setting, as in Herdr 0.1.19's `main`, it has no box of its own: the layout's surface
-shows through, and its border shows only in the accent while it has the keyboard. Top to bottom:
+shows through, its right corners round to the sheet's 11 px, and its border shows only in the accent while it has the
+keyboard. Top to bottom:
 
 - Only while no API key works, a 42 px header: the logomark and "Linear" in semibold in a 28 px control with round
   ends (tooltip "Open Linear"), and the reload button at the right.
@@ -31,8 +35,11 @@ shows through, and its border shows only in the accent while it has the keyboard
   new issue, display options (two sliders) and reload (two arrows in a circle).
 - The view's total, 22 px high, 12 px muted: the view's estimate points after a triangle or, once clicked, the
   number of issues ("18 issues", "1 issue", "100+ issues" when the view is cut).
-- Errors in 12 px, the theme's red (`ansi1`), until clicked. Work shows only as a 40 px spinner in the middle of the
-  panel.
+- Errors in 12 px, the theme's red (`ansi1`), until clicked. Work shows only on the reload button: its ring and arrows
+  take the accent and a halo breathes around it (four 1 px rings past the ring, alpha 0x66, 0x40, 0x26, 0x14, the whole
+  fading between 15% and 100% every 1.2 s); the arrows never turn. Then a green check (`#30d158`, `#1f8f43` on a light
+  theme), or an amber warning (`#ffd60a`, `#9a7600`) when the load or a change failed or the key is missing, shows for
+  0.7 s before the arrows come back.
 - The list, 6 px in from the sides: a box per status, 6 px apart, 8 px corners, a 1 px border in the background's
   color. A box starts with a 30 px header in 13 px semibold: a dim 12 px arrow that folds the group, the status's
   icon, its name and one figure (the group's estimate points after a triangle, or its issue count). The completed
@@ -94,10 +101,11 @@ first letter of its name on a round of its color.
 
 - The issue menu, 228 px wide: the identifier and title; "Status" `S`, "Priority" `P`, "Assignee" `A`, "Estimate"
   `⇧` `E`, "Cycle" `⇧` `C`, each opening its page; a rule; "Copy" and "Open in Linear" (`⌘` `Click`); a rule; "Start
-  with Claude Code…", naming the agent Start will run, left out when there is none.
+  with Claude Code…" after Lucide's bot, naming the agent Start will run, left out when there is none.
 - A property's choices, 208 to 300 px wide: a chip naming the issue (left out when the issue's own control opened
   them), a title that is also the filter field ("Change status…", "Change priority to…", "Assign to…", "Change
-  estimate to…", "Move to cycle…"), a rule, then rows: an icon, a label, a tick on the value held, a dash when only
+  estimate to…", "Move to cycle…"; "Set priority to…" and "Set estimate to…" when none of the issues has one), a
+  rule, then rows: an icon, a label, a tick on the value held, a dash when only
   some issues hold it. Digits pick: `1` to `9` statuses, `0` to `4` priorities, `0` "No assignee" or "No cycle".
   Assignees list "No assignee", you, the current assignees, then "Project members" and "Team members" under
   captions, each person once. Cycles list "No cycle", the current and coming ones, then the previous one under a rule,
@@ -139,8 +147,8 @@ green `#0f783c` draws as `#27a644`), the urgent orange, the merge request and cy
 **Agents.** The panel shows no agent status. It only starts one (Start); from there the agent is Herdr's to show.
 
 **Loading.** The first load runs once the panel shows; it then reloads every 60 s, silently, only while shown. The
-reload button, `R`, a new "Completed issues" choice and every change load with the spinner, for at least 0.6 s. A
-load or change with no answer after 30 s shows "Linear did not answer in time". When Linear's rate limit is hit, the
+reload button, `R`, a new "Completed issues" choice and every change show work on the reload button, for at least 0.6 s.
+A load or change with no answer after 30 s shows "Linear did not answer in time". When Linear's rate limit is hit, the
 error adds " The panel reloads on its own again in 10 minutes." and the timed reloads pause that long. A team's
 statuses, estimate scale, members and cycles, each team's labels and each project's members are kept between runs, so
 the list draws at once, and asked again once after Herdr starts and on each `R`.
@@ -194,9 +202,11 @@ un-assigns; `X` ticks, `⇧` `X` ticks the range; `⌘` `K` the command window; 
 the ticked issues, else the highlighted one. On a page: Escape goes back; the five property keys open the page issue's
 choices; `L` the label picker; `⌘` `⇧` `M` Move to team; `D` the details; four copy shortcuts (ID, URL, branch,
 prompt). While a page's field has the keyboard only `⌘` `⇧` `M` runs. The panel keeps the keyboard when a popup closes
-by Escape or a choice.
+by Escape or a choice. A key bound to `linear-panel.toggle` in Herdr's `keys.json` shows or hides the panel, as the
+button does.
 
-**Tooltips** show after the pointer rests a second, at once when it comes from a control whose tooltip just showed.
+**Tooltips** show after the pointer rests a second, at once when it comes from a control whose tooltip just showed
+(the logomark-only button's after 0.75 s).
 Each names its control and draws its shortcut in key boxes, which light while held ("Create new issue" `C`, "Change
 status" `S`, "Back to the issues" `Esc`…). They sit centered under the control, kept inside the panel. Three carry a
 card:
@@ -206,10 +216,10 @@ card:
 - The cycle card (the cycle chip and line): its icon and name, the first line of its description (where a team writes
   its capacity), then the share done of its scope with a progress pie, or for a cycle to come the points planned in it;
   then where it stands and the weekdays left ("1 weekday left": today counts) or its days.
-- The merge request card: for one, its title, "web!3463", "Merged 23h ago · 6 files", "+41" green, "-4" red, and the
-  initials of each reviewer, a green check on those who approved; for several, a block each (eight at most),
-  "acme/api!599 · Reviewed by priya". Files and reviewers load when the pointer comes on it; without them the card still
-  shows.
+- The merge request card: for one, its title, "storefront-web!3463", "Merged 23h ago · 6 files", "+41" green, "-4"
+  red, and the initials of each reviewer, a green check on those who approved; for several, a block each (eight at
+  most), "example/auth!599 · Reviewed by sam". Files and reviewers load when the pointer comes on it; without them
+  the card still shows.
 
 **Start** ("Start with …" in the menu, then Start or Enter) works in the git repository of the focused pane's folder.
 It reuses the worktree on the issue's branch, else adds one under Herdr's worktree folder (`~/.herdr/worktrees` by
@@ -248,11 +258,13 @@ handle and reads keys in `on_key_down`; the command window binds Escape itself w
 - The `tabs` block (`sheet-tabs`, 46 px) becomes a row `top` (46 px, not resizable) holding `tabs` (weight 1,
   `window_drag`) and a block `linear-button` (86 px, `window_drag`) with
   `{ "mod": "linear-panel", "props": { "part": "button" } }`. The button sits at the block's left with no padding of
-  its own: 86 px leaves the bar's end free, 74 px fits the button, so a block after it touches it.
+  its own: 86 px leaves the bar's end free, so a block after it touches it. The button's props: `label` (`false`
+  draws the logomark alone, with "Linear" as its tooltip) and `width` (a fixed width in pixels, content centered).
 - The `panel-body` stack (beside `files` and `changes`, in `panel`, 368 px) gains a block with id `linear` and
   `{ "mod": "linear-panel", "props": { "bare": true } }`, bare like its neighbors.
 
-`mods/linear-panel/examples/main-linear.json` is that whole layout, from `main` at Herdr 0.1.19.
+`mods/linear-panel/examples/main-linear.json` is that whole layout, from `main` at Herdr 0.1.19. Its panel block
+also sets both prompts to placeholder lines that say to replace them.
 
 **Settings**, the `props` of the `linear` block: `bare` (`true` drops the panel's own box), `agent` (a key of Herdr's
 program table), `pre_linear_issue_prompt` and `post_linear_issue_prompt` (a text or a list of lines; `start_prompt` is
@@ -268,19 +280,30 @@ must be an https address, or an http one on this computer" and sends nothing).
   (`"issue-menu"`, `"copy-menu"`, `"start"`, `"display"`, `"teams"`, `"labels"`, `"comment-menu"`, `"confirm-delete"`,
   `"commands"`) plus `overlay`, its id.
 - `parts/`: a class per part, built from `(props, context)`, drawn by `render(theme, context)`. The panel splits into
-  `panel.js` (state, ticks, drag, the page's slide), `panel-view.js` (drawing), `loader.js` (one load at a time, the
-  spinner, the rate-limit pause), `store.js` (what Linear said, drafts), `requests.js` (serving popups, keys, drops),
-  `panel-keys.js`, `openers.js` (where popups open), `issue-list.js`, `issue-page.js`, `comments.js`, `hints.js` (the
-  tooltips), `merge-card.js`, `setup.js`; then the button and one file per popup.
+  `panel.js` (state, ticks, drag), `panel-settings.js` (the choices kept between runs), `panel-controls.js` (a
+  control's press, the round icon buttons), `page-slide.js` (the page's slide), `panel-view.js` with
+  `panel-header.js`, `toolbar.js`, `island.js` and `panel-text.js` (drawing), `reload-look.js` (the reload button's
+  halo, check and warning), `loader.js` (one load at a time, the reload button's phases, the rate-limit pause),
+  `store.js` (what Linear said, drafts), `requests.js` (serving popups, keys, drops), `panel-keys.js`, `openers.js`
+  (where popups open), `issue-list.js` with `issue-row.js`, `list-tooltips.js` and `carried-issue.js`, `issue-page.js`
+  with `page-header.js`, `page-properties.js`, `page-diffs.js`, `page-thread.js`, `page-look.js`, `page-names.js` and
+  `markdown-view.js`, `comments.js`, `hints.js` (the tooltips), `merge-card.js`, `setup.js`. Then `button.js`, and one
+  file per popup: `issue-menu.js` (the issue and copy menus), `start-prompt.js`, `display-options.js`,
+  `team-picker.js`, `label-picker.js`, `comment-menu.js`, `confirm-delete.js`, and `commands.js` (the command window)
+  with `command-rows.js` and `command-sizes.js`. `menu.js` draws a popup's frame and rows, `submenu-host.js` opens a
+  menu's page beside it, and `sizes.js` gives each menu's height.
 - `lib/`: the rules, free of Herdr: grouping and order, teams and estimate scales, cycles, merge requests, labels,
   keys, copy text, Start's prompt and folder name, popup and tooltip places, time in status, text cleaning, the
   storage cache.
 - `tracker.js`: everything that names Linear (addresses, the key's variable and store name, the layout id
-  `SLOT = "linear"`) or differs by platform. `api.js`: the GraphQL queries, `ISSUES_PER_VIEW = 100`. `channel.js`:
+  `SLOT = "linear"`) or differs by platform. `api.js`: the requests the panel makes. `queries.js`: the GraphQL
+  queries, `ISSUES_PER_VIEW = 100`. `transport.js`: the address, the key, the timeout and paging. `channel.js`:
   shared state between copies. `popups.js`: each popup's size, place and props. `dock.js`: showing the panel.
   `actions.js`: Copy and Start. `config.js`: `HEADER_HEIGHT_PX = 42`, `MIN_SPIN_MS = 600`, `RELOAD_EVERY_MS = 60_000`,
   `TOAST_MS = 1500`, `PROPERTY_COLUMNS = 3`. `style.js`: the scale (`ICON_PX = 14`, `Height.MENU_ROW = 31`) and every
-  fixed color. `ui.js`: shared marks, buttons and key boxes. `enums.js`: closed sets as frozen objects.
+  fixed color. `marks.js`: shared marks. `controls.js`: shared buttons, pill rows and key boxes. `focus.js`: the zoom
+  and taking the keyboard. `enums.js`: closed sets as frozen objects. `herdr-names.js`: the names Herdr defines.
+  `icon-names.js`: the icon names.
 
 **The API key.** macOS and Linux: `sh -c` prints `$LINEAR_API_KEY`, else `security find-generic-password -s
 herdr-linear -w` or `secret-tool lookup service herdr-linear`. Windows: `cmd /c echo %LINEAR_API_KEY%`. Read at the
@@ -303,9 +326,10 @@ first request, kept in memory, dropped on a 401.
 
 **From Herdr:** `exec`, `run`, `layout`, `props`, `shared`, `setShared`, `theme`, `settings` (the zoom), `window`,
 `notify`, `spaces`, `panes`, `focused`, `home`, `appHome`, `readTextFile`, `knownAgents`, `openOverlay`,
-`closeOverlay`, `checking`, `fetch`, `localStorage`; `context.timer`, `context.spawn`, `context.write_to_clipboard`;
-`Input`, `Textarea`, `ScrollHandle`, `TextView.markdown` and the flex boxes. Commands: `layout.select`, `layout.show`,
-`layout.hide`, `space.new`. The panel adds `"linear"` to the shared list `workspace.panels` so the shipped tab bar
+`closeOverlay`, `checking`, `nextCommand` (the button's `toggle`), `fetch`, `localStorage`; `context.timer`,
+`context.spawn`, `context.write_to_clipboard`; `Input`, `Textarea`, `ScrollHandle`, `TextView.markdown`, `svg`,
+`image`, `Popup` (the button's tooltip) and the flex boxes. Commands: `layout.select`, `layout.show`, `layout.hide`,
+`space.new`. The panel adds `"linear"` to the shared list `workspace.panels` so the shipped tab bar
 restores it per space.
 
 **Programs and reach.** `git` everywhere; `sh`, `security`, `open` on macOS; `sh`, `secret-tool`, `xdg-open` on Linux;
@@ -320,11 +344,12 @@ restores it per space.
 panel to take the keyboard back), `linear-panel.labels`, `linear-panel.projects`.
 
 **Art.** `icons/`: drawn for the mod in a 16 px box from 1.5 px strokes with round ends (status icons in a 14 px box,
-`status-started-1` to `-7` a pie of one to seven eighths), plus nine Lucide 1.82.0 icons unchanged with
+`status-started-1` to `-7` a pie of one to seven eighths), plus twelve Lucide 1.82.0 icons unchanged with
 `LUCIDE-LICENSE.txt` (`git-merge`, `git-pull-request`, `git-pull-request-closed`, `git-pull-request-draft`, `refresh`,
-`clipboard`, `external-link`, `sort-down`, `sort-up`). `brand/`: Linear's `logo-light.svg` and `logo-dark.svg`,
-unchanged, with a README saying they are Linear's trademarks; drawn with `image()` so they keep their color. The tick,
-chevrons and spinner are the shipped `mods/workspace-chrome/` icons.
+`clipboard`, `external-link`, `sort-down`, `sort-up`, `bot` for Start, and `check` and `triangle-alert` for the reload
+button). `brand/`: Linear's `logo-light.svg` and `logo-dark.svg`, unchanged, with a README saying they are Linear's
+trademarks; drawn with `image()` so they keep their color. The tick and chevrons are the shipped
+`mods/workspace-chrome/` icons.
 
 ## Watch out
 
@@ -336,8 +361,8 @@ chevrons and spinner are the shipped `mods/workspace-chrome/` icons.
   and a page with real issues.
 - **A popup's close hands the keyboard to the terminal, and Escape never reaches the popup.** Every popup stamps
   `linear-panel.keyboard` in its View's `close()`; the panel focuses its handle from timers at each of
-  `FOCUS_RETRY_MS = [1, 8, 30, 120, 250]`, keeping its outline meanwhile. Not on a close by a press beside the popup,
-  nor when a popup gives way to another. Focusing while drawing or from the popup's `close()` fails.
+  `FOCUS_RETRY_MS = Object.freeze([1, 8, 30, 120, 250])`, keeping its outline meanwhile. Not on a close by a press
+  beside the popup, nor when a popup gives way to another. Focusing while drawing or from the popup's `close()` fails.
 - **Drawing cannot write the clipboard or start a load cleanly.** Write the clipboard from a 0 ms timer; start loads
   from handlers and timers, and call `context.notify()` after.
 - **Start nothing while `checking()` is true**, or the work outlives `herdr-app check`.
@@ -348,11 +373,14 @@ chevrons and spinner are the shipped `mods/workspace-chrome/` icons.
   overlay; the page stops its own presses and, once slid in, replaces the list.
 - **Places come in window pixels, lengths go out in style pixels.** Divide `event.position` and `event.bounds` by
   `settings().zoom`; multiply a popup's size by it before fitting it.
-- **Tooltips are the mod's own:** Herdr's `tooltip()` is text only. Text cannot be measured, so widths are estimated
-  from the character count. An element takes one `on_hover`, shared with the tooltip.
+- **Tooltips are the mod's own:** Herdr's `tooltip()` is text only and opens beside the pointer after half a second.
+  Text cannot be measured, so widths are estimated from the character count. An element takes one `on_hover`, shared
+  with the tooltip. The button's tooltip is a `Popup` anchored `top_center` on a child that fills the button out of
+  the flow (`absolute`), so the button keeps its size.
 - **Popups draw their own box** (`frame: "none"`) and are as tall as their content, cut at the window's edge: the
-  opener computes each height (`heightFor`, `parts/sizes.js`) and places the popup inside the panel. A list that only
-  flexes collapses to nothing in a popup.
+  opener computes each height (`menuHeightFor`, `copyHeightFor` and `listHeightFor` in `parts/sizes.js`, `heightFor`
+  in `parts/command-sizes.js`) and places the popup inside the panel. A list that only flexes collapses to nothing in
+  a popup.
 - **A key knows no control's place.** Herdr gives bounds only with pointer events, so the page notes each control's
   bounds on `on_window_mouse_move` and forgets them when its layout changes.
 - **A zoom change leaves popups behind.** The menu reopens its page against itself on `on_size_change`, from a timer.
@@ -380,7 +408,9 @@ chevrons and spinner are the shipped `mods/workspace-chrome/` icons.
 ## Done when
 
 - `herdr-app check` passes on the mod and `herdr-app status` lists no error with the panel open.
-- The "Linear" button shows and hides the panel, and only one copy of the panel exists.
+- The "Linear" button shows and hides the panel, and only one copy of the panel exists. With `label: false` it shows
+  the logomark alone, and "Linear" under it after the pointer rests 0.75 s. A key bound to `linear-panel.toggle` shows
+  and hides the panel too.
 - In Herdr 0.1.19's `main`, the button sits level with the tab bar's Files and Changes buttons. With `bare`, the panel
   draws no box of its own, and its border shows, in the accent, only while it has the keyboard.
 - With no key, the header and setup steps show and "Copy" copies the command; with a key, the controls and your

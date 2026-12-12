@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-12-12
+
+### Changed
+
+- The logo-only button's tooltip opens under it, centered, once the pointer rests 0.75 s, instead of Herdr's own after
+  half a second beside the pointer.
+- "Start with …" in an issue's menu shows Lucide's bot instead of Herdr's terminal.
+- Code: enums, API values, icon names, element ids, setting keys and key names are frozen constants
+  (`herdr-names.js`, `icon-names.js`, `PartName` and more). The large files are split by concern: `ui.js` into
+  `marks.js`, `controls.js` and `focus.js`, `api.js` into `api.js`, `queries.js` and `transport.js`, and the panel,
+  its view, the list, the issue page and the command window each into a few files. Long drawing functions are split
+  into named helpers. Comments are JSDoc blocks only, rewritten in plain sentences. The tests' sample repositories and
+  logins are made-up names. Behaviour is unchanged.
+- Tests: every file of the mod is fully covered, and `pnpm coverage` shows it. CI fails when coverage drops under 98 %
+  of lines, branches or functions, instead of 95 % of lines and 90 % of branches and functions.
+
+## 2026-12-11
+
+### Changed
+
+- Work shows on the reload button instead of a spinner in the middle of the panel: the ring and arrows turn the accent
+  and a halo breathes around the button, then a check (or a warning when it failed) shows for a moment. The arrows never
+  turn.
+
 ## 2026-12-04
 
 ### Fixed
@@ -108,7 +132,8 @@
   helpers in `panel-helpers.js` and `issue-page-helpers.js`. Popup heights come from the mod's own sizes instead of
   bare numbers. The stand-in for Herdr now also checks a text view's methods and a hover style's, and fails when
   `HERDR_APP_HOME` points to a home it can't read, instead of letting every call through. No test sleeps any more:
-  the two that did now set the clock. A test checks that the icons borrowed from Herdr's `workspace-chrome` mod exist.
+  the two that did now set the clock. A test checks that the icons borrowed from the folder where Herdr keeps its own
+  icons exist.
 - CI: Dependabot proposes weekly updates for the pinned actions and the dev dependencies, skipping releases younger
   than ten days.
 - The `start_prompt` setting is now `pre_linear_issue_prompt`. The old name still works.

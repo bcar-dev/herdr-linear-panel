@@ -1,12 +1,17 @@
 /**
- * A stand-in for Herdr's "herdr" module. `host` is the fake app behind it: a test sets what the app would answer
- * and reads back what the mod asked of it
+ * The fake app behind this stand-in for Herdr's "herdr" module. A test sets what the app would answer and reads back
+ * what the mod asked of it.
  */
 export const host = {};
 
-/** Starts a fresh app: macOS, the panel showing in the side panel, nothing stored. `changes` overrides any of it */
+/**
+ * Starts a fresh app on macOS, with the panel showing in the side panel and nothing stored. `changes` overrides any of
+ * these fields.
+ */
 export function reset(changes = {}) {
   Object.assign(host, {
+    /** The mod's loops that wait for a command. Each test starts afresh, so the list holds only that test's copies. */
+    waiting: [],
     props: undefined,
     agentsError: null,
     platform: "macos",
@@ -14,7 +19,7 @@ export function reset(changes = {}) {
       children: [{ id: "panel", hidden: false, children: [{ id: "panel-body", active: "linear" }] }] },
     shared: {},
     settings: { zoom: 1 },
-    // The agents people can start, most picked first
+    /** The agents a person can start, the most picked first. */
     agents: [
       { key: "claude", name: "Claude Code", run: ["claude"], installed: true },
       { key: "codex", name: "Codex", run: ["codex", "--no-daemon"], installed: true },
@@ -24,16 +29,20 @@ export function reset(changes = {}) {
     spaces: [],
     panes: [],
     focused: null,
-    // What the mod did, in order: programs run, commands run, notifications posted, overlays opened and closed
+    /** The programs the mod ran, in order. */
     ran: [],
+    /** The commands the mod ran, in order. */
     commands: [],
+    /** The notifications the mod posted, in order. */
     notes: [],
+    /** The overlays the mod opened, in order. */
     overlays: [],
+    /** The ids of the overlays the mod closed, in order. */
     closed: [],
-    // What the mod wrote to the console as errors
+    /** What the mod wrote to the console as errors. */
     logged: [],
     checking: false,
-    // The key bindings the mod asked the app for
+    /** The key bindings that the mod passed to `bind_keys`. */
     bound: [],
     exec: () => ({ code: 0, stdout: "", stderr: "" }),
     fetch: () => { throw new Error("no fetch set for this test"); },
@@ -111,4 +120,17 @@ export function openOverlay(spec) {
 export function closeOverlay(id) {
   host.closed.push(id);
   return null;
+}
+
+/**
+ * Returns the next command sent to the mod, as a key bound to "<mod>.<command>" sends it. A test sends one with
+ * `sendCommand`.
+ */
+export function nextCommand() {
+  return new Promise((resolve) => { host.waiting.push(resolve); });
+}
+export function sendCommand(name) {
+  for (const resolve of host.waiting.splice(0)) {
+    resolve(name);
+  }
 }

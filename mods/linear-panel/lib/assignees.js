@@ -1,11 +1,10 @@
-// Who the assignee picker lists, in blocks
 import { byTitle } from "./listing.js";
 import { commonMembers, memberName } from "./teams.js";
 
 /**
- * Returns the assignee picker's rows: "No assignee" first, then the signed-in user and the issues' current assignees,
- * then the members of the issues' shared project (`projectMembers`, empty when they share none), then the members of
- * all their teams
+ * Returns the assignee picker's rows, in three blocks. The first block holds "No assignee", the signed-in user and the
+ * issues' current assignees. The second holds the members of the project the issues share, from `projectMembers`,
+ * which is empty when they share none. The third holds the members of all their teams.
  * @param {Issue[]} targets
  * @param {Team[]} teams
  * @param {Member[]} projectMembers

@@ -3,15 +3,25 @@ import { h_flex } from "gpui-base";
 import { COMPLETED, ORDERINGS, herdrIcon, icon } from "../config.js";
 import { ask } from "../channel.js";
 import { RequestKind } from "../enums.js";
-import { takeKeyboard } from "../ui.js";
+import { ElementRole } from "../herdr-names.js";
+import { HerdrIcon, Icon } from "../icon-names.js";
+import { takeKeyboard } from "../focus.js";
 import { frame, item } from "./menu.js";
 import { Radius, Space, Text } from "../style.js";
 
 const DROPDOWN_WIDTH_PX = 124;
 
-/** @type {{ by: NamedOption<Ordering>[], completed: NamedOption<Completed>[] }} */
-const OPTIONS = { by: ORDERINGS, completed: COMPLETED };
+/** @type {Readonly<{ by: readonly NamedOption<Ordering>[], completed: readonly NamedOption<Completed>[] }>} */
+const OPTIONS = Object.freeze({ by: ORDERINGS, completed: COMPLETED });
 /** @typedef {keyof typeof OPTIONS} DropdownName */
+
+/** Each dropdown's name is the field of Display it sets. */
+const Dropdown = Object.freeze({ BY: "by", COMPLETED: "completed" });
+const ElementId = Object.freeze({ DIRECTION: "direction", POPUP: "display-options", RECENCY: "recency" });
+const DROPDOWN_ID_PREFIX = "option-";
+const LineLabel = Object.freeze({
+  COMPLETED: "Completed issues", ORDERING: "Ordering", RECENCY: "Order completed by recency",
+});
 
 /**
  * @param {Theme} theme
@@ -33,6 +43,16 @@ function optionLine(theme, label, controls) {
       .text_color(theme.muted)
       .child(label))
     .children(controls);
+}
+
+/**
+ * Returns the label of the option that the display holds for the dropdown. The display always holds one of the
+ * options: the panel reads only those from storage, and the popup sets only those.
+ * @param {DropdownName} name
+ * @param {Display} display
+ */
+function shownLabel(name, display) {
+  return /** @type {NamedOption<string>} */ (OPTIONS[name].find(({ id }) => id === display[name])).label;
 }
 
 export class DisplayOptions {
@@ -60,14 +80,14 @@ export class DisplayOptions {
   }
 
   /**
-   * Draws a closed dropdown: the option's value, and a click opens its choices
+   * Draws a closed dropdown, which shows the option's value. A click opens its choices.
    * @param {Theme} theme
    * @param {DropdownName} name
    * @private
    */
   dropdown(theme, name) {
     return h_flex()
-      .id(`option-${name}`)
+      .id(`${DROPDOWN_ID_PREFIX}${name}`)
       .h(30)
       .w(DROPDOWN_WIDTH_PX)
       .flex_none()
@@ -86,40 +106,50 @@ export class DisplayOptions {
         .flex_1()
         .min_w(0)
         .truncate()
-        .child(OPTIONS[name].find(({ id }) => id === this.display[name])?.label ?? this.display[name]))
-      .child(svg(herdrIcon("chevron-down"))
+        .child(shownLabel(name, this.display)))
+      .child(svg(herdrIcon(HerdrIcon.CHEVRON_DOWN))
         .size(13)
         .flex_none()
         .text_color(theme.muted));
   }
 
-  /** @param {Theme} theme */
-  render(theme) {
-    const display = this.display;
-    const openDropdown = this.openDropdown;
-    /** @type {(change: Partial<Display>) => OnClick} */
-    const applyOnClick = (change) => (_event, context) => this.applyChange(change, context);
-    const root = frame(theme, "display-options", this.handle, "dialog");
-    // The popup cannot grow, so an open dropdown's choices replace the popup's content until one is picked
-    if (openDropdown) {
-      // A computed key types the object by its value alone: `openDropdown` names a field of Display, `value` one of its
-      // options
-      /** @param {string} value */
-      const pick = (value) => applyOnClick(/** @type {Partial<Display>} */ ({ [openDropdown]: value }));
-      return root.children(OPTIONS[openDropdown].map(({ id: value, label }) =>
-        item(theme, value, [div()
-          .child(label)], pick(value), display[openDropdown] === value)
-          .h(21)));
-    }
+  /**
+   * Draws the choices of the open dropdown. They replace the popup's content until one is picked, because the popup
+   * cannot grow.
+   * @param {Theme} theme
+   * @param {DropdownName} openDropdown
+   * @private
+   */
+  choices(theme, openDropdown) {
     /**
-     * @param {string} label
-     * @param {NativeElement[]} controls
+     * TypeScript types an object with a computed key by its value alone. `openDropdown` names a field of Display, and
+     * `value` is one of that field's options.
+     * @param {string} value
      */
-    const line = (label, controls) => optionLine(theme, label, controls);
-    /** @param {DropdownName} name */
-    const dropdown = (name) => this.dropdown(theme, name);
-    const direction = div()
-      .id("direction")
+    const pick = (value) => this.applyOnClick(/** @type {Partial<Display>} */ ({ [openDropdown]: value }));
+    return OPTIONS[openDropdown].map(({ id: value, label }) =>
+      item(theme, value, [div()
+        .child(label)], pick(value), this.display[openDropdown] === value)
+        .h(21));
+  }
+
+  /**
+   * @param {Partial<Display>} change
+   * @return {OnClick}
+   * @private
+   */
+  applyOnClick(change) {
+    return (_event, context) => this.applyChange(change, context);
+  }
+
+  /**
+   * Draws the button that reverses the order.
+   * @param {Theme} theme
+   * @private
+   */
+  directionButton(theme) {
+    return div()
+      .id(ElementId.DIRECTION)
       .size(28)
       .flex_none()
       .flex()
@@ -129,16 +159,25 @@ export class DisplayOptions {
       .cursor_pointer()
       .text_color(theme.foreground)
       .hover((style) => style.bg(theme.hover))
-      .on_click(applyOnClick({ reversed: !display.reversed }))
-      .child(svg(icon(display.reversed ? "sort-up" : "sort-down"))
+      .on_click(this.applyOnClick({ reversed: !this.display.reversed }))
+      .child(svg(icon(this.display.reversed ? Icon.SORT_UP : Icon.SORT_DOWN))
         .size(16));
+  }
+
+  /**
+   * Draws the switch that orders the completed issues by recency.
+   * @param {Theme} theme
+   * @private
+   */
+  recencySwitch(theme) {
+    const display = this.display;
     const knob = div()
       .size(14)
       .flex_none()
       .rounded(Radius.CONTROL)
       .bg(display.recency ? theme.accent_foreground : theme.muted);
-    const recency = h_flex()
-      .id("recency")
+    return h_flex()
+      .id(ElementId.RECENCY)
       .w(32)
       .h(18)
       .flex_none()
@@ -147,17 +186,28 @@ export class DisplayOptions {
       .rounded_full()
       .cursor_pointer()
       .bg(display.recency ? theme.accent : theme.input)
-      .on_click(applyOnClick({ recency: !display.recency }))
+      .on_click(this.applyOnClick({ recency: !display.recency }))
       .children(display.recency ? [div()
         .flex_1(), knob] : [knob]);
+  }
+
+  /** @param {Theme} theme */
+  render(theme) {
+    const root = frame(theme, ElementId.POPUP, this.handle, ElementRole.DIALOG);
+    if (this.openDropdown) return root.children(this.choices(theme, this.openDropdown));
+    /**
+     * @param {string} label
+     * @param {NativeElement[]} controls
+     */
+    const line = (label, controls) => optionLine(theme, label, controls);
     return root.py(8)
-      .child(line("Ordering", [direction, dropdown("by")]))
-      .child(line("Order completed by recency", [recency]))
+      .child(line(LineLabel.ORDERING, [this.directionButton(theme), this.dropdown(theme, Dropdown.BY)]))
+      .child(line(LineLabel.RECENCY, [this.recencySwitch(theme)]))
       .child(div()
         .my(7)
         .h(1)
         .flex_none()
         .bg(theme.border))
-      .child(line("Completed issues", [dropdown("completed")]));
+      .child(line(LineLabel.COMPLETED, [this.dropdown(theme, Dropdown.COMPLETED)]));
   }
 }

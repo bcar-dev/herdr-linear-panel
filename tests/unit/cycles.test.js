@@ -3,9 +3,12 @@ import { describe, it } from "node:test";
 import { cycleName, cycleNote, dateRange, pickable, progressIcon, tense, weekdaysLeft }
   from "../../mods/linear-panel/lib/cycles.js";
 
-// A cycle's days are in local time: here Paris, where the team's cycles start at midnight
 process.env.TZ = "Europe/Paris";
 
+/**
+ * Returns a cycle with that number and those dates. A cycle's days are in local time, which this file sets to Paris,
+ * where the team's cycles start at midnight.
+ */
 function cycle(number, startsAt, endsAt) {
   return { id: `c${number}`, number, name: null, startsAt, endsAt };
 }
@@ -15,7 +18,7 @@ const C88 = cycle(88, "2026-11-09T23:00:00.000Z", "2026-11-23T23:00:00.000Z");
 const C89 = cycle(89, "2026-11-23T23:00:00.000Z", "2026-12-07T23:00:00.000Z");
 const C90 = cycle(90, "2026-12-07T23:00:00.000Z", "2026-12-21T23:00:00.000Z");
 const CYCLES = [C90, C86, C88, C87, C89];
-/** Monday 23 November, the last day of cycle 88 */
+/** Monday 23 November, the last day of cycle 88. */
 const NOW = Date.parse("2026-11-23T10:00:00.000Z");
 
 describe("tense", () => {

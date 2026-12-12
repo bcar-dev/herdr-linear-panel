@@ -1,17 +1,18 @@
-// What the panel asks the tracker for on its own account: each thing once, with the failures forgotten so the next
-// need asks again
-
-/** The answer of a lookup that was asked and has not come back */
+/** The value of a lookup that was sent and has no answer yet. */
 export const PENDING = null;
 
-/** The keys already asked for, for data asked in batches (teams, projects, labels) */
+/**
+ * The keys already requested from the tracker, for data the panel requests in batches, such as teams, projects and
+ * labels. The panel requests each key once, on its own account. When a request fails, `once` forgets its keys, so the
+ * panel requests them again when it next needs them.
+ */
 export class AskedKeys {
   /** @private @type {Set<string>} */
   keys = new Set();
 
   /**
-   * Runs `fetch` on the keys not asked yet and returns its promise, or undefined when every key was asked. A failed
-   * fetch forgets its keys and passes the failure on
+   * Runs `fetch` on the keys not asked for yet and returns its promise, or undefined when every key was asked for. When
+   * the fetch fails, `once` forgets its keys and rethrows the error.
    * @template T
    * @param {string[]} keys
    * @param {(fresh: string[]) => Promise<T>} fetch
@@ -29,8 +30,10 @@ export class AskedKeys {
 }
 
 /**
- * The answers to lookups by id. An id is asked once, or again once its answer is older than `since`. While asked,
- * `get` returns the last answer, or PENDING when there was none
+ * The answers to the lookups by id that the panel sends the tracker on its own account. The panel asks for an id once,
+ * or again when its answer is older than `since`. While a lookup has no answer yet, `get` returns the last answer, or
+ * PENDING when there was none. When a lookup fails, `ask` forgets it, so the panel asks again when it next needs the
+ * answer.
  * @template T
  */
 export class Lookups {
@@ -55,7 +58,8 @@ export class Lookups {
   }
 
   /**
-   * Returns the fetch's promise, or undefined when the answer is recent enough. A failed fetch forgets the id
+   * Runs `fetch` and returns a promise that settles once the answer is stored, or returns undefined when the answer is
+   * recent enough. When the fetch fails, `ask` forgets the id and rethrows the error.
    * @param {string} id
    * @param {() => Promise<T>} fetch
    * @param {number} [since]

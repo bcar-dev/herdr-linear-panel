@@ -1,5 +1,3 @@
-// What the panel does when a popup, a key, a drop or its page asks (channel.js): the work on the issues, with the
-// spinner while it runs, the issues read back after a change, and the line that says what failed
 import * as api from "../api.js";
 import { copy, start } from "../actions.js";
 import * as channel from "../channel.js";
@@ -13,36 +11,44 @@ import { composeIssue, openPage } from "../tracker.js";
 
 /** @typedef {Exclude<Work, { kind: "clipboard" | "comment" }> & { ids: string[] }} Performed */
 /**
- * The parts of the panel the requests use; the type check rejects any other
+ * The parts of the panel the requests use. The type check rejects any other.
  * @typedef {Pick<Panel, "agent" | "hints" | "inListOrder" | "issuePage" | "loader" | "openers" | "redisplay"
  *   | "settings" | "store">} RequestsPanel
  */
 
 /**
- * Whether carrying it out changes issues in the tracker: they are then read back
+ * Whether a request of each kind changes issues in the tracker. The changed issues are then read back.
  * @type {Record<Performed["kind"], boolean>}
  */
-const MUTATES = {
+const MUTATES = Object.freeze({
   [RequestKind.COPY]: false,
   [RequestKind.OPEN]: false,
   [RequestKind.START]: true,
   [RequestKind.STATUS]: true,
   [RequestKind.UPDATE]: true,
-};
+});
 
+/**
+ * Carries out what a popup, a key, a drop or the issue page requests. Popups send their requests through channel.js.
+ * The class runs the work on the issues, shows the spinner meanwhile, reads the issues back after a change, and sets
+ * the line that says what failed.
+ */
 export class Requests {
-  /** @type {string | null} what the last change or lookup that failed said, until it is clicked away */
+  /** @type {string | null} The message of the last change or lookup that failed, until the user clicks it away. */
   failureMessage = null;
 
   /** @param {RequestsPanel} panel */
   constructor(panel) {
     this.panel = panel;
-    // A request left over from before a restart or reload is not replayed
+    /**
+     * The time of the last request served. It starts at the latest request, so a request left over from before a
+     * restart or reload is not replayed.
+     */
     this.lastServedAt = channel.latestRequest()?.at ?? 0;
   }
 
   /**
-   * Shows the failure in the panel, and logs it in full to Herdr's console, for bug reports
+   * Shows the failure in the panel, and logs it in full to Herdr's console, for bug reports.
    * @param {string} what
    * @param {unknown} error
    */
@@ -53,7 +59,7 @@ export class Requests {
 
   /**
    * Serves the requests the popups left since the last drawing. The panel calls this while drawing, when nothing may
-   * write to the clipboard, so a clipboard write waits for a timer
+   * write to the clipboard, so a clipboard write waits for a timer.
    * @param {Context} context
    */
   serveRequests(context) {
@@ -89,7 +95,7 @@ export class Requests {
   /**
    * @param {Performed} request
    * @param {Context} context
-   * @param {() => void} [undo] runs when the tracker refuses the change
+   * @param {() => void} [undo] Runs when the tracker refuses the change.
    */
   perform(request, context, undo) {
     const { loader, store, issuePage } = this.panel;
@@ -98,7 +104,7 @@ export class Requests {
     const targets = request.ids.flatMap((id) => issuesById.get(id) ?? (pageIssue?.id === id ? pageIssue : []));
     if (!targets.length) return;
     const isChange = MUTATES[request.kind];
-    // With a page open, the list is out of sight: the change is read back quietly
+    /** With a page open, the list is out of sight, so the change is read back without the spinner. */
     const isQuiet = Boolean(issuePage);
     if (isChange) loader.beginChange(isQuiet);
     this.failureMessage = null;
@@ -106,6 +112,7 @@ export class Requests {
       try {
         await this.carryOut(request, targets, context);
       } catch (error) {
+        loader.noteFailedChange();
         this.fail(issuesName(targets), error);
         undo?.();
       } finally {
@@ -123,8 +130,8 @@ export class Requests {
   }
 
   /**
-   * Runs page work that is not an update (a comment). Unlike a property change on the page, it shows the spinner,
-   * because the comment's field waits for it
+   * Runs page work that is not an update, such as a comment. Unlike a property change on the page, it shows the
+   * spinner, because the comment's field keeps its text until the work ends.
    * @param {() => Promise<unknown>} task
    * @param {Issue} issue
    * @param {Context} context
@@ -139,6 +146,7 @@ export class Requests {
         await task();
         onSuccess(context);
       } catch (error) {
+        loader.noteFailedChange();
         this.fail(issue.identifier, error);
       } finally {
         loader.endChange();
@@ -149,8 +157,8 @@ export class Requests {
   }
 
   /**
-   * Lets a background fetch finish on its own: a failure shows in the panel, and the store fetches again the next time
-   * it needs the data
+   * Lets a background fetch finish on its own. A failure shows in the panel, and the store fetches again the next time
+   * it needs the data.
    * @param {Promise<unknown> | undefined} pending
    * @param {string} what
    * @param {Context} context
@@ -201,8 +209,8 @@ export class Requests {
     const { panel } = this;
     switch (request.kind) {
       case RequestKind.START: {
-        const [issue] = targets;
-        if (!issue) return;
+        /** `perform` carries out a request only when it found an issue of the request, so a start has its issue. */
+        const issue = /** @type {Issue} */ (targets[0]);
         const states = panel.store.teams.get(issue.team.id)?.states ?? [];
         const { pre_linear_issue_prompt: before = panel.settings.start_prompt, post_linear_issue_prompt: after }
           = panel.settings;

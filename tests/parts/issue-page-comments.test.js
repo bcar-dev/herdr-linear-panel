@@ -16,7 +16,6 @@ describe("a comment on the page", () => {
     assert.equal(find(panel.draw(), "react-c1"), null);
     clickOn(panel, "more-c1");
     assert.equal(host.overlays.at(-1).props.part, "comment-menu");
-    // The comment is Ada's: neither Edit nor Delete is offered
     assert.equal(host.overlays.at(-1).props.isMine, false);
   });
 
@@ -30,8 +29,11 @@ describe("deleting a comment", () => {
   const ownComment = { id: "c3", body: "Fixed in !12", createdAt: "2026-11-22T10:00:00.000Z", parent: null,
     botActor: null, url: "u3", resolvedAt: null,
     user: { id: "me", name: "Me Myself", displayName: "me", initials: "MM", avatarBackgroundColor: null } };
-  // Opens the page of an issue with a comment by the signed-in user, opens the comment's menu and clicks Delete, which
-  // brings up the confirmation dialog. The pointer first moves over the panel so it knows its bounds, unless `unmoved`
+  /**
+   * Opens the page of an issue with a comment by the signed-in user, opens the comment's menu and clicks Delete, which
+   * opens the confirmation dialog. Unless `unmoved` is true, the pointer first moves over the panel, so that the panel
+   * has its bounds.
+   */
   async function askedToDelete({ unmoved = false } = {}) {
     const panel = await startPanel({ issues: [fixLogin()] });
     panel.server.comments = [...COMMENTS, ownComment];
@@ -51,10 +53,10 @@ describe("deleting a comment", () => {
   it("asks first in a dialog, which keeps the keyboard, and deletes once Delete is clicked", async () => {
     const { panel, menu, dialog } = await askedToDelete();
     assert.ok(host.closed.includes(menu.overlay.id));
-    // In the middle of the panel (FRAME), not of the window
+    /** The dialog's place, in the middle of the panel's `FRAME`, not of the window. */
     const { kind, at: corner, width, height } = dialog.overlay;
     assert.deepEqual([kind, corner.x + width / 2, corner.y + height / 2], ["popup", 1100, 390]);
-    // The panel, given the keyboard back by the menu, leaves it to the dialog that is open
+    /** The panel's focus count. The menu gave the keyboard back to the panel, which leaves it to the open dialog. */
     const before = focuses(panel.draw());
     panel.context.elapse(200);
     assert.equal(focuses(panel.draw()), before);
@@ -86,6 +88,15 @@ describe("deleting a comment", () => {
       await second.panel.context.idle();
       assert.deepEqual(deleteRequests(second.panel), []);
     });
+
+  it("deletes nothing and stays open on any key but Enter", async () => {
+    const { panel, dialog } = await askedToDelete();
+    press(dialog.draw(), "d", dialog.context);
+    panel.draw();
+    await panel.context.idle();
+    assert.deepEqual(deleteRequests(panel), []);
+    assert.equal(host.closed.includes(dialog.overlay.id), false);
+  });
 });
 
 describe("editing a comment", () => {
@@ -95,10 +106,10 @@ describe("editing a comment", () => {
     ask({ ids: ["back-1"], kind: "comment", change: "start-edit", comment: "c1" });
     panel.draw();
     panel.context.elapse();
+    /** The issue page. Its comment field puts the cursor after the text once the field has the keyboard. */
     const { issuePage } = panel.view.part;
     assert.equal(issuePage.comments.edited.id, "c1");
     assert.equal(issuePage.comments.edited.field.value(), "Seen it too");
-    // The cursor goes after the text, once the field has the keyboard
     panel.context.elapse();
     assert.deepEqual(issuePage.comments.edited.field.selected, { start: 11, end: 11 });
     issuePage.comments.edited.field.type("Seen it too, fixed", panel.context);
@@ -156,7 +167,6 @@ describe("editing a comment", () => {
     assert.equal(issuePage.comments.edited, null);
     assert.equal(panel.server.kinds()
       .includes("comment-change"), false);
-    // Its text shows again, instead of the field
     const root = panel.draw();
     assert.equal(find(root, "edit-save"), null);
     assert.ok([...walk(root)].some((node) => node.$.kind === "TextView" && node.$.args[1] === "Seen it too"));
