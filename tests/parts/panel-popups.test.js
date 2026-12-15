@@ -1,12 +1,12 @@
 import { describe, it } from "node:test";
-import { find, hover, working, press, send, text, walk } from "../host/elements.js";
+import { find, hover, press, send, text, walk } from "../host/elements.js";
 import { host } from "../host/herdr.js";
 import { ask } from "../../mods/linear-panel/channel.js";
 import { mountOverlay } from "../host/mount.js";
 import { BACK, CURRENT_CYCLE, at, issue, partial, settled, startPanel } from "../fixtures.js";
 import assert from "node:assert/strict";
-import { CHIP_PX, CHOICES_CHROME_PX, REQUESTS_KEY, ROW_PX, SPIN_MS, clickOn, enter, identifiers, row,
-  updates } from "./panel-helpers.js";
+import { CHIP_PX, CHOICES_CHROME_PX, REQUESTS_KEY, ROW_PX, BUSY_MS, clickOn, enter, identifiers, row,
+  updates, working } from "./panel-helpers.js";
 import { FRAME_CHROME_PX } from "../../mods/linear-panel/parts/menu.js";
 import { START_CHROME_PX } from "../../mods/linear-panel/parts/sizes.js";
 import { TextareaState } from "../host/gpui-base.js";
@@ -173,7 +173,7 @@ describe("requests from the popups", () => {
     assert.deepEqual(updates(panel.server).map((update) => update.ids), [["back-1"], ["back-2"]]);
   });
 
-  it("keeps the spinner of a change while a quiet reload ends", async () => {
+  it("keeps the busy look of a change while a quiet reload ends", async () => {
     const panel = await startPanel();
     panel.context.elapse();
     let release;
@@ -188,7 +188,7 @@ describe("requests from the popups", () => {
     panel.context.tick();
     await settled();
     await settled();
-    panel.context.elapse(SPIN_MS);
+    panel.context.elapse(BUSY_MS);
     assert.ok(working(panel.draw()));
     release();
     await panel.context.idle();
@@ -196,7 +196,7 @@ describe("requests from the popups", () => {
     assert.ok(!working(panel.draw()));
   });
 
-  it("gives up a change that does not answer, shows the failure, and stops its spinner", async () => {
+  it("gives up a change that does not answer, shows the failure, and ends its busy look", async () => {
     const panel = await startPanel();
     panel.context.elapse();
     const trackerFetch = host.fetch;

@@ -1,6 +1,6 @@
 import { Completed, Ordering, StateType } from "../enums.js";
 import { DAY_MS } from "./history.js";
-import { compareText } from "./text.js";
+import { DOT_SEPARATOR, compareText } from "./text.js";
 
 const DAYS_IN_MONTH = 30;
 const DAYS_IN_WEEK = 7;
@@ -130,7 +130,7 @@ export function filters(completed, now) {
 export function completedNote(completed, recency) {
   const period = COMPLETED_PERIODS[completed];
   return [period && `Showing issues completed ${period}`, recency && "Recent first"].filter(Boolean)
-    .join(" · ");
+    .join(DOT_SEPARATOR);
 }
 
 /**

@@ -5,6 +5,7 @@ import { host, reset } from "../host/herdr.js";
 import { mount, mountOverlay } from "../host/mount.js";
 import { BACK, CURRENT_CYCLE, FRAME, issue, partial } from "../fixtures.js";
 import { LABELS, OKR, SPEC, clickOn, openFixLoginPage, openPageWithLabels, pressLabel } from "./issue-page-helpers.js";
+import { updates } from "./panel-helpers.js";
 
 /** A row's bounds in the window, as Herdr passes them with a move of the pointer over the row. */
 const ROW = Object.freeze({ x: 905, y: 300, width: 220, height: 28 });
@@ -40,7 +41,7 @@ function moveOver(popup, id) {
 async function labelUpdates(panel) {
   panel.draw();
   await panel.context.idle();
-  return panel.server.asked.filter((request) => request.kind === "update").map((request) => request.variables.input);
+  return updates(panel.server).map((variables) => variables.input);
 }
 
 /**

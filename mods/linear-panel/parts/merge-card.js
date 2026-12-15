@@ -6,6 +6,9 @@ import { MERGE_COLORS, MERGE_ICONS, face } from "../marks.js";
 import { MergeStanding, initials, merges, reference, reviewedBy, standing, statusAge } from "../lib/merges.js";
 import { PENDING } from "../lib/lookups.js";
 import { textWidth } from "../lib/placement.js";
+import { DOT_SEPARATOR } from "../lib/text.js";
+import { CARD_LINE_HEIGHT_PX, CARD_PADDING_HEIGHT_PX, PENDING_FIGURE, TITLE_INDENT_PX, cardBox }
+  from "./list-tooltips.js";
 import { ICON_PX, Palette, Space } from "../style.js";
 
 /**
@@ -16,11 +19,8 @@ import { ICON_PX, Palette, Space } from "../style.js";
 const BLOCK_GAP_PX = Space.S;
 const BLOCK_HEIGHT_PX = 46;
 const CARD_MAX_WIDTH_PX = 360;
-const CARD_PADDING_WIDTH_PX = 12;
-const CARD_PADDING_HEIGHT_PX = 17;
 const DETAILS_GAP_PX = Space.XL;
 const FACTS_ROW_HEIGHT_PX = 22;
-const LINE_HEIGHT_PX = 20;
 const MORE_ROW_HEIGHT_PX = 26;
 const MOST_BLOCKS_SHOWN = 8;
 const REVIEWER_WIDTH_PX = 40;
@@ -28,17 +28,13 @@ const REVIEWER_WIDTH_PX = 40;
 const SINGLE_HEIGHT_PX = 67;
 /** The width of the mark and the author's face on either side of the title. */
 const TITLE_BESIDE_PX = 48;
-const TITLE_INDENT_PX = 22;
 const TITLE_WRAP_MARGIN_PX = 60;
-const FACT_SEPARATOR = " · ";
-/** The card shows this in place of the file count until the tracker's response arrives. */
-const PENDING_FIGURE = "…";
 
 /** @param {Merge} merge */
 function standingMark(merge) {
   const mergeStanding = standing(merge);
   return div()
-    .h(LINE_HEIGHT_PX)
+    .h(CARD_LINE_HEIGHT_PX)
     .flex_none()
     .flex()
     .items_center()
@@ -62,18 +58,18 @@ function heading(merge, titleLines, subtitle, theme) {
       .child(div()
         .flex_1()
         .min_w(0)
-        .h(LINE_HEIGHT_PX * titleLines)
+        .h(CARD_LINE_HEIGHT_PX * titleLines)
         .overflow_hidden()
         .when(titleLines === 1, (element) => element.truncate())
         .child(merge.title))
       .child(div()
-        .h(LINE_HEIGHT_PX)
+        .h(CARD_LINE_HEIGHT_PX)
         .flex_none()
         .flex()
         .items_center()
         .child(face(initials(merge.userLogin), Palette.AUTHOR_FACE_BLUE))),
     div()
-      .h(LINE_HEIGHT_PX)
+      .h(CARD_LINE_HEIGHT_PX)
       .flex_none()
       .pl(TITLE_INDENT_PX)
       .truncate()
@@ -121,7 +117,7 @@ export function mergeCardOf(panel, issue, merge, theme) {
 function singleCard(merge, details, isPending, theme) {
   const facts = [statusAge(merge, Date.now()), details ? `${details.files} files` : isPending && PENDING_FIGURE]
     .filter(Boolean)
-    .join(FACT_SEPARATOR);
+    .join(DOT_SEPARATOR);
   const added = details ? `+${details.added}` : "";
   const removed = details ? `-${details.removed}` : "";
   const reviewers = details?.reviewers ?? [];
@@ -130,13 +126,9 @@ function singleCard(merge, details, isPending, theme) {
   const changesWidth = details ? DETAILS_GAP_PX + textWidth(added) + textWidth(removed) : 0;
   const factsWidth = TITLE_INDENT_PX + textWidth(facts) + changesWidth + REVIEWER_WIDTH_PX * reviewers.length;
   const contentWidth = Math.max(TITLE_BESIDE_PX + titleWidth, TITLE_INDENT_PX + textWidth(subtitle), factsWidth);
-  const width = Math.ceil(Math.min(CARD_MAX_WIDTH_PX, CARD_PADDING_WIDTH_PX + contentWidth));
+  const { box, width } = cardBox(contentWidth, CARD_MAX_WIDTH_PX);
   const lines = titleWidth > width - TITLE_WRAP_MARGIN_PX ? 2 : 1;
-  const card = v_flex()
-    .w(width)
-    .px(6)
-    .pt(9)
-    .pb(8)
+  const card = box
     .children(heading(merge, lines, subtitle, theme))
     .child(h_flex()
       .h(FACTS_ROW_HEIGHT_PX)
@@ -168,7 +160,7 @@ function singleCard(merge, details, isPending, theme) {
           ? [svg(herdrIcon(HerdrIcon.CHECK))
             .size(12)
             .text_color(MERGE_COLORS[MergeStanding.OPEN])] : []))));
-  return { element: card, width, height: SINGLE_HEIGHT_PX + LINE_HEIGHT_PX * lines };
+  return { element: card, width, height: SINGLE_HEIGHT_PX + CARD_LINE_HEIGHT_PX * lines };
 }
 
 /**
@@ -185,22 +177,18 @@ function severalCard(list, detailsOf, theme) {
     reference(merge, true),
     reviewedBy((detailsOf(merge)?.reviewers ?? []).map((reviewer) => reviewer.name)),
   ].filter(Boolean)
-    .join(FACT_SEPARATOR);
+    .join(DOT_SEPARATOR);
   const blocks = shown.map((merge) => ({ merge, subtitle: subtitleOf(merge) }));
   const contentWidth = Math.max(...blocks.map(({ merge, subtitle }) =>
     Math.max(TITLE_BESIDE_PX + textWidth(merge.title), TITLE_INDENT_PX + textWidth(subtitle))));
-  const width = Math.ceil(Math.min(CARD_MAX_WIDTH_PX, CARD_PADDING_WIDTH_PX + contentWidth));
-  const card = v_flex()
-    .w(width)
-    .px(6)
-    .pt(9)
-    .pb(8)
+  const { box, width } = cardBox(contentWidth, CARD_MAX_WIDTH_PX);
+  const card = box
     .gap(BLOCK_GAP_PX)
     .children(blocks.map(({ merge, subtitle }) => v_flex()
       .flex_none()
       .children(heading(merge, 1, subtitle, theme))))
     .children(hiddenCount ? [div()
-      .h(LINE_HEIGHT_PX)
+      .h(CARD_LINE_HEIGHT_PX)
       .flex_none()
       .pl(TITLE_INDENT_PX)
       .text_color(theme.muted)

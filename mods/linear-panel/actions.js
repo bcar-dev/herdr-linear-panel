@@ -52,7 +52,7 @@ export async function copy(issues, what, context) {
   }
   context.write_to_clipboard(text);
   const { done } = required(copiesFor(issues.length).find((entry) => entry.what === what),
-    `a "${what}" copy of ${issues.length} issues`);
+    `a copy of ${issues.length} issues as`, what);
   notify({ title: `${done} · ${issuesLabel}`, timeout: TOAST_MS });
 }
 

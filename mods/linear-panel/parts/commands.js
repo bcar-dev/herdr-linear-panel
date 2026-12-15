@@ -5,16 +5,17 @@ import { closeWithParent, dismiss, projectMembersOf, submit } from "../channel.j
 import { Mark, Page, Property, RequestKind } from "../enums.js";
 import { ElementRole, FieldEvent } from "../herdr-names.js";
 import { Icon } from "../icon-names.js";
-import { glyph, keycaps } from "../controls.js";
+import { isMac } from "../tracker.js";
+import { glyph, keycaps, shortcutCaps } from "../controls.js";
 import { takeKeyboard } from "../focus.js";
 import { choiceRows } from "../lib/choices.js";
-import { KeyName, LIST_KEYS, noChordModifier, propertyKey, typedKey } from "../lib/keys.js";
+import { KeyName, LIST_KEYS, matches, propertyEntry } from "../lib/keys.js";
 import { commonCycles, commonEstimates } from "../lib/teams.js";
-import { issuesName } from "../lib/text.js";
-import { boxed, caption, rule, searchField } from "./menu.js";
+import { issuesCaption } from "../lib/text.js";
+import { FRAME_INSET_PX, caption, frame, rule, searchField } from "./menu.js";
 import { Height, Radius, Space, Text } from "../style.js";
-import { GROUP_TITLE_HEIGHT_PX, ROOM_UNDER_RULE_PX, RULE_THICKNESS_PX, INSET_PX, hasBreakBefore,
-  breaksHeight } from "./command-sizes.js";
+import { GROUP_TITLE_HEIGHT_PX, ROOM_UNDER_RULE_PX, RULE_THICKNESS_PX, hasBreakBefore, breaksHeight }
+  from "./command-sizes.js";
 import { SINGLE_DIGIT, rowIcon, commandLine } from "./command-rows.js";
 
 /**
@@ -37,8 +38,6 @@ const NUMBERED = Object.freeze([Property.STATUS, Property.PRIORITY, Property.ASS
 const NO_ONE_MATCHES = "No one matches";
 const ACTIONS_HEADING = "Actions";
 
-/** The separator between an issue's identifier and its title in the chip above the list. */
-const CHIP_SEPARATOR = " · ";
 const ElementId = Object.freeze({ LIST: "commands-list", RULE: "commands-rule", WINDOW: "commands" });
 
 /** The labels of the actions whose wording does not depend on the issues. */
@@ -200,7 +199,7 @@ export class Commands {
       .map((row) => ({
         label: row.label,
         note: row.note,
-        key: row.key,
+        shortcut: row.key ? { key: row.key } : null,
         mark: row.mark,
         group: row.group,
         title: row.title,
@@ -232,37 +231,37 @@ export class Commands {
       {
         label: ActionLabel.ASSIGN,
         icon: glyph(theme, Icon.ASSIGN),
-        ...propertyKey(Property.ASSIGN),
+        shortcut: propertyEntry(Property.ASSIGN),
         run: () => this.open(Property.ASSIGN),
       },
       {
         label: ActionLabel.UNASSIGN,
         icon: glyph(theme, Icon.UNASSIGN),
-        key: LIST_KEYS.UNASSIGN.key,
+        shortcut: LIST_KEYS.UNASSIGN,
         run: update({ assigneeId: null }),
       },
       {
         label: ActionLabel.STATUS,
         icon: glyph(theme, Icon.STATUS),
-        ...propertyKey(Property.STATUS),
+        shortcut: propertyEntry(Property.STATUS),
         run: () => this.open(Property.STATUS),
       },
       {
         label: `${this.verb(VerbField.PRIORITY)} priority…`,
         icon: glyph(theme, Icon.PRIORITY_HIGH),
-        ...propertyKey(Property.PRIORITY),
+        shortcut: propertyEntry(Property.PRIORITY),
         run: () => this.open(Property.PRIORITY),
       },
       ...(commonEstimates(teams).length ? [{
         label: `${this.verb(VerbField.ESTIMATE)} estimate…`,
         icon: glyph(theme, Icon.ESTIMATE),
-        ...propertyKey(Property.ESTIMATE),
+        shortcut: propertyEntry(Property.ESTIMATE),
         run: () => this.open(Property.ESTIMATE),
       }] : []),
       ...(commonCycles(teams).length ? [{
         label: ActionLabel.CYCLE,
         icon: glyph(theme, Icon.CYCLE),
-        ...propertyKey(Property.CYCLE),
+        shortcut: propertyEntry(Property.CYCLE),
         run: () => this.open(Property.CYCLE),
       }] : []),
     ];
@@ -283,8 +282,8 @@ export class Commands {
    */
   key(event, context) {
     const rows = this.rows;
-    const modifiers = event.modifiers;
-    const row = rows.find((candidate) => candidate.key === typedKey(event));
+    const mac = isMac();
+    const row = rows.find((candidate) => candidate.shortcut && matches(event, candidate.shortcut, mac));
     if (event.key === KeyName.DOWN) {
       this.highlightedRow = (this.highlightedRow + 1) % Math.max(1, rows.length);
       this.reveal(rows);
@@ -294,7 +293,7 @@ export class Commands {
     } else if (event.key === KeyName.ENTER) {
       rows[this.highlightedRow]?.run();
     } else if ((this.typed() === null || (NUMBERED.includes(this.page) && SINGLE_DIGIT.test(event.key)))
-      && noChordModifier(modifiers) && row) {
+      && row) {
       row.run();
     } else {
       return;
@@ -305,7 +304,6 @@ export class Commands {
 
   /** @private @param {Theme} theme */
   issueChip(theme) {
-    const [only] = this.targets;
     return h_flex()
       .flex_none()
       .min_w(0)
@@ -320,8 +318,7 @@ export class Commands {
         .bg(theme.raised)
         .text_size(Text.SMALL)
         .text_color(theme.muted)
-        .child(only && this.targets.length === 1 ? [only.identifier, only.title].join(CHIP_SEPARATOR)
-        : issuesName(this.targets)));
+        .child(issuesCaption(this.targets)));
   }
 
   /**
@@ -343,7 +340,7 @@ export class Commands {
       .text_color(theme.dim)
       .child(heading)
       .children(field && this.page !== Page.ACTIONS && !besideMenu
-        ? [keycaps(theme, propertyKey(/** @type {Property} */ (this.page)).caps)]
+        ? [keycaps(theme, shortcutCaps(propertyEntry(/** @type {Property} */ (this.page))))]
         : []);
   }
 
@@ -388,15 +385,8 @@ export class Commands {
     this.rows = this.choices(theme);
     const rows = this.rows;
     if (this.highlightedRow >= rows.length) this.highlightedRow = 0;
-    return boxed(theme, v_flex()
-      .id(ElementId.WINDOW)
-      .role(ElementRole.DIALOG)
-      .track_focus(this.handle)
-      .w_full()
+    return frame(theme, ElementId.WINDOW, this.handle, ElementRole.DIALOG)
       .when(!this.asPopup, (element) => element.h_full())
-      .min_h(0)
-      .p(INSET_PX))
-      .text_size(Text.BODY)
       .text_color(theme.foreground)
       .key_context(KEY_CONTEXT)
       .on_action(ESCAPE_ACTION, (_event, context) => this.escape(context))
@@ -406,7 +396,7 @@ export class Commands {
       .child(div()
         .id(ElementId.RULE)
         .h(RULE_THICKNESS_PX)
-        .mx(-INSET_PX)
+        .mx(-FRAME_INSET_PX)
         .mb(ROOM_UNDER_RULE_PX)
         .flex_none()
         .bg(theme.border))

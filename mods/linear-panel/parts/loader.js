@@ -1,16 +1,16 @@
 import { NoKey, RateLimited } from "../api.js";
-import { MIN_SPIN_MS, RELOAD_RESULT_MS } from "../config.js";
-import { ReloadPhase } from "./reload-look.js";
+import { MIN_BUSY_MS, RELOAD_RESULT_MS } from "../config.js";
+import { ReloadPhase } from "../enums.js";
 import { errorMessage } from "../lib/text.js";
 
 const MINUTE_MS = 60_000;
 const RATE_LIMIT_PAUSE_MS = 10 * MINUTE_MS;
 
 /**
- * Runs the loads of the panel's issues and holds the phase of the reload button. One load runs at a time. A load
- * requested meanwhile runs once the current one ends. The button shows its busy look for at least MIN_SPIN_MS, and as
- * long as a load or a change is under way. This file calls that look spinning, though nothing turns. The button then
- * shows how the load went for RELOAD_RESULT_MS. The panel passes in the load itself. This class draws nothing.
+ * Runs the loads of the panel's issues and its changes to them, and holds the phase of the reload button. One load
+ * runs at a time. A load requested meanwhile runs once the current one ends. The button shows its busy look for at
+ * least MIN_BUSY_MS, and as long as a load or a change is under way. The button then shows how the load and the
+ * changes went for RELOAD_RESULT_MS. The panel passes in the load itself. This class draws nothing.
  */
 export class Loader {
   hasQueuedReload = false;
@@ -19,14 +19,15 @@ export class Loader {
   loadedAt = 0;
   loading = false;
   needsKey = false;
-  spinning = false;
-  spinStartedAt = 0;
-  /** How the last spin ended, as a ReloadPhase, while the button shows it. Null otherwise. @type {string | null} */
-  result = null;
-  /** Counts the spins, so the timer of an old result does not clear a newer one. @private */
-  spins = 0;
-  /** Whether a change failed during this spin. The button then ends on a warning. @private */
+  /** The reload button's phase. @type {ReloadPhase} */
+  phase = ReloadPhase.IDLE;
+  /** @private */
+  busySince = 0;
+  /** Counts the busy stretches, so the timer of an old result does not clear a newer one. @private */
+  busyStretches = 0;
+  /** Whether a change failed during this busy stretch. The button then ends on a warning. @private */
   changeFailed = false;
+  /** @private */
   changesUnderWay = 0;
   /** Until this time the timer skips its reloads, because the tracker rate-limited the panel. */
   pausedUntil = 0;
@@ -36,82 +37,95 @@ export class Loader {
     this.load = load;
   }
 
-  startSpinner() {
-    if (this.spinning) return;
-    this.spinning = true;
-    this.spinStartedAt = Date.now();
-    this.result = null;
-    this.changeFailed = false;
-    this.spins++;
+  get busy() {
+    return this.phase === ReloadPhase.BUSY;
   }
 
-  /** Returns the ReloadPhase the reload button shows. */
-  reloadPhase() {
-    return this.spinning ? ReloadPhase.BUSY : this.result ?? ReloadPhase.IDLE;
+  /** @private */
+  startBusy() {
+    if (this.busy) return;
+    this.phase = ReloadPhase.BUSY;
+    this.busySince = Date.now();
+    this.changeFailed = false;
+    this.busyStretches++;
   }
 
   /**
-   * Ends the spin, and shows how the load went for RELOAD_RESULT_MS.
+   * Ends the busy look, and shows how the load went for RELOAD_RESULT_MS.
    * @param {Context} context
    * @private
    */
-  endSpin(context) {
-    this.spinning = false;
-    this.result = this.loadError || this.needsKey || this.changeFailed ? ReloadPhase.FAILED : ReloadPhase.DONE;
-    const spin = this.spins;
+  endBusy(context) {
+    this.phase = this.loadError || this.needsKey || this.changeFailed ? ReloadPhase.FAILED : ReloadPhase.DONE;
+    const stretch = this.busyStretches;
     context.timer.after(RELOAD_RESULT_MS, (later) => {
-      if (this.spins !== spin || this.spinning) return;
-      this.result = null;
+      if (this.busyStretches !== stretch) return;
+      this.phase = ReloadPhase.IDLE;
       later.notify();
     });
   }
 
   /**
-   * Stops the spinner once it has shown long enough, unless a load or a change is still under way. A quiet reload
-   * that ends must not hide the spinner of a change still under way.
+   * Ends the busy look once it has shown long enough, unless a load or a change is still under way. A quiet reload
+   * that ends must not end the busy look of a change still under way.
    * @param {Context} context
+   * @private
    */
-  stopSpinner(context) {
+  stopBusy(context) {
     const isIdle = () => !this.loading && !this.changesUnderWay;
-    if (!this.spinning || !isIdle()) return;
-    const remainingMs = this.spinStartedAt + MIN_SPIN_MS - Date.now();
+    if (!this.busy || !isIdle()) return;
+    const remainingMs = this.busySince + MIN_BUSY_MS - Date.now();
     if (remainingMs <= 0) {
-      this.endSpin(context);
+      this.endBusy(context);
       return;
     }
     context.timer.after(remainingMs, (context) => {
       if (!isIdle()) return;
-      this.endSpin(context);
+      this.endBusy(context);
       context.notify();
     });
   }
 
-  /** Notes a change that failed while the button spins. The button then ends on a warning instead of a check. */
-  noteFailedChange() {
-    if (this.spinning) this.changeFailed = true;
-  }
-
-  beginChange(quiet = false) {
-    if (!quiet) this.startSpinner();
+  /**
+   * Runs a change to the issues in the background. Unless `quiet`, the button shows its busy look from now on. The busy
+   * look lasts until the change ends, and with `readBack`, until the reload that then reads the change back ends too.
+   * The reload is quiet when the change is. A change that fails while the button is busy ends the busy look on a
+   * warning instead of a check. `work` fails by throwing, and `onFailure` receives the error before the reload starts.
+   * @param {Context} context
+   * @param {(context: Context) => Promise<unknown>} work
+   * @param {{ quiet?: boolean, readBack?: boolean, onFailure: (error: unknown) => void }} options
+   */
+  change(context, work, { quiet = false, readBack = false, onFailure }) {
+    if (!quiet) this.startBusy();
     this.changesUnderWay++;
-  }
-
-  endChange() {
-    this.changesUnderWay--;
+    context.spawn(async (context) => {
+      try {
+        await work(context);
+      } catch (error) {
+        if (this.busy) this.changeFailed = true;
+        onFailure(error);
+      } finally {
+        this.changesUnderWay--;
+        if (!readBack) this.stopBusy(context);
+        else if (quiet) this.reloadQuietly(context);
+        else this.reload(context);
+        context.notify();
+      }
+    });
   }
 
   /**
-   * Reloads the issues with the spinner. The handler of a click or a key that requests a reload must call
-   * `context.notify()` to show the spinner.
+   * Reloads the issues with the busy look. The handler of a click or a key that requests a reload must call
+   * `context.notify()` to show it.
    * @param {Context} context
    */
   reload(context) {
-    this.startSpinner();
+    this.startBusy();
     this.startLoad(context);
   }
 
   /**
-   * Reloads the issues without the spinner, for the reloads the user did not ask for: those of the timer, and those
+   * Reloads the issues without the busy look, for the reloads the user did not ask for: those of the timer, and those
    * that read back a change made on a page.
    * @param {Context} context
    */
@@ -156,8 +170,8 @@ export class Loader {
     if (this.hasQueuedReload) {
       this.hasQueuedReload = false;
       this.reloadQuietly(context);
-    } else if (this.spinning) {
-      this.stopSpinner(context);
+    } else if (this.busy) {
+      this.stopBusy(context);
     }
     context.notify();
   }

@@ -13,6 +13,7 @@ import { Palette, Radius, Text } from "../style.js";
 import { ElementId, PanelText } from "./panel-text.js";
 import { header } from "./panel-header.js";
 import { island } from "./island.js";
+import { failureNote, note } from "./panel-controls.js";
 import { totalButton, toolbar } from "./toolbar.js";
 
 /**
@@ -42,19 +43,6 @@ function widest(texts) {
 function pageOf(panel, theme, page) {
   const width = panel.frame ? panel.frame.width / zoom() : DEFAULT_PANEL_WIDTH_PX;
   return page.render(theme, width, (context) => panel.closeIssuePage(context));
-}
-
-/**
- * @param {string} text
- * @param {Color} color
- */
-function note(text, color) {
-  return div()
-    .flex_none()
-    .px(16)
-    .text_size(Text.SMALL)
-    .text_color(color)
-    .child(text);
 }
 
 /**
@@ -148,7 +136,6 @@ function withPointer(panel, element) {
  * @return {NativeElement[]}
  */
 function listView(panel, theme, sections) {
-  const failure = panel.requests.failureMessage;
   return [
     toolbar(panel, theme),
     h_flex()
@@ -157,10 +144,7 @@ function listView(panel, theme, sections) {
       .items_center()
       .child(totalButton(panel, theme, panel.store.issues[panel.view])),
     ...(panel.loader.loadError ? [note(panel.loader.loadError, theme.danger)] : []),
-    ...(failure ? [note(failure, theme.danger)
-      .id(ElementId.FAILED)
-      .cursor_pointer()
-      .on_click((_event, context) => { panel.requests.failureMessage = null; context.notify(); })] : []),
+    ...failureNote(panel, theme, ElementId.FAILED),
     list(panel, theme, sections),
     island(panel, theme),
   ];

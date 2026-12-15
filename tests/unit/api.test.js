@@ -4,6 +4,7 @@ import * as api from "../../mods/linear-panel/api.js";
 import { ask, latestRequest } from "../../mods/linear-panel/channel.js";
 import { readCache, writeCache } from "../../mods/linear-panel/lib/cache.js";
 import { composeIssue, keySetup, openPage } from "../../mods/linear-panel/tracker.js";
+import { checkedEndpoint } from "../../mods/linear-panel/transport.js";
 import { partial, tracker } from "../fixtures.js";
 import { host, reset } from "../host/herdr.js";
 
@@ -28,13 +29,13 @@ describe("the address of the API", () => {
   it("accepts https anywhere, and http only on the local machine", () => {
     for (const address of ["https://api.linear.app/graphql", "http://localhost:4747/graphql",
       "http://127.0.0.1/graphql", "http://[::1]:4747/graphql"]) {
-      assert.equal(api.checkedEndpoint(address), address);
+      assert.equal(checkedEndpoint(address), address);
     }
   });
 
   it("refuses any other address before the key is sent", async () => {
     for (const address of ["http://example.com/graphql", "ftp://localhost/x", "not an address"]) {
-      assert.throws(() => api.checkedEndpoint(address), /must be an https address/);
+      assert.throws(() => checkedEndpoint(address), /must be an https address/);
     }
     const server = connect();
     api.configure("http://example.com/graphql");

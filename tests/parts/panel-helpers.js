@@ -3,12 +3,17 @@ import { at, startPanel } from "../fixtures.js";
 import { MENU_RULE_HEIGHT_PX } from "../../mods/linear-panel/config.js";
 import { heightFor as choicesHeightFor, leadFor as choicesLeadFor }
   from "../../mods/linear-panel/parts/command-sizes.js";
+import { HALO_ID } from "../../mods/linear-panel/parts/reload-look.js";
 import { Height } from "../../mods/linear-panel/style.js";
 
 /** The key of the shared value that carries the popups' requests to the panel. */
 export const REQUESTS_KEY = "linear-panel.requests";
-/** A wait in milliseconds, longer than a spinner's shortest turn and shorter than a request's timeout. */
-export const SPIN_MS = 1000;
+/** A wait in milliseconds, longer than the reload button's shortest busy look and shorter than a request's timeout. */
+export const BUSY_MS = 1000;
+/** Returns whether the reload button shows that the panel is working, with a halo that fades in and out. */
+export function working(root) {
+  return [...walk(root)].some((node) => node.$.id === HALO_ID);
+}
 export function row(root, id) {
   return find(root, `issue-${id}`);
 }
@@ -19,9 +24,13 @@ export function iconOf(node, name) {
 export function identifiers(root) {
   return texts(find(root, "issues")).filter((piece) => /^[A-Z]+-\d+$/.test(piece));
 }
-export function updates(server) {
-  return server.asked.filter((request) => request.kind === "update")
+/** Returns the variables of the requests of a kind that the panel sent to the tracker. */
+export function sent(server, kind) {
+  return server.asked.filter((request) => request.kind === kind)
     .map((request) => request.variables);
+}
+export function updates(server) {
+  return sent(server, "update");
 }
 /** Gives the panel its place in the window, as the first move of the pointer over it does. */
 export function enter(panel) {

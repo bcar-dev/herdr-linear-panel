@@ -12,4 +12,9 @@ describe("required", () => {
     assert.throws(() => required(undefined, "the team's key"), /^Error: Missing the team's key$/);
     assert.throws(() => required(null, "the team's key"), /^Error: Missing the team's key$/);
   });
+
+  it("adds the detail that names which value is missing, in quotes", () => {
+    assert.throws(() => required(undefined, "the reply field of the thread", "c1"),
+      /^Error: Missing the reply field of the thread "c1"$/);
+  });
 });

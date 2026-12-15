@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { partial } from "../fixtures.js";
-import { PAGE_KEYS, PROPERTIES, capHeld, commandDown, copyCaps, copyShortcut, noChordModifier, pageShortcut, panelKey,
-  propertyKey, typedKey } from "../../mods/linear-panel/lib/keys.js";
+import { LIST_KEYS, PAGE_KEYS, PROPERTIES, capHeld, capsOf, commandDown, copyKeyOf, copyShortcut, matches,
+  noChordModifier, pageShortcut, panelKey, propertyEntry, propertyOf } from "../../mods/linear-panel/lib/keys.js";
 
 /**
  * Returns the event of a key pressed with the modifiers `held`.
@@ -14,10 +14,25 @@ function press(key, held = {}) {
   return partial({ key, modifiers: { platform: false, control: false, shift: false, alt: false, ...held } });
 }
 
-describe("typedKey", () => {
-  it("spells a shifted key in capitals", () => {
-    assert.equal(typedKey(press("e", { shift: true })), "E");
-    assert.equal(typedKey(press("e")), "e");
+describe("matches", () => {
+  it("needs the modifiers a shortcut names, and no other", () => {
+    assert.equal(matches(press("v", { shift: true }), LIST_KEYS.DISPLAY, true), true);
+    assert.equal(matches(press("v"), LIST_KEYS.DISPLAY, true), false);
+    assert.equal(matches(press("r", { shift: true }), LIST_KEYS.RELOAD, true), false);
+    assert.equal(matches(press("r", { alt: true }), LIST_KEYS.RELOAD, true), false);
+    assert.equal(matches(press("k", { platform: true, control: true }), LIST_KEYS.COMMANDS, true), false);
+  });
+
+  it("reads a letter in either case, and lets Shift be either way for a shortcut that allows both", () => {
+    assert.equal(matches(press("V", { shift: true }), LIST_KEYS.DISPLAY, true), true);
+    assert.equal(matches(press("x"), LIST_KEYS.TICK, true), true);
+    assert.equal(matches(press("X", { shift: true }), LIST_KEYS.TICK, true), true);
+  });
+
+  it("takes the command key from the platform", () => {
+    assert.equal(matches(press("k", { platform: true }), LIST_KEYS.COMMANDS, true), true);
+    assert.equal(matches(press("k", { control: true }), LIST_KEYS.COMMANDS, false), true);
+    assert.equal(matches(press("k", { control: true }), LIST_KEYS.COMMANDS, true), false);
   });
 });
 
@@ -55,19 +70,23 @@ describe("copyShortcut", () => {
 });
 
 describe("the shortcuts as shown", () => {
-  it("shows for each Copy entry the keys its shortcut is made of", () => {
-    assert.deepEqual(["id", "url", "everything", "markdown", "diffs"].map(copyCaps),
-      [["."], ["⇧", ","], ["⌥", "C"], ["⌥", "M"], ["⌥", "X"]]);
+  it("shows for each Copy entry the keys its shortcut is made of, by platform", () => {
+    /** @type {CopyWhat[]} */
+    const entries = ["id", "url", "everything", "markdown", "diffs"];
+    assert.deepEqual(entries.map((what) => capsOf(copyKeyOf(what), true)),
+      [["⌘", "."], ["⌘", "⇧", ","], ["⌘", "⌥", "C"], ["⌘", "⌥", "M"], ["⌘", "⌥", "X"]]);
+    assert.deepEqual(capsOf(copyKeyOf("markdown"), false), ["Ctrl", "Alt", "M"]);
   });
 
   it("gives each property the key the panel obeys for it", () => {
-    for (const { page, key } of PROPERTIES) {
-      const shift = key !== key.toLowerCase();
-      const action = panelKey(press(key.toLowerCase(), { shift }),
+    for (const { page, key, shift } of PROPERTIES) {
+      const action = panelKey(press(key, { shift }),
         { mac: true, viewCount: 2, hasTicked: false, hasHighlighted: true, canCopy: false });
       assert.deepEqual(action, { do: "choose", page });
+      assert.equal(propertyOf(press(key, { shift }), true), page);
     }
-    assert.deepEqual(propertyKey("estimate"), { key: "E", caps: ["⇧", "E"] });
+    assert.deepEqual(capsOf(propertyEntry("estimate"), true), ["⇧", "E"]);
+    assert.deepEqual(capsOf(PAGE_KEYS.TEAM, false), ["Ctrl", "⇧", "M"]);
   });
 });
 
@@ -101,6 +120,7 @@ describe("panelKey", () => {
     assert.deepEqual(actionFor("c"), { do: "compose" });
     assert.deepEqual(actionFor("r"), { do: "reload" });
     assert.equal(actionFor("c", { shift: true }), null);
+    assert.equal(actionFor("r", { shift: true }), null);
   });
 
   it("moves the lit row on the arrow keys, and opens its issue on Enter", () => {

@@ -17,6 +17,8 @@ export const Radius = Object.freeze({ MARK: 4, CHIP: 5, ROW: 6, CONTROL: 7, CARD
 
 /** The size most icons and marks take beside text. */
 export const ICON_PX = 14;
+/** The width of the border that `border_1()` draws, for sizes computed in code. */
+export const BORDER_PX = 1;
 /** The size of the top-bar button's logo, 16 pixels. The logo's picture fills its whole box. */
 export const BAR_ICON_PX = 16;
 
@@ -62,15 +64,10 @@ export const Palette = Object.freeze({
 });
 
 /**
- * Returns the theme the parts draw with, which holds Herdr's colors and some of the same colors named by purpose. The
- * result has `colors` as its prototype, not a copy of them, because the tests' stand-in theme is a Proxy and a copy
- * of a Proxy comes out empty.
+ * Returns the theme the parts draw with, which holds Herdr's colors and some of the same colors named by purpose.
  * @param {Record<string, string>} colors The theme's colors as Herdr gives them.
  * @return {Theme}
  */
 export function withPurposes(colors) {
-  return Object.assign(Object.create(colors), {
-    danger: colors.ansi1,
-    success: colors.done,
-  });
+  return /** @type {Theme} */ ({ ...colors, danger: colors.ansi1, success: colors.done });
 }

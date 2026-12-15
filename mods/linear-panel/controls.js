@@ -5,7 +5,7 @@ import { ElementRole } from "./herdr-names.js";
 import { HerdrIcon } from "./icon-names.js";
 import { isMac } from "./tracker.js";
 import { mix } from "./lib/color.js";
-import { Keycap } from "./lib/keys.js";
+import { capsOf } from "./lib/keys.js";
 import { Height, Palette, Radius, Space, Text } from "./style.js";
 
 const CHEVRON_PX = 12;
@@ -47,10 +47,20 @@ export function keycaps(theme, keys, isHeld = () => false) {
     }));
 }
 
-/** @param {string[]} keys */
-export function chordCaps(keys) {
-  if (isMac()) return [Keycap.COMMAND, ...keys];
-  return [Keycap.CTRL, ...keys.map((key) => (key === Keycap.OPTION ? Keycap.ALT : key))];
+/**
+ * Returns the keycaps of a shortcut on this system.
+ * @param {Shortcut} shortcut
+ */
+export function shortcutCaps(shortcut) {
+  return capsOf(shortcut, isMac());
+}
+
+/**
+ * Returns the tooltip of a control that a shortcut also runs: its label and the shortcut's keycaps.
+ * @param {Shortcut & { tooltip: string }} shortcut
+ */
+export function shortcutTooltip(shortcut) {
+  return { label: shortcut.tooltip, caps: shortcutCaps(shortcut) };
 }
 
 /**
@@ -144,9 +154,10 @@ export function activeColor(theme, isOn) {
 /**
  * @param {Theme} theme
  * @param {string} name
+ * @param {number} [size]
  */
-export function glyph(theme, name) {
+export function glyph(theme, name, size = GLYPH_SIZE_PX) {
   return svg(icon(name))
-    .size(GLYPH_SIZE_PX)
+    .size(size)
     .text_color(theme.muted);
 }

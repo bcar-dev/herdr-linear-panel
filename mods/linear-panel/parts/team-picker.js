@@ -3,7 +3,7 @@ import { InputState } from "gpui-base";
 import { ask, dismiss, submit } from "../channel.js";
 import { RequestKind } from "../enums.js";
 import { ElementRole, FieldEvent } from "../herdr-names.js";
-import { chordCaps } from "../controls.js";
+import { shortcutCaps } from "../controls.js";
 import { takeKeyboard } from "../focus.js";
 import { teamMark } from "../marks.js";
 import { caption, frame, item, rule, searchRow } from "./menu.js";
@@ -111,7 +111,7 @@ export class TeamPicker {
     /** @param {MyTeam} team */
     const label = (team) => (issue ? moveLabel(theme, team) : composeLabel(theme, team));
     return frame(theme, PICKER_ID, this.handle, ElementRole.LIST_BOX)
-      .children(issue ? [searchRow(theme, this.input, chordCaps(PAGE_KEYS.TEAM.caps)), rule(theme)]
+      .children(issue ? [searchRow(theme, this.input, shortcutCaps(PAGE_KEYS.TEAM)), rule(theme)]
       : [caption(theme, Placeholder.COMPOSE)])
       .children(shown.map((team) =>
         item(theme, team.key, label(team), () => this.choose(team), issue ? team.id === issue.team.id : false)));

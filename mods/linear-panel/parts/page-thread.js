@@ -9,7 +9,7 @@ import { memberName } from "../lib/teams.js";
 import { markdownView } from "./markdown-view.js";
 import { Space, Text } from "../style.js";
 import { ElementId, IdPrefix, PageText } from "./page-names.js";
-import { PAGE_BUTTON_GLYPH_PX, PAGE_BUTTON_PX, faceOf, pressFocuses } from "./page-look.js";
+import { PAGE_BUTTON_GLYPH_PX, PAGE_BUTTON_PX, edgeColor, faceOf, pageBox, pressFocuses } from "./page-look.js";
 
 /** @typedef {import("./issue-page.js").Field} Field */
 
@@ -125,7 +125,7 @@ function drawComment(page, theme, comment, isFirst) {
     .pb(10)
     .gap(Space.M)
     .when(!isFirst, (element) => element.border_t(1)
-      .border_color(page.edgeColor(theme)))
+      .border_color(edgeColor(theme)))
     .child(h_flex()
       .gap(Space.M)
       .items_center()
@@ -165,14 +165,14 @@ function drawComment(page, theme, comment, isFirst) {
  * @param {PageComment[]} thread
  */
 export function drawThread(page, theme, rootId, thread) {
-  const replyField = required(page.comments.replies.get(rootId), `the reply field of the thread "${rootId}"`);
-  return page.box(theme, v_flex()
+  const replyField = required(page.comments.replies.get(rootId), "the reply field of the thread", rootId);
+  return pageBox(theme, v_flex()
     .flex_none()
     .mt(10))
     .children(thread.map((comment, nth) => drawComment(page, theme, comment, nth === 0)))
     .child(div()
       .h(1)
       .flex_none()
-      .bg(page.edgeColor(theme)))
+      .bg(edgeColor(theme)))
     .child(drawComposerRow(page, theme, `${IdPrefix.REPLY}${rootId}`, replyField, rootId, true));
 }

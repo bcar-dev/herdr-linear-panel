@@ -1,12 +1,15 @@
 import { div, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { HEADER_HEIGHT_PX, logo } from "../config.js";
+import { ReloadPhase } from "../enums.js";
 import { Icon } from "../icon-names.js";
+import { pillRow, shortcutCaps } from "../controls.js";
 import { NAME, openApp } from "../tracker.js";
 import { isDark } from "../lib/color.js";
 import { LIST_KEYS } from "../lib/keys.js";
 import { Height, ICON_PX, Space } from "../style.js";
 import { ElementId, PanelText } from "./panel-text.js";
+import { phaseColor, phaseGlyph, reloadHalo } from "./reload-look.js";
 
 /** @typedef {import("./panel-view.js").DrawnPanel} DrawnPanel */
 
@@ -15,13 +18,17 @@ import { ElementId, PanelText } from "./panel-text.js";
  * @param {Theme} theme
  */
 export function reloadButton(panel, theme) {
+  const { phase } = panel.loader;
+  const tint = phaseColor(theme, phase);
   return panel.iconButton(theme, {
     id: ElementId.RELOAD,
     label: PanelText.RELOAD,
-    caps: LIST_KEYS.RELOAD.caps,
-    name: Icon.REFRESH,
+    caps: shortcutCaps(LIST_KEYS.RELOAD),
+    name: phaseGlyph(phase, Icon.REFRESH),
+    tint,
+    decorate: (circle) => (phase === ReloadPhase.BUSY && tint ? circle.relative()
+      .child(reloadHalo(tint, Height.ICON_BUTTON)) : circle),
     action: (context) => { panel.refresh(context); context.notify(); },
-    phase: panel.loader.reloadPhase(),
   });
 }
 
@@ -30,18 +37,8 @@ export function reloadButton(panel, theme) {
  * @param {Theme} theme
  */
 export function header(panel, theme) {
-  const home = div()
-    .id(ElementId.HOME)
-    .h(Height.ROW)
-    .px(8)
-    .gap(Space.S)
-    .flex_none()
-    .flex()
-    .items_center()
-    .rounded_full()
-    .cursor_pointer()
+  const home = pillRow(theme, ElementId.HOME, Height.ROW, { px: 8, gap: Space.S })
     .font_semibold()
-    .hover((style) => style.bg(theme.hover))
     .on_click(() => { openApp(); });
   return h_flex()
     .h(HEADER_HEIGHT_PX)

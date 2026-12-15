@@ -121,11 +121,6 @@ export function text(root) {
   return texts(root).join(" ");
 }
 
-/** Returns whether the reload button shows that the panel is working, with a halo that fades in and out. */
-export function working(root) {
-  return [...walk(root)].some((node) => node.$.id === "reload-halo");
-}
-
 /** Returns the file names of the icons under an element, without folder or extension. */
 export function icons(root) {
   return [...walk(root)].filter((node) => node.$.kind === "svg")

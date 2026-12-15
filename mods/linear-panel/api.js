@@ -6,7 +6,7 @@ import { ISSUES, TEAMS, COMMENT, COMMENT_DELETE, COMMENT_RESOLVE, COMMENT_UNRESO
 import { listAt, allNodes, request } from "./transport.js";
 
 export { CACHE_SHAPE, ISSUES_PER_VIEW } from "./queries.js";
-export { NoKey, RateLimited, checkedEndpoint, configure } from "./transport.js";
+export { NoKey, RateLimited, configure } from "./transport.js";
 
 /**
  * The path to each list in an answer, for the error that names a missing list. A connection's path leaves out the

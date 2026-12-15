@@ -58,7 +58,7 @@ const STATUS_ICONS = Object.freeze({
  */
 export function startedIcon(fraction) {
   const eighths = Math.min(PIE_EIGHTHS - 1, Math.max(1, Math.round(fraction * PIE_EIGHTHS) || 1));
-  return required(STARTED_ICONS[eighths - 1], `the started icon of ${eighths} eighths`);
+  return required(STARTED_ICONS[eighths - 1], "the started icon for eighths", eighths);
 }
 
 /**

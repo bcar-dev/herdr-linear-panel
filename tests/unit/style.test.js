@@ -84,8 +84,8 @@ it("takes every fixed color from the palette in style.js", () => {
  * margin. These three sit in a box of fixed width or in a column, where the margin is safe.
  */
 const SAFE_NEGATIVE_MARGINS = [
-  "mods/linear-panel/parts/commands.js: .mx(-INSET_PX)",
-  "mods/linear-panel/parts/issue-page.js: .mx(-LINE_PADDING_X_PX)",
+  "mods/linear-panel/parts/commands.js: .mx(-FRAME_INSET_PX)",
+  "mods/linear-panel/parts/page-look.js: .mx(-LINE_PADDING_X_PX)",
   "mods/linear-panel/marks.js: .ml(-half)",
 ];
 

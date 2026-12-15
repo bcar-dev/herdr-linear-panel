@@ -1,11 +1,11 @@
 import { click, find, send } from "../host/elements.js";
-import { BACK, CURRENT_CYCLE, at, clickRow, issue, mergeRequest, startPanel } from "../fixtures.js";
+import { ADA, BACK, CURRENT_CYCLE, at, clickRow, issue, mergeRequest, startPanel } from "../fixtures.js";
 
 /** The made-up comments that the issue page's tests share. */
 export const COMMENTS = [
   { id: "c1", body: "Seen it too", createdAt: "2026-11-21T10:00:00.000Z", parent: null, botActor: null,
     url: "https://tracker.test/c1", resolvedAt: null,
-    user: { id: "ada", name: "Ada Lopez", displayName: "ada", initials: "AL", avatarBackgroundColor: null } },
+    user: ADA },
   { id: "c2", body: "Same here", createdAt: "2026-11-21T11:00:00.000Z", parent: { id: "c1" }, botActor: null,
     url: "u2", resolvedAt: null, user: null },
 ];

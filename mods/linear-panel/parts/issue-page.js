@@ -1,19 +1,17 @@
 import { div } from "gpui-kit";
 import { v_flex, InputState, ScrollHandle } from "gpui-base";
-import { popupAnchorId } from "../channel.js";
 import { PROPERTY_COLUMNS } from "../config.js";
 import { RequestKind, Side } from "../enums.js";
-import { ElementRole, Easing, FieldEvent, Motion, MouseButton } from "../herdr-names.js";
-import { pillRow } from "../controls.js";
+import { Easing, FieldEvent, Motion, MouseButton } from "../herdr-names.js";
 import { zoom } from "../focus.js";
-import { mix } from "../lib/color.js";
 import { merges } from "../lib/merges.js";
 import { Comments, NEW_THREAD } from "./comments.js";
 import { markdownView } from "./markdown-view.js";
-import { Height, Radius, Text } from "../style.js";
+import { Text } from "../style.js";
 import { ElementId, PageText } from "./page-names.js";
-import { LINE_GAP_PX, LINE_PADDING_X_PX } from "./page-look.js";
+import { pageBox } from "./page-look.js";
 import { drawHeader } from "./page-header.js";
+import { failureNote } from "./panel-controls.js";
 import { drawProperties, drawDetails, drawLabels } from "./page-properties.js";
 import { drawDiffs } from "./page-diffs.js";
 import { drawComposerRow, drawThread } from "./page-thread.js";
@@ -31,9 +29,9 @@ import { drawComposerRow, drawThread } from "./page-thread.js";
  * noted bounds when the layout changes.
  */
 const LAYOUT_KEY_SEPARATOR = "|";
-const EDGE_RAISED_MIX = 0.7;
+/** The space between the page's header and the message of a change that failed. */
+const FAILURE_GAP_PX = 6;
 const SCROLL_ID = "page-scroll";
-const SURFACE_RAISED_MIX = 0.4;
 export const SLIDE_MS = 220;
 
 /**
@@ -135,7 +133,7 @@ export class IssuePage {
     if (this.detailsOpen) {
       this.panel.loadStatusHistory(issue, context);
       if (merges(issue).length) this.panel.loadMergeDetails(issue, context);
-      if (cycle && Date.parse(cycle.startsAt) > Date.now()) this.panel.loadPlannedPoints(cycle, context);
+      if (cycle) this.panel.loadPlannedPoints(cycle, context);
     }
     context.notify();
   }
@@ -172,60 +170,8 @@ export class IssuePage {
     return isOutOfSight ? undefined : bounds;
   }
 
-  /**
-   * @param {Theme} theme
-   * @param {string} text
-   */
-  heading(theme, text) {
-    return div()
-      .flex_none()
-      .pt(14)
-      .pb(5)
-      .role(ElementRole.HEADING)
-      .text_size(Text.SMALL)
-      .text_color(theme.muted)
-      .child(text);
-  }
-
-  /**
-   * Builds a line of the page. `self_start` makes the line as wide as its content, so a tooltip beside the line sits
-   * at the content's end.
-   * @param {Theme} theme
-   * @param {string} id
-   */
-  pageLine(theme, id) {
-    return pillRow(theme, id, Height.ROW, { px: LINE_PADDING_X_PX, gap: LINE_GAP_PX })
-      .self_start()
-      .max_w_full()
-      .mx(-LINE_PADDING_X_PX)
-      .text_size(Text.LARGE)
-      .when(popupAnchorId() === id, (row) => row.bg(theme.hover));
-  }
-
   tooltipSide() {
     return this.columns > 1 ? Side.BELOW : Side.RIGHT;
-  }
-
-  /** @param {Theme} theme */
-  surfaceColor(theme) {
-    return mix(theme.background, theme.raised, SURFACE_RAISED_MIX);
-  }
-
-  /**
-   * @param {Theme} theme
-   * @param {NativeElement} element
-   */
-  box(theme, element) {
-    return element.rounded(Radius.CONTROL)
-      .border_1()
-      .border_color(this.edgeColor(theme))
-      .bg(this.surfaceColor(theme))
-      .shadow_sm();
-  }
-
-  /** @param {Theme} theme */
-  edgeColor(theme) {
-    return mix(this.surfaceColor(theme), theme.raised, EDGE_RAISED_MIX);
   }
 
   /**
@@ -241,24 +187,6 @@ export class IssuePage {
       this.layoutKey = layoutKey;
       this.notedBounds.clear();
     }
-  }
-
-  /**
-   * @param {Theme} theme
-   * @private
-   */
-  failureLine(theme) {
-    const message = this.panel.requests.failureMessage;
-    return message ? [div()
-      .id(ElementId.FAILED)
-      .flex_none()
-      .px(16)
-      .pt(6)
-      .text_size(Text.SMALL)
-      .text_color(theme.danger)
-      .cursor_pointer()
-      .on_click((_event, context) => { this.panel.requests.failureMessage = null; context.notify(); })
-      .child(message)] : [];
   }
 
   /**
@@ -302,7 +230,7 @@ export class IssuePage {
         .text_size(Text.SMALL)
         .text_color(theme.dim)
         .child(PageText.LOADING)))
-      .child(this.box(theme, v_flex()
+      .child(pageBox(theme, v_flex()
         .flex_none()
         .mt(12))
         .child(drawComposerRow(this, theme, ElementId.COMPOSER, this.comments.composer, NEW_THREAD)));
@@ -335,7 +263,8 @@ export class IssuePage {
       })
       .on_mouse_up(MouseButton.LEFT, (_event, context) => context.stop_propagation())
       .child(drawHeader(this, theme, issue, close))
-      .children(this.failureLine(theme))
+      .children(failureNote(this.panel, theme, ElementId.FAILED)
+        .map((line) => line.pt(FAILURE_GAP_PX)))
       .child(this.scrolledContent(theme, issue));
   }
 }

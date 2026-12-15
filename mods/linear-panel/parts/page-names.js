@@ -1,6 +1,10 @@
 import { Property } from "../enums.js";
 
 export const ADD_LABEL_BUTTON_ID = "page-add-label";
+/** The headings of the page's sections. */
+export const Heading = Object.freeze({
+  DETAILS: "Details", DIFFS: "Diffs", LABELS: "Labels", PROPERTIES: "Properties",
+});
 export const ADD_LABEL_LINE_ID = "page-add";
 /** The page's property lines. The page has one line per Property and one line for the team. */
 export const PageLine = Object.freeze({ ...Property, TEAM: "team" });

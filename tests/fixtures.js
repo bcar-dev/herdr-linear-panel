@@ -13,7 +13,7 @@ function state(id, name, type, position) {
   return { id, name, type, position, color: `#${type}` };
 }
 /** @type {Member} */
-const ADA = { id: "ada", name: "Ada Lopez", displayName: "ada", initials: "AL", avatarBackgroundColor: null };
+export const ADA = { id: "ada", name: "Ada Lopez", displayName: "ada", initials: "AL", avatarBackgroundColor: null };
 /** @type {Member} */
 const ME = { id: "me", name: "Me Myself", displayName: "me", initials: "MM", avatarBackgroundColor: "#123456" };
 

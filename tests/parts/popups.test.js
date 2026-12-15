@@ -4,7 +4,7 @@ import { click, field, find, focuses, hover, icons, press, send, text, texts, wa
 import { host, reset } from "../host/herdr.js";
 import { mount } from "../host/mount.js";
 import { latestRequest, writeProjectMembers } from "../../mods/linear-panel/channel.js";
-import { BACK, FRAME, WEB, sampleIssues, settled } from "../fixtures.js";
+import { ADA, BACK, FRAME, WEB, sampleIssues, settled } from "../fixtures.js";
 import { FOCUS_RETRY_MS } from "../../mods/linear-panel/focus.js";
 import { CHIP_PX, CHOICES_CHROME_PX, FIRST_CHOICE_LEAD_PX, ROW_PX, RULE_PX } from "./panel-helpers.js";
 import { FRAME_CHROME_PX } from "../../mods/linear-panel/parts/menu.js";
@@ -696,8 +696,7 @@ describe("command window", () => {
 
 describe("the assignee page in blocks", () => {
   it("sets apart No assignee and the assignee, then the project's members and the team's, each under its title", () => {
-    writeProjectMembers({ "project-1": [{ id: "ada", name: "Ada Lopez", displayName: "ada", initials: "AL",
-      avatarBackgroundColor: null }] });
+    writeProjectMembers({ "project-1": [ADA] });
     const inProject = { ...fixLogin, project: { id: "project-1", name: "Payroll" },
       assignee: { id: "me", name: "Me Myself", displayName: "me", initials: "MM", avatarBackgroundColor: null } };
     const commands = mount({ part: "commands", targets: [inProject], teams: [BACK], page: "assign", myId: "me",

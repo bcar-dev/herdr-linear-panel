@@ -7,6 +7,7 @@ import { RELOAD_EVERY_MS } from "../config.js";
 import { RequestKind, Totals } from "../enums.js";
 import { isMac, openPage } from "../tracker.js";
 import { focusSoon } from "../focus.js";
+import { isUpcoming } from "../lib/cycles.js";
 import { Drag } from "../lib/drag.js";
 import { filters, groups } from "../lib/listing.js";
 import { commandDown } from "../lib/keys.js";
@@ -102,7 +103,7 @@ export class Panel {
   }
 
   /**
-   * Loads the issues while the panel shows. The first load shows the spinner, and each later load runs without it.
+   * Loads the issues while the panel shows. The first load shows the busy look, and each later load runs without it.
    * @param {Context} context
    */
   poll(context) {
@@ -287,11 +288,13 @@ export class Panel {
   }
 
   /**
-   * Loads the points planned in an upcoming cycle, for the cycle's tooltip.
+   * Loads the points planned in an upcoming cycle, for the cycle's tooltip. A cycle that has started shows its progress
+   * instead, so nothing loads for it.
    * @param {Cycle} cycle
    * @param {Context} context
    */
   loadPlannedPoints(cycle, context) {
+    if (!isUpcoming(cycle, Date.now())) return;
     this.requests.settle(this.store.loadPlannedPoints(cycle, this.loader.loadedAt), LoadName.PLANNED_POINTS,
       context);
   }

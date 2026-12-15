@@ -4,13 +4,13 @@ import { herdrIcon } from "../config.js";
 import { ElementRole } from "../herdr-names.js";
 import { HerdrIcon } from "../icon-names.js";
 import { chevron, keycaps, pillRow } from "../controls.js";
-import { Height, Radius, Space, Text } from "../style.js";
+import { BORDER_PX, Height, Radius, Space, Text } from "../style.js";
 
-const BORDER_PX = 1;
-const FRAME_INSET_PX = 5;
+export const FRAME_INSET_PX = 5;
 /** The height the frame adds around its rows. It is the padding and the border, at the top and at the bottom. */
 export const FRAME_CHROME_PX = 2 * (FRAME_INSET_PX + BORDER_PX);
 const SEARCH_ROW_HEIGHT_PX = 34;
+const TICK_PX = 13;
 /** A choice's id is ITEM followed by the id the menu gives it, and an entry's id is ENTRY followed by that id. */
 const IdPrefix = Object.freeze({ ENTRY: "entry-", ITEM: "item-" });
 
@@ -64,10 +64,18 @@ export function item(theme, id, label, action, isTicked) {
       .gap(Space.M)
       .items_center()
       .children(label))
-    .when(Boolean(isTicked), (element) => element.child(svg(herdrIcon(HerdrIcon.CHECK))
-      .size(13)
-      .flex_none()
-      .text_color(theme.muted)));
+    .when(Boolean(isTicked), (element) => element.child(tick(theme)));
+}
+
+/**
+ * Draws the check at the end of a row whose choice is ticked.
+ * @param {Theme} theme
+ */
+export function tick(theme) {
+  return svg(herdrIcon(HerdrIcon.CHECK))
+    .size(TICK_PX)
+    .flex_none()
+    .text_color(theme.muted);
 }
 
 /**

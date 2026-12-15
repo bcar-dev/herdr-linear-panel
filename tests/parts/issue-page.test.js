@@ -7,7 +7,7 @@ import { Store } from "../../mods/linear-panel/parts/store.js";
 import { FRAME, at, clickRow, partial, startPanel } from "../fixtures.js";
 import assert from "node:assert/strict";
 import { fixLogin, slideIn, openFixLoginPage, clickOn } from "./issue-page-helpers.js";
-import { enter } from "./panel-helpers.js";
+import { enter, working } from "./panel-helpers.js";
 import { KEYCAP_MIN_WIDTH_PX } from "../../mods/linear-panel/controls.js";
 
 /**
@@ -570,28 +570,26 @@ describe("a change made from the page", () => {
     ask({ ids: ["back-1"], kind: "update", input: { priority: 2 } });
     return panel.draw();
   };
-  const hasSpinner = (root) => [...walk(root)].some((node) => node.$.id === "reload-halo");
-
-  it("reloads in the background: no spinner, and the issue is read again", async () => {
+  it("reloads in the background: no busy look, and the issue is read again", async () => {
     const panel = await openFixLoginPage();
     slideIn(panel);
-    assert.equal(hasSpinner(change(panel)), false);
+    assert.equal(working(change(panel)), false);
     await panel.context.idle();
-    assert.equal(hasSpinner(panel.draw()), false);
+    assert.equal(working(panel.draw()), false);
     assert.deepEqual(panel.server.kinds()
       .slice(-2), ["update", "issues"]);
   });
 
-  it("shows the spinner for a change made from the list", async () => {
+  it("shows the busy look for a change made from the list", async () => {
     const panel = await startPanel({ issues: [fixLogin()] });
-    assert.equal(hasSpinner(change(panel)), true);
+    assert.equal(working(change(panel)), true);
   });
 
   it("does the same for the labels, which are changes too", async () => {
     const panel = await openFixLoginPage();
     slideIn(panel);
     ask({ ids: ["back-1"], kind: "update", input: { addedLabelIds: ["l-okr"] } });
-    assert.equal(hasSpinner(panel.draw()), false);
+    assert.equal(working(panel.draw()), false);
     await panel.context.idle();
     assert.deepEqual(panel.server.kinds()
       .slice(-2), ["update", "issues"]);

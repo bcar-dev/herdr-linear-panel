@@ -1,11 +1,11 @@
 import { describe, it } from "node:test";
-import { click, find, working, press, text, texts } from "../host/elements.js";
-import { host } from "../host/herdr.js";
+import { click, find, press, text, texts } from "../host/elements.js";
+import { host, theme } from "../host/herdr.js";
 import { ask, projectMembersOf } from "../../mods/linear-panel/channel.js";
 import { CACHE_SHAPE } from "../../mods/linear-panel/api.js";
 import { BACK, CURRENT_CYCLE, clickRow, issue, sampleIssues, settled, startPanel, tracker } from "../fixtures.js";
 import assert from "node:assert/strict";
-import { iconOf, identifiers, clickOn, startWithoutKey } from "./panel-helpers.js";
+import { iconOf, identifiers, clickOn, startWithoutKey, working } from "./panel-helpers.js";
 import { Palette, withPurposes } from "../../mods/linear-panel/style.js";
 
 const MINUTE_MS = 60_000;
@@ -144,8 +144,7 @@ describe("loading", () => {
   it("draws the check that ends a load in a darker green on a light theme", async () => {
     const panel = await startPanel();
     panel.context.elapse();
-    const light = withPurposes(/** @type {Theme} */ (new Proxy({},
-      { get: (_colors, name) => (name === "background" ? "#ffffff" : `theme.${String(name)}`) })));
+    const light = withPurposes({ ...theme(), background: Palette.WHITE });
     const checkColor = (root) => iconOf(find(root, "reload"), "check").$.style.text_color;
     assert.equal(checkColor(panel.view.part.render(light, panel.context)), Palette.RELOAD_DONE_GREEN_ON_LIGHT);
     assert.equal(checkColor(panel.draw()), Palette.RELOAD_DONE_GREEN);

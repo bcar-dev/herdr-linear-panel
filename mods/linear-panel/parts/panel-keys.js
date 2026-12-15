@@ -17,12 +17,11 @@ import { isMac } from "../tracker.js";
  * @param {Context} context
  */
 export function issuePageKey(panel, page, event, context) {
-  const { modifiers } = event;
   const mac = isMac();
   const isTyping = page.focusedFieldCount > 0;
   const issue = page.current();
   const copyWhat = copyShortcut(event, mac);
-  const property = propertyOf(event);
+  const property = propertyOf(event, mac);
   const shortcut = pageShortcut(event, mac);
   if (event.key === KeyName.ESCAPE && !isTyping) {
     panel.closeIssuePage(context);
@@ -30,7 +29,7 @@ export function issuePageKey(panel, page, event, context) {
     panel.openers.pickTeamByKey(issue);
   } else if (!isTyping && copyWhat && PAGE_COPY_ORDER.includes(copyWhat)) {
     panel.requests.perform({ kind: RequestKind.COPY, ids: [page.issue.id], what: copyWhat }, context);
-  } else if (!isTyping && !modifiers.control && !modifiers.alt && !modifiers.platform && property) {
+  } else if (!isTyping && property) {
     panel.openers.pickByKey(issue, property);
   } else if (!isTyping && shortcut === PAGE_KEYS.LABELS) {
     panel.openers.chooseLabelsByKey(issue, context);

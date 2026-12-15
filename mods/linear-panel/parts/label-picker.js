@@ -6,7 +6,7 @@ import { RequestKind } from "../enums.js";
 import { ElementRole, FieldEvent } from "../herdr-names.js";
 import { HerdrIcon } from "../icon-names.js";
 import { openLabels } from "../popups.js";
-import { chevron, pillRow } from "../controls.js";
+import { chevron, pillRow, shortcutCaps } from "../controls.js";
 import { takeKeyboard } from "../focus.js";
 import { labelMark } from "../marks.js";
 import { FREQUENT_TITLE, blocks, childrenOf, groupOf, matching, placeholderFor, appliedRows } from "../lib/labels.js";
@@ -211,7 +211,7 @@ export class LabelPicker {
     return frame(theme, ElementId.PICKER, this.handle, ElementRole.LIST_BOX)
       .on_mouse_move(this.pages.noteMenuBounds)
       .on_size_change((_size, context) => this.pages.followZoom(context))
-      .child(searchRow(theme, this.input, PAGE_KEYS.LABELS.caps))
+      .child(searchRow(theme, this.input, shortcutCaps(PAGE_KEYS.LABELS)))
       .child(rule(theme))
       .child(found ? list.children(found.map((label) => this.row(theme, label, labels, true)))
       : list.children([

@@ -1,5 +1,5 @@
 import { Completed, CopyWhat, Ordering, ViewKey } from "./enums.js";
-import { copyCaps } from "./lib/keys.js";
+import { copyKeyOf } from "./lib/keys.js";
 import { required } from "./lib/required.js";
 
 /**
@@ -32,7 +32,7 @@ export function logo(onDark) {
   return `mods/${MOD}/brand/${onDark ? LogoFile.ON_DARK : LogoFile.ON_LIGHT}.svg`;
 }
 
-export const MIN_SPIN_MS = 600;
+export const MIN_BUSY_MS = 600;
 /** How long the reload button shows its check, or its warning, once the panel has loaded. */
 export const RELOAD_RESULT_MS = 700;
 export const RELOAD_EVERY_MS = 60_000;
@@ -183,8 +183,8 @@ export const PAGE_COPY_ORDER = Object.freeze([CopyWhat.URL, CopyWhat.ID, CopyWha
 
 export function pageCopies() {
   return PAGE_COPY_ORDER.map((what) => {
-    const { icon: name, pageLabel } = required(COPIES.find((entry) => entry.what === what), `the copy entry "${what}"`);
-    return { what, icon: name, label: required(pageLabel, `the page label of "${what}"`), keys: copyCaps(what) };
+    const { icon: name, pageLabel } = required(COPIES.find((entry) => entry.what === what), "the copy entry", what);
+    return { what, icon: name, label: required(pageLabel, "the page label of", what), shortcut: copyKeyOf(what) };
   });
 }
 
@@ -193,7 +193,7 @@ export function copiesFor(count) {
   return COPIES.flatMap(({ what, icon: name, label, labelMany, done, doneMany }) => {
     const shownLabel = count === 1 ? label : labelMany;
     if (!shownLabel) return [];
-    const toast = count === 1 ? done : required(doneMany, `the toast of "${what}" for several issues`);
-    return [{ what, icon: name, label: shownLabel, done: toast, keys: copyCaps(what) }];
+    const toast = count === 1 ? done : required(doneMany, "the toast for several issues of", what);
+    return [{ what, icon: name, label: shownLabel, done: toast, shortcut: copyKeyOf(what) }];
   });
 }

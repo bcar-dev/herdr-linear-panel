@@ -3,7 +3,8 @@ import { v_flex, h_flex } from "gpui-base";
 import { icon } from "../config.js";
 import { Icon } from "../icon-names.js";
 import { cycleMark, statusMark } from "../marks.js";
-import { CycleTense, TENSE_LABELS, cycleName, dateRange, progressIcon, tense, weekdaysLeft } from "../lib/cycles.js";
+import { CycleTense, TENSE_LABELS, cycleName, dateRange, isUpcoming, progressIcon, tense, weekdaysLeft }
+  from "../lib/cycles.js";
 import { timeInStatuses, timeLabel } from "../lib/history.js";
 import { fitWidth, textWidth } from "../lib/placement.js";
 import { ICON_PX, Palette, Space } from "../style.js";
@@ -14,20 +15,27 @@ import { ICON_PX, Palette, Space } from "../style.js";
  */
 
 const TIME_IN_STATUS_TITLE = "Time in status";
+const CARD_PADDING_BOTTOM_PX = 8;
+const CARD_PADDING_TOP_PX = 9;
+const CARD_PADDING_X_PX = 6;
+/** The height a card's padding adds, at the top and at the bottom. */
+export const CARD_PADDING_HEIGHT_PX = CARD_PADDING_TOP_PX + CARD_PADDING_BOTTOM_PX;
+/** The height of a line of text in a card. */
+export const CARD_LINE_HEIGHT_PX = 20;
+/** The indent of the lines under a card's title, which puts them under the title, past the title's mark. */
+export const TITLE_INDENT_PX = 22;
 const CYCLE_CARD_HEIGHT_PX = 76;
 const CYCLE_CARD_MAX_WIDTH_PX = 320;
-const CYCLE_CARD_PADDING_PX = 12;
 const CYCLE_CARD_ROW_HEIGHT_PX = 22;
 const CYCLE_FACT_GAP_PX = Space.XL;
 const CYCLE_FIGURE_GAP_PX = Space.XS;
-const CYCLE_TITLE_INDENT_PX = 22;
-const DESCRIPTION_LINE_HEIGHT_PX = 20;
 const PERCENT = 100;
-const STATUS_TIP_HEIGHT_PX = 36;
 /** The width a status row uses besides the name: the icon, the time and the gaps between them. */
 const STATUS_TIP_LABEL_REST_PX = 64;
 const STATUS_TIP_MAX_WIDTH_PX = 260;
 const STATUS_TIP_MIN_WIDTH_PX = 170;
+const STATUS_TIP_PADDING_BOTTOM_PX = 5;
+const STATUS_TIP_PADDING_TOP_PX = 7;
 const STATUS_TIP_ROW_HEIGHT_PX = 24;
 
 /** The word between the done percentage and the scope. It is muted, so the two figures stand out. */
@@ -35,10 +43,25 @@ const WORD_BEFORE_SCOPE = "of";
 
 /** The word after the number of weekdays left in a cycle is singular for one day and plural for any other number. */
 const WeekdayWord = Object.freeze({ ONE: "weekday", MANY: "weekdays" });
-/** An upcoming cycle shows this in place of its planned points until the tracker's response arrives. */
-const PENDING_FIGURE = "…";
+/** A card shows this in place of a figure until the tracker's response arrives. */
+export const PENDING_FIGURE = "…";
 const PERCENT_SIGN = "%";
 const LINE_BREAK = "\n";
+
+/**
+ * Returns a card's box, as wide as its content and its padding, but no wider than `maxPx`, and that width.
+ * @param {number} contentPx
+ * @param {number} maxPx
+ */
+export function cardBox(contentPx, maxPx) {
+  const width = Math.ceil(Math.min(maxPx, 2 * CARD_PADDING_X_PX + contentPx));
+  const box = v_flex()
+    .w(width)
+    .px(CARD_PADDING_X_PX)
+    .pt(CARD_PADDING_TOP_PX)
+    .pb(CARD_PADDING_BOTTOM_PX);
+  return { box, width };
+}
 
 /**
  * Returns the tooltip of the time an issue spent in each status, as an element and its size. The panel uses the size
@@ -57,8 +80,8 @@ export function timeInStatus(panel, issue, theme) {
     STATUS_TIP_MAX_WIDTH_PX);
   const card = v_flex()
     .w(width)
-    .pt(7)
-    .pb(5)
+    .pt(STATUS_TIP_PADDING_TOP_PX)
+    .pb(STATUS_TIP_PADDING_BOTTOM_PX)
     .child(div()
       .h(STATUS_TIP_ROW_HEIGHT_PX)
       .flex_none()
@@ -80,7 +103,9 @@ export function timeInStatus(panel, issue, theme) {
       .child(div()
         .flex_none()
         .child(timeLabel(ms)))));
-  return { element: card, width, height: STATUS_TIP_HEIGHT_PX + STATUS_TIP_ROW_HEIGHT_PX * times.length };
+  const rows = times.length + 1;
+  const height = STATUS_TIP_PADDING_TOP_PX + STATUS_TIP_PADDING_BOTTOM_PX + STATUS_TIP_ROW_HEIGHT_PX * rows;
+  return { element: card, width, height };
 }
 
 /**
@@ -122,11 +147,11 @@ function cycleFiguresRow(theme, cycle, isUpcoming, figures, facts) {
   return h_flex()
     .h(CYCLE_CARD_ROW_HEIGHT_PX)
     .flex_none()
-    .gap(Space.XL)
+    .gap(CYCLE_FACT_GAP_PX)
     .items_center()
     .child(h_flex()
       .flex_none()
-      .gap(Space.XS)
+      .gap(CYCLE_FIGURE_GAP_PX)
       .items_center()
       .child(svg(icon(isUpcoming ? Icon.ESTIMATE : progressIcon(cycle.progress)))
         .size(ICON_PX)
@@ -155,19 +180,15 @@ export function cycleCard(panel, issue, cycle, theme) {
   const now = Date.now();
   const cycleTense = tense(cycle, panel.store.teams.get(issue.team.id)?.cycles ?? [], now);
   const facts = cycleFacts(cycle, cycleTense, now);
-  const isUpcoming = Date.parse(cycle.startsAt) > now;
-  const figures = cycleFigures(panel, cycle, isUpcoming);
+  const upcoming = isUpcoming(cycle, now);
+  const figures = cycleFigures(panel, cycle, upcoming);
   const name = cycleName(cycle);
   const descriptionLine = cycle.description?.split(LINE_BREAK)[0]?.trim() ?? "";
   const lastRowWidth = ICON_PX + figures.reduce((sum, figure) => sum + CYCLE_FIGURE_GAP_PX + textWidth(figure), 0)
     + facts.reduce((sum, fact) => sum + CYCLE_FACT_GAP_PX + textWidth(fact), 0);
-  const width = Math.ceil(Math.min(CYCLE_CARD_MAX_WIDTH_PX, CYCLE_CARD_PADDING_PX
-    + Math.max(CYCLE_TITLE_INDENT_PX + textWidth(name), textWidth(descriptionLine), lastRowWidth)));
-  const card = v_flex()
-    .w(width)
-    .px(6)
-    .pt(9)
-    .pb(8)
+  const { box, width } = cardBox(
+    Math.max(TITLE_INDENT_PX + textWidth(name), textWidth(descriptionLine), lastRowWidth), CYCLE_CARD_MAX_WIDTH_PX);
+  const card = box
     .child(h_flex()
       .h(CYCLE_CARD_ROW_HEIGHT_PX)
       .flex_none()
@@ -180,7 +201,7 @@ export function cycleCard(panel, issue, cycle, theme) {
         .truncate()
         .child(name)))
     .children(descriptionLine ? [div()
-      .h(DESCRIPTION_LINE_HEIGHT_PX)
+      .h(CARD_LINE_HEIGHT_PX)
       .flex_none()
       .truncate()
       .text_color(theme.muted)
@@ -190,6 +211,6 @@ export function cycleCard(panel, issue, cycle, theme) {
       .my(7)
       .flex_none()
       .bg(theme.border))
-    .child(cycleFiguresRow(theme, cycle, isUpcoming, figures, facts));
-  return { element: card, width, height: CYCLE_CARD_HEIGHT_PX + (descriptionLine ? DESCRIPTION_LINE_HEIGHT_PX : 0) };
+    .child(cycleFiguresRow(theme, cycle, upcoming, figures, facts));
+  return { element: card, width, height: CYCLE_CARD_HEIGHT_PX + (descriptionLine ? CARD_LINE_HEIGHT_PX : 0) };
 }

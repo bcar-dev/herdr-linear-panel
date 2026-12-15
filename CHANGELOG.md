@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-16
+
+### Changed
+
+- A shortcut needs exactly the modifiers its keys show: `⇧` `R` no longer reloads, `⇧` `I` no longer unassigns, and on
+  macOS `⌘` `⇧` `M` no longer picks a team while Control is down too.
+- The reload button ends on a warning only when a change to the issues failed, not when a copy or an opening failed
+  while it was busy.
+- Code: the list's, the issue page's, the properties' and the copy shortcuts share one `Shortcut` shape in
+  `lib/keys.js`, matched by `matches()` and shown by `capsOf()`. The loader runs a change from start to end
+  (`Loader.change`). The panel's tooltips and the logo's share their timing and their card (`parts/tooltips.js`). The
+  issue row's parts take one object. `BORDER_PX` is declared once, in `style.js`, `required()` builds its message only
+  when it throws, and the tests' theme is a plain object.
+
 ## 2026-12-12
 
 ### Changed

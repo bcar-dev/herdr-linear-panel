@@ -323,10 +323,18 @@ type KeyActions = typeof import("./enums.js").KeyAction;
 type RequestKinds = typeof import("./enums.js").RequestKind;
 
 /**
- * A copy shortcut from lib/keys.js: the Copy menu's entry, the spellings of its key, the modifiers held with it, and
- * the keys shown.
+ * A keyboard shortcut, as lib/keys.js matches it and shows it. `key` is the key's character in lowercase, and
+ * `spellings` lists the other characters a keyboard may report for it while Shift or Option is down. `shift`, `alt` and
+ * `command` say which modifiers must be down, and the others must be up. With `anyShift`, Shift may be either.
  */
-interface CopyKey { what: CopyWhat; keys: string[]; held: { shift?: boolean; alt?: boolean }; caps: string[] }
+interface Shortcut {
+  key: string;
+  spellings?: string[];
+  shift?: boolean;
+  anyShift?: boolean;
+  alt?: boolean;
+  command?: boolean;
+}
 
 /** A value of a closed set with its label, as a dropdown offers it. config.js defines the lists. */
 interface NamedOption<T extends string> { id: T; label: string }
@@ -349,10 +357,8 @@ interface Choice {
   label: string;
   note?: string;
   icon: NativeElement;
-  /** The shortcut that runs the row, spelled as lib/keys.js spells keys. */
-  key?: string | null;
-  /** How the shortcut shows, when that differs from the key in capitals. */
-  caps?: string[];
+  /** The shortcut that runs the row. */
+  shortcut?: Shortcut | null;
   /** "all" when every issue already has this value, "some" when only part of them do. */
   mark?: Mark | null;
   /** The block of the list that the row belongs to. The window draws a rule between blocks. */

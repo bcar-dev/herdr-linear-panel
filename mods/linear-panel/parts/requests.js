@@ -30,7 +30,7 @@ const MUTATES = Object.freeze({
 
 /**
  * Carries out what a popup, a key, a drop or the issue page requests. Popups send their requests through channel.js.
- * The class runs the work on the issues, shows the spinner meanwhile, reads the issues back after a change, and sets
+ * The class runs the work on the issues, shows the busy look meanwhile, reads the issues back after a change, and sets
  * the line that says what failed.
  */
 export class Requests {
@@ -103,57 +103,41 @@ export class Requests {
     const pageIssue = issuePage?.issue;
     const targets = request.ids.flatMap((id) => issuesById.get(id) ?? (pageIssue?.id === id ? pageIssue : []));
     if (!targets.length) return;
-    const isChange = MUTATES[request.kind];
-    /** With a page open, the list is out of sight, so the change is read back without the spinner. */
-    const isQuiet = Boolean(issuePage);
-    if (isChange) loader.beginChange(isQuiet);
     this.failureMessage = null;
+    const work = (/** @type {Context} */ context) => this.carryOut(request, targets, context);
+    const onFailure = (/** @type {unknown} */ error) => {
+      this.fail(issuesName(targets), error);
+      undo?.();
+    };
+    if (MUTATES[request.kind]) {
+      /** With a page open, the list is out of sight, so the change is read back without the busy look. */
+      loader.change(context, work, { quiet: Boolean(issuePage), readBack: true, onFailure });
+      return;
+    }
     context.spawn(async (context) => {
       try {
-        await this.carryOut(request, targets, context);
+        await work(context);
       } catch (error) {
-        loader.noteFailedChange();
-        this.fail(issuesName(targets), error);
-        undo?.();
-      } finally {
-        if (isChange) {
-          loader.endChange();
-          if (isQuiet) {
-            loader.reloadQuietly(context);
-          } else {
-            loader.reload(context);
-          }
-        }
-        context.notify();
+        onFailure(error);
       }
+      context.notify();
     });
   }
 
   /**
    * Runs page work that is not an update, such as a comment. Unlike a property change on the page, it shows the
-   * spinner, because the comment's field keeps its text until the work ends.
+   * busy look, because the comment's field keeps its text until the work ends.
    * @param {() => Promise<unknown>} task
    * @param {Issue} issue
    * @param {Context} context
    * @param {(context: Context) => void} onSuccess
    */
   track(task, issue, context, onSuccess) {
-    const { loader } = this.panel;
-    loader.beginChange();
     this.failureMessage = null;
-    context.spawn(async (context) => {
-      try {
-        await task();
-        onSuccess(context);
-      } catch (error) {
-        loader.noteFailedChange();
-        this.fail(issue.identifier, error);
-      } finally {
-        loader.endChange();
-        loader.stopSpinner(context);
-        context.notify();
-      }
-    });
+    this.panel.loader.change(context, async (context) => {
+      await task();
+      onSuccess(context);
+    }, { onFailure: (error) => this.fail(issue.identifier, error) });
   }
 
   /**

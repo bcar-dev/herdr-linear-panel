@@ -5,19 +5,17 @@ import { RequestKind } from "../enums.js";
 import { MouseButton } from "../herdr-names.js";
 import { Icon } from "../icon-names.js";
 import { NAME } from "../tracker.js";
-import { chordCaps, activeColor, pillRow } from "../controls.js";
+import { activeColor, pillRow, shortcutCaps } from "../controls.js";
 import { Keycap } from "../lib/keys.js";
-import { required } from "../lib/required.js";
 import { Space, Text } from "../style.js";
 import { ElementId, IdPrefix, PageText } from "./page-names.js";
-import { PAGE_BUTTON_GLYPH_PX, PAGE_BUTTON_PX, pressFocuses } from "./page-look.js";
+import { PAGE_BUTTON_GLYPH_PX, PAGE_BUTTON_PX, pressFocuses, surfaceColor } from "./page-look.js";
 
 /**
- * @param {import("./issue-page.js").IssuePage} page
  * @param {Theme} theme
  * @param {Issue} issue
  */
-function drawIdentifier(page, theme, issue) {
+function drawIdentifier(theme, issue) {
   return div()
     .id(ElementId.IDENTIFIER)
     .flex_none()
@@ -40,13 +38,13 @@ function drawHeaderButtons(page, theme, issue) {
     .items_center()
     .children([
       ...pageCopies()
-        .map(({ what, icon: name, label, keys }) => page.panel.iconButton(theme, {
+        .map(({ what, icon: name, label, shortcut }) => page.panel.iconButton(theme, {
           id: `${IdPrefix.COPY}${what}`,
           name,
           label,
           glyphPx: PAGE_BUTTON_GLYPH_PX,
           size: PAGE_BUTTON_PX,
-          caps: chordCaps(required(keys, `the shortcut of "${what}"`)),
+          caps: shortcutCaps(shortcut),
           action: (context) => page.panel.requests.perform({ kind: RequestKind.COPY, ids: [issue.id], what },
             context),
         })),
@@ -73,7 +71,7 @@ export function drawHeader(page, theme, issue, close) {
     .justify_center()
     .border_1()
     .border_color(theme.muted)
-    .bg(page.surfaceColor(theme)), close)
+    .bg(surfaceColor(theme)), close)
     .child(svg(icon(Icon.CHEVRONS_RIGHT))
       .size(16)
       .text_color(activeColor(theme, page.panel.hoveredControl === ElementId.BACK)));
@@ -92,7 +90,7 @@ export function drawHeader(page, theme, issue, close) {
         id: ElementId.BACK,
         hover: (hovered, context) => page.panel.hoverControl(ElementId.BACK, hovered, context),
       }))
-      .child(drawIdentifier(page, theme, issue))
+      .child(drawIdentifier(theme, issue))
       .child(div()
         .flex_1())
       .child(drawHeaderButtons(page, theme, issue)))

@@ -3,14 +3,13 @@ import { describe, it } from "node:test";
 import { click, field, find, hover, icons, press, send, text, texts, walk } from "../host/elements.js";
 import { host } from "../host/herdr.js";
 import { mountOverlay } from "../host/mount.js";
-import { BACK, CURRENT_CYCLE, NEXT_CYCLE, WEB, at, clickRow, issue, mergeRequest, pullRequestDetails,
+import { ADA, BACK, CURRENT_CYCLE, NEXT_CYCLE, WEB, at, clickRow, issue, mergeRequest, pullRequestDetails,
   startPanel } from "../fixtures.js";
 import { clickOn, fixLogin, openPage, slideIn } from "./issue-page-helpers.js";
 
 /** A property line's bounds in the window, as Herdr passes them with a move of the pointer over the line. */
 const LINE = Object.freeze({ x: 920, y: 160, width: 120, height: 28 });
 /** The member of BACK who is not the signed-in user. */
-const ADA = BACK.members.find((member) => member.id === "ada");
 /** The bounds of the page's scrolling part in the window. */
 const SCROLL = Object.freeze({ x: 900, y: 120, width: 400, height: 620 });
 

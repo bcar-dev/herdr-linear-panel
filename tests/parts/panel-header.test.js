@@ -14,6 +14,22 @@ import { KEYCAP_MIN_WIDTH_PX } from "../../mods/linear-panel/controls.js";
 const RELOAD_BOUNDS = { x: 1260, y: 48, width: 26, height: 26 };
 const WEEK_MS = 7 * 86_400_000;
 
+/**
+ * Rests the pointer on a mark of a row, at `point` within `bounds`, as long as its tooltip waits, and returns the
+ * tooltip. It waits for the tracker's answer first, unless `waiting` is true.
+ * @param {string} id
+ */
+async function markTooltip(panel, id, point, bounds, { waiting = false } = {}) {
+  enter(panel);
+  const root = panel.draw();
+  const mark = find(root, id);
+  hover(mark, true, panel.context);
+  send(root, mark, "on_mouse_move", { ...point, bounds }, panel.context);
+  if (!waiting) await panel.context.idle();
+  panel.context.elapse();
+  return find(panel.draw(), "tooltip");
+}
+
 describe("header", () => {
   it("is only there while the key is being set up, and the list starts at the top of the panel", async () => {
     assert.equal(find((await startPanel()).draw(), "home"), null);
@@ -314,15 +330,7 @@ describe("header", () => {
    * @param {string} id
    */
   async function cycleTooltip(panel, id) {
-    enter(panel);
-    const root = panel.draw();
-    const mark = find(root, `cycle-${id}`);
-    hover(mark, true, panel.context);
-    send(root, mark, "on_mouse_move", { ...at(1240, 200), bounds: { x: 1225, y: 190, width: 34, height: 20 } },
-      panel.context);
-    await panel.context.idle();
-    panel.context.elapse();
-    return text(find(panel.draw(), "tooltip"));
+    return text(await markTooltip(panel, `cycle-${id}`, at(1240, 200), { x: 1225, y: 190, width: 34, height: 20 }));
   }
 
   it("says one weekday is left on the current cycle's last weekday, in the singular", async (testContext) => {
@@ -426,16 +434,8 @@ describe("header", () => {
   /**
    * Returns the tooltip of a row's merge requests. It waits for the tracker's answer first, unless `waiting` is true.
    */
-  async function mergeCard(panel, id, { waiting = false } = {}) {
-    enter(panel);
-    const root = panel.draw();
-    const mark = find(root, `merges-${id}`);
-    hover(mark, true, panel.context);
-    send(root, mark, "on_mouse_move", { ...at(1200, 200), bounds: { x: 1180, y: 190, width: 50, height: 20 } },
-      panel.context);
-    if (!waiting) await panel.context.idle();
-    panel.context.elapse();
-    return find(panel.draw(), "tooltip");
+  function mergeCard(panel, id, options) {
+    return markTooltip(panel, `merges-${id}`, at(1200, 200), { x: 1180, y: 190, width: 50, height: 20 }, options);
   }
 
   it("shows in one MR's tooltip its title, author, repository, merge time, changes and reviewers", async () => {

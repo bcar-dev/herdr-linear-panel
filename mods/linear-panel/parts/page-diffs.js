@@ -7,9 +7,8 @@ import { mergeMark } from "../marks.js";
 import { clipped, merges, standing } from "../lib/merges.js";
 import { mergeCardOf } from "./merge-card.js";
 import { ICON_PX } from "../style.js";
-import { ElementId, IdPrefix, PageText } from "./page-names.js";
-import { iconColumn } from "./page-look.js";
-import { Heading } from "./page-properties.js";
+import { ElementId, Heading, IdPrefix, PageText } from "./page-names.js";
+import { iconColumn, pageHeading, pageLine } from "./page-look.js";
 
 const DIFF_TITLE_MAX_CHARS = 48;
 const DIFFS_SHOWN = 3;
@@ -25,7 +24,7 @@ export function drawDiffs(page, theme, issue) {
   const shown = page.diffsOpen ? linked : linked.slice(0, DIFFS_SHOWN);
   const more = linked.length > DIFFS_SHOWN ? [drawMoreDiffsLine(page, theme, linked.length - DIFFS_SHOWN)] : [];
   const lines = shown.map((merge) => drawDiffLine(page, theme, issue, merge));
-  return [page.heading(theme, Heading.DIFFS), ...lines, ...more];
+  return [pageHeading(theme, Heading.DIFFS), ...lines, ...more];
 }
 
 /**
@@ -37,7 +36,7 @@ export function drawDiffs(page, theme, issue) {
 function drawDiffLine(page, theme, issue, merge) {
   const id = `${IdPrefix.MERGE}${merge.url}`;
   const isHovered = page.panel.hoveredControl === id;
-  const line = page.panel.hints.on(page.pageLine(theme, id), "", {
+  const line = page.panel.hints.on(pageLine(theme, id), "", {
     id,
     side: Side.RIGHT,
     body: (theme) => mergeCardOf(page.panel, issue, merge, theme),
@@ -61,7 +60,7 @@ function drawDiffLine(page, theme, issue, merge) {
  * @param {number} hiddenCount
  */
 function drawMoreDiffsLine(page, theme, hiddenCount) {
-  const line = page.pageLine(theme, ElementId.MORE_DIFFS)
+  const line = pageLine(theme, ElementId.MORE_DIFFS)
     .text_color(theme.muted);
   return page.panel.control(line, (context) => { page.diffsOpen = !page.diffsOpen; context.notify(); })
     .child(iconColumn(svg(icon(Icon.UNFOLD))

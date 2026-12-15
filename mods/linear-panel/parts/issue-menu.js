@@ -5,11 +5,11 @@ import { RequestKind } from "../enums.js";
 import { Icon } from "../icon-names.js";
 import { openChoices, openCopyMenu, openStartPrompt } from "../popups.js";
 import { NAME, isMac } from "../tracker.js";
-import { chordCaps, glyph } from "../controls.js";
+import { glyph, shortcutCaps } from "../controls.js";
 import { takeKeyboard } from "../focus.js";
-import { Keycap, PROPERTIES, copyShortcut, noChordModifier, typedKey } from "../lib/keys.js";
+import { Keycap, PROPERTIES, commandCap, copyShortcut, matches } from "../lib/keys.js";
 import { changeable } from "../lib/teams.js";
-import { issuesName } from "../lib/text.js";
+import { issuesCaption } from "../lib/text.js";
 import { caption, entry, frame, rule } from "./menu.js";
 import { SubmenuHost } from "./submenu-host.js";
 
@@ -17,8 +17,6 @@ const MenuId = Object.freeze({ COPY: "copy-menu", ISSUE: "issue-menu" });
 /** The ids of the issue menu's entries that are not a property's page. */
 const EntryId = Object.freeze({ COPY: "copy", OPEN: "open", START: "start" });
 const COPY_LABEL = "Copy";
-/** The text between an issue's identifier and its title in the menu's caption. */
-const CAPTION_SEPARATOR = " · ";
 
 /** The menu of one issue, which a right-click on its row opens, or of the ticked issues together. */
 export class IssueMenu {
@@ -71,10 +69,9 @@ export class IssueMenu {
    * @param {Context} context
    */
   key(event, context) {
-    const modifiers = event.modifiers;
     const property = this.properties()
-      .find(({ key }) => key === typedKey(event));
-    if (property && noChordModifier(modifiers)) {
+      .find((entry) => matches(event, entry, isMac()));
+    if (property) {
       context.stop_propagation();
       this.replaceWith((where) => openChoices(this.issues, this.teams, property.page, this.myId, where));
     }
@@ -151,11 +148,12 @@ export class IssueMenu {
       .on_size_change((_size, context) => this.pages.followZoom(context))
       .on_hover((hovered, context) => { if (!hovered) this.pages.leave(context); })
       .on_key_down((event, context) => this.key(event, context))
-      .child(caption(theme, isSingle ? [issue.identifier, issue.title].join(CAPTION_SEPARATOR) : issuesName(issues)))
+      .child(caption(theme, issuesCaption(issues)))
       .children(this.properties()
-        .map(({ page, icon: name, label, caps }) =>
-          this.pageEntry(theme, page, glyph(theme, name), label, caps,
-            (bounds) => openChoices(issues, teams, page, myId, this.besideEntry(bounds), { parent: overlay }))))
+        .map((property) =>
+          this.pageEntry(theme, property.page, glyph(theme, property.icon), property.label, shortcutCaps(property),
+            (bounds) => openChoices(issues, teams, property.page, myId, this.besideEntry(bounds),
+              { parent: overlay }))))
       .child(rule(theme))
       .child(this.pageEntry(theme, EntryId.COPY, glyph(theme, Icon.CLIPBOARD), COPY_LABEL, null,
         (bounds) => openCopyMenu(issues, this.besideEntry(bounds), overlay)))
@@ -163,7 +161,7 @@ export class IssueMenu {
         .child(this.actionEntry(theme, EntryId.OPEN, glyph(theme, Icon.EXTERNAL_LINK), `Open in ${NAME}`, () => {
           this.pages.close();
           submit({ overlay }, issues, { kind: RequestKind.OPEN });
-        }, chordCaps([Keycap.CLICK]))))
+        }, [commandCap(isMac()), Keycap.CLICK])))
       .children(isSingle && agentName !== null ? this.startEntries(theme, issue, agentName) : []);
   }
 }
@@ -201,8 +199,8 @@ export class CopyMenu {
   render(theme) {
     return frame(theme, MenuId.COPY, this.handle)
       .on_key_down((event, context) => this.key(event, context))
-      .children(this.entries.map(({ what, icon: name, label, keys }) =>
-        entry(theme, what, glyph(theme, name), label, { caps: keys && chordCaps(keys) })
+      .children(this.entries.map(({ what, icon: name, label, shortcut }) =>
+        entry(theme, what, glyph(theme, name), label, { caps: shortcutCaps(shortcut) })
           .on_click(() => this.copy(what))));
   }
 }

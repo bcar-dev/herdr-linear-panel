@@ -10,12 +10,14 @@ import { isFinished } from "../lib/listing.js";
 import { chipLabel, merges, tint as tinted } from "../lib/merges.js";
 import { brighten, withAlpha } from "../lib/color.js";
 import { cycleName, tense } from "../lib/cycles.js";
-import { LIST_KEYS, propertyTooltip } from "../lib/keys.js";
+import { LIST_KEYS, propertyEntry } from "../lib/keys.js";
+import { shortcutCaps, shortcutTooltip } from "../controls.js";
 import { mergeCard } from "./merge-card.js";
 import { estimateLabel, estimateText, statusIcon } from "../lib/teams.js";
 import { Height, ICON_PX, Radius, Space, Text } from "../style.js";
 import { timeInStatus, cycleCard } from "./list-tooltips.js";
 import { CARRIED_OPACITY } from "./carried-issue.js";
+import { brightenOnHover } from "./panel-controls.js";
 
 /** @typedef {import("./issue-list.js").ListPanel} ListPanel */
 
@@ -45,41 +47,23 @@ export const IdPrefix = Object.freeze({
 });
 
 /**
- * Colors a small mark and brightens it under the pointer. A hover style recolors text but not an icon, because an
- * icon's color is set when the element is built. The panel therefore records the mark under the pointer in
- * `hoveredControl` and draws the mark again.
- * @param {ListPanel} panel
- * @param {NativeElement} mark
- * @param {string} id
- * @param {Color} color
- * @param {Color} hoveredColor
- * @param {{
- *   popupOpen?: boolean, tooltip?: { label: string, caps: string[], body?: Tooltip["body"], name?: string },
- *   entered?: (context: Context) => void,
- * }} options
- */
-export function brightenOnHover(panel, mark, id, color, hoveredColor, { popupOpen = false, tooltip, entered } = {}) {
-  const colored = mark.id(id).text_color(panel.hoveredControl === id && !popupOpen ? hoveredColor : color);
-  /** @type {(hovered: boolean, context: Context) => void} */
-  const hover = (hovered, context) => {
-    panel.hoverControl(id, hovered, context);
-    if (hovered) entered?.(context);
-  };
-  return tooltip ? panel.hints.on(colored, tooltip.label,
-    { caps: tooltip.caps, body: tooltip.body, id, hover, name: tooltip.name })
-    : colored.on_hover(hover);
-}
-
-/**
  * Returns a property's tooltip and the name that a screen reader reads for its mark. The name is the action followed
  * by the issue's current value.
  * @param {Property} property
  * @param {string} value
  */
 function valued(property, value) {
-  const tooltip = propertyTooltip(property);
+  const tooltip = shortcutTooltip(propertyEntry(property));
   return { ...tooltip, name: `${tooltip.label}, ${value}` };
 }
+
+/**
+ * What drawing the parts of one issue's row needs: the panel, the issue and its team, the theme, whether a popup is
+ * open over the list, and the width of the estimates' column.
+ * @typedef {{
+ *   panel: ListPanel, issue: Issue, theme: Theme, popupOpen: boolean, team: Team | undefined, estimateWidth: number,
+ * }} RowParts
+ */
 
 /**
  * @param {ListPanel} panel
@@ -108,12 +92,9 @@ function chip(panel, theme, id, options) {
  * The box's right margin of 2 pixels, added to the row's gap, puts the box and the priority mark 24 pixels apart,
  * center to center. The Web Content Accessibility Guidelines 2.2 accept targets smaller than 24 pixels when no other
  * target is that close.
- * @param {ListPanel} panel
- * @param {Issue} issue
- * @param {Theme} theme
- * @param {boolean} popupOpen
+ * @param {RowParts} parts
  */
-function tickBox(panel, issue, theme, popupOpen) {
+function tickBox({ panel, issue, theme, popupOpen }) {
   const ticked = panel.selection.has(issue.id);
   const shows = ticked || (!popupOpen && panel.highlightedId === issue.id);
   const box = div()
@@ -129,7 +110,7 @@ function tickBox(panel, issue, theme, popupOpen) {
     .bg(ticked ? theme.accent : theme.background);
   const hinted = panel.hints.on((popupOpen ? box : box.hover((style) => style.border_color(theme.accent)))
     .when(!shows, (element) => element.invisible()),
-  RowText.SELECT_ISSUE, { caps: LIST_KEYS.TICK.caps, id: `${IdPrefix.TICK}${issue.id}`,
+  RowText.SELECT_ISSUE, { caps: shortcutCaps(LIST_KEYS.TICK), id: `${IdPrefix.TICK}${issue.id}`,
     name: `Select ${issue.identifier}` });
   return panel.control(hinted, (context, event) => panel.tick(issue, event.modifiers.shift, context),
     ElementRole.CHECK_BOX)
@@ -140,13 +121,8 @@ function tickBox(panel, issue, theme, popupOpen) {
       .text_color(theme.accent_foreground)));
 }
 
-/**
- * @param {ListPanel} panel
- * @param {Issue} issue
- * @param {Theme} theme
- * @param {boolean} popupOpen
- */
-function priorityControl(panel, issue, theme, popupOpen) {
+/** @param {RowParts} parts */
+function priorityControl({ panel, issue, theme, popupOpen }) {
   const finished = isFinished(issue);
   const urgent = issue.priority === Priority.URGENT && !finished;
   const color = priorityColor(theme, issue.priority, finished);
@@ -163,14 +139,8 @@ function priorityControl(panel, issue, theme, popupOpen) {
       .size(ICON_PX));
 }
 
-/**
- * @param {ListPanel} panel
- * @param {Issue} issue
- * @param {Theme} theme
- * @param {boolean} popupOpen
- * @param {Team | undefined} team
- */
-function statusControl(panel, issue, theme, popupOpen, team) {
+/** @param {RowParts} parts */
+function statusControl({ panel, issue, popupOpen, team }) {
   const stateColor = drawnColor(issue.state.color);
   const box = brightenOnHover(panel, div()
     .size(STATUS_BUTTON_PX)
@@ -194,15 +164,10 @@ function statusControl(panel, issue, theme, popupOpen, team) {
 /**
  * Returns the chip of the issue's estimate, or nothing when the issue has no estimate. The chip is built either way,
  * because `brightenOnHover` registers the chip's tooltip while it builds the chip.
- * @param {ListPanel} panel
- * @param {Issue} issue
- * @param {Theme} theme
- * @param {boolean} popupOpen
- * @param {Team | undefined} team
- * @param {number} estimateWidth
+ * @param {RowParts} parts
  * @return {NativeElement[]}
  */
-function estimateChipOf(panel, issue, theme, popupOpen, team, estimateWidth) {
+function estimateChipOf({ panel, issue, theme, popupOpen, team, estimateWidth }) {
   const estimate = estimateLabel(team, issue.estimate);
   const estimateChip = brightenOnHover(panel, h_flex()
     .h(20)
@@ -231,14 +196,10 @@ function estimateChipOf(panel, issue, theme, popupOpen, team, estimateWidth) {
 
 /**
  * Returns the chip of the issue's cycle, or nothing when the issue is in no cycle.
- * @param {ListPanel} panel
- * @param {Issue} issue
- * @param {Theme} theme
- * @param {boolean} popupOpen
- * @param {Team | undefined} team
+ * @param {RowParts} parts
  * @return {NativeElement[]}
  */
-function cycleChipOf(panel, issue, theme, popupOpen, team) {
+function cycleChipOf({ panel, issue, theme, popupOpen, team }) {
   const { cycle } = issue;
   if (!cycle) return [];
   const cycleChip = chip(panel, theme, `${IdPrefix.CYCLE}${issue.id}`, {
@@ -249,7 +210,7 @@ function cycleChipOf(panel, issue, theme, popupOpen, team) {
       body: (theme) => cycleCard(panel, issue, cycle, theme),
       name: `Open ${cycleName(cycle)}`,
     },
-    entered: (context) => { if (Date.parse(cycle.startsAt) > Date.now()) panel.loadPlannedPoints(cycle, context); },
+    entered: (context) => panel.loadPlannedPoints(cycle, context),
   });
   return [panel.control(cycleChip, () => openCycle(issue, cycle))
     .on_mouse_down(MouseButton.RIGHT, (event, context) => {
@@ -263,13 +224,10 @@ function cycleChipOf(panel, issue, theme, popupOpen, team) {
 
 /**
  * Returns the chip of the issue's merge requests, or nothing when the issue has none.
- * @param {ListPanel} panel
- * @param {Issue} issue
- * @param {Theme} theme
- * @param {boolean} popupOpen
+ * @param {RowParts} parts
  * @return {NativeElement[]}
  */
-function mergesChipOf(panel, issue, theme, popupOpen) {
+function mergesChipOf({ panel, issue, theme, popupOpen }) {
   const linked = merges(issue);
   if (!linked.length) return [];
   const mergesChip = chip(panel, theme, `${IdPrefix.MERGES}${issue.id}`, {
@@ -292,22 +250,15 @@ function mergesChipOf(panel, issue, theme, popupOpen) {
     .child(chipLabel(linked))];
 }
 
-/**
- * @param {ListPanel} panel
- * @param {Issue} issue
- * @param {Theme} theme
- * @param {boolean} popupOpen
- * @param {Team | undefined} team
- * @param {number} estimateWidth
- */
-function chips(panel, issue, theme, popupOpen, team, estimateWidth) {
-  const estimateChip = estimateChipOf(panel, issue, theme, popupOpen, team, estimateWidth);
-  const cycleChip = cycleChipOf(panel, issue, theme, popupOpen, team);
+/** @param {RowParts} parts */
+function chips(parts) {
+  const estimateChip = estimateChipOf(parts);
+  const cycleChip = cycleChipOf(parts);
   return h_flex()
     .flex_none()
     .gap(Space.XS)
     .items_center()
-    .children(mergesChipOf(panel, issue, theme, popupOpen))
+    .children(mergesChipOf(parts))
     .children(cycleChip)
     .children(estimateChip);
 }
@@ -326,6 +277,8 @@ export function row(panel, issue, group, { theme, identifierWidth, estimateWidth
   const team = panel.store.teams.get(issue.team.id);
   const ticked = selection.has(issue.id);
   const popupOpen = popupIssueId !== null;
+  /** @type {RowParts} */
+  const parts = { panel, issue, theme, popupOpen, team, estimateWidth };
   const { pressed } = drag;
   const isCarried = drag.isCarrying() && pressed !== null
     && (pressed === issue.id || (ticked && selection.has(pressed)));
@@ -355,8 +308,8 @@ export function row(panel, issue, group, { theme, identifierWidth, estimateWidth
       context.stop_propagation();
       panel.openers.openMenu(issue, event.position, event.bounds);
     })
-    .child(tickBox(panel, issue, theme, popupOpen))
-    .child(priorityControl(panel, issue, theme, popupOpen))
+    .child(tickBox(parts))
+    .child(priorityControl(parts))
     .child(h_flex()
       .flex_none()
       .gap(Space.XXS)
@@ -367,11 +320,11 @@ export function row(panel, issue, group, { theme, identifierWidth, estimateWidth
         .text_size(Text.CAPTION)
         .text_color(theme.dim)
         .child(issue.identifier))
-      .child(statusControl(panel, issue, theme, popupOpen, team)))
+      .child(statusControl(parts)))
     .child(div()
       .flex_1()
       .min_w(0)
       .truncate()
       .child(issue.title))
-    .child(chips(panel, issue, theme, popupOpen, team, estimateWidth));
+    .child(chips(parts));
 }

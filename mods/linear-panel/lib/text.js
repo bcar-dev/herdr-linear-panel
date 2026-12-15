@@ -1,6 +1,8 @@
 const BASE_36 = 36;
 const FNV_OFFSET = 0x811c9dc5;
 const FNV_PRIME = 0x01000193;
+/** The separator between the facts of one line, such as an issue's identifier and its title. */
+export const DOT_SEPARATOR = " · ";
 
 /**
  * Compares two texts for `sort`, and returns 0 when they are equal. `<` and `>` compare code units, since the mod
@@ -16,6 +18,15 @@ export function compareText(first, second) {
 export function issuesName([first, ...rest]) {
   return first && !rest.length ? first.identifier
     : `${rest.length + (first ? 1 : 0)} issues`;
+}
+
+/**
+ * Names one issue by its identifier and its title, and several by their number.
+ * @param {Pick<Issue, "identifier" | "title">[]} issues
+ */
+export function issuesCaption(issues) {
+  const [only] = issues;
+  return only && issues.length === 1 ? `${only.identifier}${DOT_SEPARATOR}${only.title}` : issuesName(issues);
 }
 
 /**

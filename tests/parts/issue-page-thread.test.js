@@ -6,6 +6,7 @@ import { mountOverlay } from "../host/mount.js";
 import { Store } from "../../mods/linear-panel/parts/store.js";
 import { clickRow, startPanel } from "../fixtures.js";
 import { COMMENTS, clickOn, fixLogin, openFixLoginPage, openPage, slideIn } from "./issue-page-helpers.js";
+import { sent } from "./panel-helpers.js";
 
 /**
  * Types into a field of the page as a person does, so that the field's change reaches the page.
@@ -16,15 +17,6 @@ import { COMMENTS, clickOn, fixLogin, openFixLoginPage, openPage, slideIn } from
 function typeInto(panel, field, text) {
   field.context = panel.context;
   field.type(text, panel.context);
-}
-
-/**
- * Returns the variables of the requests of a kind that the panel sent to the tracker.
- * @param {Awaited<ReturnType<typeof openFixLoginPage>>} panel
- * @param {string} kind
- */
-function sent(panel, kind) {
-  return panel.server.asked.filter((request) => request.kind === kind).map((request) => request.variables);
 }
 
 /**
@@ -59,7 +51,8 @@ describe("the fields under the comments", () => {
     typeInto(panel, composer, "Looks good");
     composer.submit(panel.context);
     await panel.context.idle();
-    assert.deepEqual(sent(panel, "comment").map(({ input }) => input), [{ issueId: "back-1", body: "Looks good" }]);
+    assert.deepEqual(sent(panel.server, "comment").map(({ input }) => input),
+      [{ issueId: "back-1", body: "Looks good" }]);
     assert.equal(composer.value(), "");
   });
 
@@ -70,7 +63,7 @@ describe("the fields under the comments", () => {
     typeInto(panel, reply, "Agreed");
     reply.submit(panel.context);
     await panel.context.idle();
-    assert.deepEqual(sent(panel, "comment").map(({ input }) => input),
+    assert.deepEqual(sent(panel.server, "comment").map(({ input }) => input),
       [{ issueId: "back-1", body: "Agreed", parentId: "c1" }]);
   });
 });
@@ -127,7 +120,7 @@ describe("an edit of a comment", () => {
     typeInto(panel, comments.edited.field, "Seen it too, fixed");
     comments.edited.field.submit(panel.context);
     await panel.context.idle();
-    assert.deepEqual(sent(panel, "comment-change"), [{ id: "c1", body: "Seen it too, fixed" }]);
+    assert.deepEqual(sent(panel.server, "comment-change"), [{ id: "c1", body: "Seen it too, fixed" }]);
   });
 
   it("ends on Save with nothing sent when the text is the comment's own or empty, even on a quick second Save",
@@ -143,7 +136,7 @@ describe("an edit of a comment", () => {
         await panel.context.idle();
         assert.equal(comments.edited, null);
       }
-      assert.deepEqual(sent(panel, "comment-change"), []);
+      assert.deepEqual(sent(panel.server, "comment-change"), []);
       assert.equal(find(panel.draw(), "edit-save"), null);
     });
 

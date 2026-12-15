@@ -1,13 +1,14 @@
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { icon } from "../config.js";
-import { StateType, Totals } from "../enums.js";
+import { StateType } from "../enums.js";
 import { MouseButton } from "../herdr-names.js";
 import { Icon } from "../icon-names.js";
 import { statusMark } from "../marks.js";
-import { completedNote, points } from "../lib/listing.js";
-import { ICON_PX, Radius, Space, Text } from "../style.js";
-import { IdPrefix, brightenOnHover, row } from "./issue-row.js";
+import { completedNote } from "../lib/listing.js";
+import { Radius, Space, Text } from "../style.js";
+import { IdPrefix, row } from "./issue-row.js";
+import { brightenOnHover, totalFigure } from "./panel-controls.js";
 
 /**
  * The parts of the panel that the list uses. The type check rejects any other part.
@@ -56,18 +57,8 @@ export function section(panel, group, look) {
  * @param {Theme} theme
  */
 function heading(panel, group, theme) {
-  const counting = panel.totals === Totals.COUNT;
   const note = group.state.type === StateType.COMPLETED
     ? completedNote(panel.display.completed, panel.display.recency) : "";
-  const figure = brightenOnHover(panel, h_flex()
-    .h(22)
-    .px(5)
-    .flex_none()
-    .gap(Space.XS)
-    .items_center()
-    .rounded(Radius.CHIP)
-    .cursor_pointer(),
-  `${IdPrefix.TOTAL}${group.state.id}`, theme.muted, theme.foreground);
   const arrow = brightenOnHover(panel, div()
     .w(FOLD_BUTTON_WIDTH_PX)
     .h(FOLD_BUTTON_HEIGHT_PX)
@@ -99,10 +90,7 @@ function heading(panel, group, theme) {
     .child(statusMark(group.state, team?.states))
     .child(div()
       .child(group.state.name))
-    .child(panel.control(figure, (context) => panel.switchTotals(context))
-      .when(!counting, (element) => element.child(svg(icon(Icon.ESTIMATE))
-        .size(ICON_PX)))
-      .child(String(counting ? group.issues.length : points(group.issues, panel.store.teams))))
+    .child(totalFigure(panel, theme, `${IdPrefix.TOTAL}${group.state.id}`, group.issues, String(group.issues.length)))
     .child(div()
       .flex_1()
       .min_w(0)

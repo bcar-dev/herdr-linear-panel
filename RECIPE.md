@@ -299,7 +299,7 @@ must be an https address, or an http one on this computer" and sends nothing).
   `SLOT = "linear"`) or differs by platform. `api.js`: the requests the panel makes. `queries.js`: the GraphQL
   queries, `ISSUES_PER_VIEW = 100`. `transport.js`: the address, the key, the timeout and paging. `channel.js`:
   shared state between copies. `popups.js`: each popup's size, place and props. `dock.js`: showing the panel.
-  `actions.js`: Copy and Start. `config.js`: `HEADER_HEIGHT_PX = 42`, `MIN_SPIN_MS = 600`, `RELOAD_EVERY_MS = 60_000`,
+  `actions.js`: Copy and Start. `config.js`: `HEADER_HEIGHT_PX = 42`, `MIN_BUSY_MS = 600`, `RELOAD_EVERY_MS = 60_000`,
   `TOAST_MS = 1500`, `PROPERTY_COLUMNS = 3`. `style.js`: the scale (`ICON_PX = 14`, `Height.MENU_ROW = 31`) and every
   fixed color. `marks.js`: shared marks. `controls.js`: shared buttons, pill rows and key boxes. `focus.js`: the zoom
   and taking the keyboard. `enums.js`: closed sets as frozen objects. `herdr-names.js`: the names Herdr defines.

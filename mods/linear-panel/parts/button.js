@@ -6,14 +6,15 @@ import * as dock from "../dock.js";
 import { ModCommand, MouseButton, PopupAnchor } from "../herdr-names.js";
 import { isDark } from "../lib/color.js";
 import { NAME, SLOT } from "../tracker.js";
-import { BAR_ICON_PX, Bar, Height, Radius, Space, Text } from "../style.js";
+import { BAR_ICON_PX, Bar, Height, Radius, Space } from "../style.js";
+import { TOOLTIP_LINE_HEIGHT_PX, TooltipTimer, tooltipBox } from "./tooltips.js";
 
 /**
- * The logo's tooltip. It is a card centered under the button, on the theme's background color like Herdr's own
- * tooltips, and it opens once the pointer has rested on the logo for 750 milliseconds. In pixels, GAP is the space
- * above the card, HEIGHT is its height and PADDING_X is its side padding.
+ * The logo's tooltip. It is a card centered under the button, in the look of the panel's tooltips but on the theme's
+ * background color, like Herdr's own tooltips. It opens once the pointer has rested on the logo for DELAY_MS, as
+ * Herdr's tab bar does, and GAP is the space above the card, in pixels.
  */
-export const BarTooltip = Object.freeze({ DELAY_MS: 750, GAP: 6, HEIGHT: 26, PADDING_X: 9 });
+export const BarTooltip = Object.freeze({ DELAY_MS: 750, GAP: 6 });
 /** The button's id is this prefix followed by the panel's id in the layout. */
 const BUTTON_ID_PREFIX = "panel-";
 const TOOLTIP_ID_SUFFIX = "-tooltip";
@@ -27,17 +28,9 @@ const TOOLTIP_ID_SUFFIX = "-tooltip";
 function tooltipCard(theme, label) {
   return div()
     .pt(BarTooltip.GAP)
-    .child(h_flex()
-      .h(BarTooltip.HEIGHT)
-      .px(BarTooltip.PADDING_X)
-      .items_center()
-      .rounded(Radius.CARD)
-      .bg(theme.background)
-      .border_1()
-      .border_color(theme.border)
-      .shadow_md()
-      .text_size(Text.SMALL)
-      .text_color(theme.foreground)
+    .child(tooltipBox(theme, theme.background)
+      .h(TOOLTIP_LINE_HEIGHT_PX)
+      .justify_center()
       .child(label));
 }
 
@@ -48,13 +41,8 @@ function tooltipCard(theme, label) {
  * can share one size.
  */
 export class PanelButton {
-  /** True while the logo's tooltip shows. */
-  tipShown = false;
-  /**
-   * Counts the pointer's visits and presses, so that a timer started on an earlier visit or before a press does not
-   * open the tooltip.
-   */
-  visit = 0;
+  /** @type {TooltipTimer<{ id: string }>} */
+  tips = new TooltipTimer(BarTooltip.DELAY_MS);
 
   /**
    * Herdr ends the loop that waits for commands at its use of the context, `context.notify()`, once a newer build of
@@ -110,7 +98,7 @@ export class PanelButton {
           .hover((style) => style.bg(theme.hover))
           .on_mouse_down(MouseButton.LEFT, (_event, context) => {
             context.stop_propagation();
-            this.hideTip(context);
+            this.tips.cancel(context);
           })
           .on_click(() => this.press())
           .child(image(logo(isDark(theme.chrome)))
@@ -130,16 +118,8 @@ export class PanelButton {
     return element
       .relative()
       .on_hover((hovered, context) => {
-        if (!hovered) {
-          this.hideTip(context);
-          return;
-        }
-        const visit = ++this.visit;
-        context.timer.after(BarTooltip.DELAY_MS, (later) => {
-          if (this.visit !== visit) return;
-          this.tipShown = true;
-          later.notify();
-        });
+        if (hovered) this.tips.rest({ id: SLOT }, context);
+        else this.tips.leave(SLOT, context);
       })
       .child(Popup.new(`${BUTTON_ID_PREFIX}${SLOT}${TOOLTIP_ID_SUFFIX}`, div().size_full())
         .absolute()
@@ -147,14 +127,6 @@ export class PanelButton {
         .left(0)
         .size_full()
         .anchor(PopupAnchor.TOP_CENTER)
-        .when(this.tipShown, (popup) => popup.content(tooltipCard(theme, NAME))));
-  }
-
-  /** @param {Context} context */
-  hideTip(context) {
-    this.visit += 1;
-    if (!this.tipShown) return;
-    this.tipShown = false;
-    context.notify();
+        .when(this.tips.shown !== null, (popup) => popup.content(tooltipCard(theme, NAME))));
   }
 }

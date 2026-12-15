@@ -51,8 +51,15 @@ export function reset(changes = {}) {
 }
 reset();
 
+/** The colors Herdr's `theme()` names. Each stands for itself as "theme." followed by its name. */
+const THEME_COLORS = [
+  "background", "surface", "canvas", "chrome", "popover", "raised", "hover", "selected", "border", "input",
+  "foreground", "muted", "dim", "accent", "accent_foreground", "solid", "solid_foreground", "selection", "working",
+  "blocked", "done", "idle", "unknown", ...Array.from({ length: 16 }, (_, index) => `ansi${index}`),
+];
+
 export function theme() {
-  return new Proxy({}, { get: (_colors, name) => `theme.${String(name)}` });
+  return Object.fromEntries(THEME_COLORS.map((name) => [name, `theme.${name}`]));
 }
 export function window() {
   return { platform: host.platform };

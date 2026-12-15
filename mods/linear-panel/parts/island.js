@@ -4,7 +4,7 @@ import { icon } from "../config.js";
 import { Side } from "../enums.js";
 import { Easing, Motion } from "../herdr-names.js";
 import { Icon } from "../icon-names.js";
-import { chordCaps } from "../controls.js";
+import { pillRow, shortcutCaps } from "../controls.js";
 import { Keycap, LIST_KEYS } from "../lib/keys.js";
 import { points } from "../lib/listing.js";
 import { Height, Space, Text } from "../style.js";
@@ -24,23 +24,14 @@ const ISLAND_SLIDE_MS = 180;
  * @param {Theme} theme
  */
 function actionsButton(panel, theme) {
-  const actions = h_flex()
-    .id(ElementId.ACTIONS)
-    .h(Height.ROW)
-    .px(11)
-    .gap(Space.S)
-    .flex_none()
-    .items_center()
-    .rounded_full()
-    .cursor_pointer()
+  const actions = pillRow(theme, ElementId.ACTIONS, Height.ROW, { px: 11, gap: Space.S })
     .bg(theme.raised)
     .border_1()
     .border_color(theme.border)
     .text_color(theme.foreground)
-    .hover((style) => style.bg(theme.hover))
     .on_click(() => panel.openers.commands());
   return panel.hints.on(actions, PanelText.OPEN_COMMANDS,
-    { caps: chordCaps(LIST_KEYS.COMMANDS.caps), side: Side.ABOVE })
+    { caps: shortcutCaps(LIST_KEYS.COMMANDS), side: Side.ABOVE })
     .child(svg(icon(Icon.COMMAND))
       .size(13))
     .child(PanelText.ACTIONS);

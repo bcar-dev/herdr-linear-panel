@@ -1,5 +1,5 @@
 import { describe, it } from "node:test";
-import { find, focuses, hover, working, press, send, walk } from "../host/elements.js";
+import { find, focuses, hover, press, send, walk } from "../host/elements.js";
 import { host } from "../host/herdr.js";
 import { mountOverlay } from "../host/mount.js";
 import { FOCUS_RETRY_MS } from "../../mods/linear-panel/focus.js";
@@ -7,7 +7,7 @@ import { Palette } from "../../mods/linear-panel/style.js";
 import { KEYCAP_MIN_WIDTH_PX } from "../../mods/linear-panel/controls.js";
 import { WEB, at, startPanel } from "../fixtures.js";
 import assert from "node:assert/strict";
-import { CHIP_PX, CHOICES_CHROME_PX, ROW_PX, clickOn, enter, row, updates } from "./panel-helpers.js";
+import { CHIP_PX, CHOICES_CHROME_PX, ROW_PX, clickOn, enter, row, updates, working } from "./panel-helpers.js";
 
 /** The modifiers of a key event when none is held. */
 const NO_KEYS = { shift: false, control: false, alt: false, platform: false };

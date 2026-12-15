@@ -25,12 +25,9 @@ jobs:
       - run: pnpm lint
       - run: pnpm run typecheck
       - run: pnpm audit --audit-level high
-      # The tests, failing when the mod's coverage drops under these floors. The stand-in for Herdr refuses the element
-      # methods this file does not list
-      - run: >-
-          node --import ./tests/host/register.js --test --experimental-test-coverage
-          --test-coverage-include="mods/**" --test-coverage-lines=98 --test-coverage-branches=98
-          --test-coverage-functions=98 "tests/**/*.test.js"
+      # The tests, failing when the mod's coverage drops under the floors in tests/coverage.sh. The stand-in for Herdr
+      # refuses the element methods this file does not list
+      - run: pnpm coverage
         env:
           HERDR_APP_HOME: ${{ github.workspace }}/vendor/herdr
 

@@ -58,6 +58,15 @@ export const PartName = Object.freeze({
 });
 /** @typedef {typeof PartName[keyof typeof PartName]} PartName */
 
+/**
+ * The phases of the reload button's look. At rest, the button shows a ring with the arrows. While the panel loads or
+ * saves a change, the ring and the arrows take the accent color, and a halo around the ring fades in and out. The
+ * arrows do not turn, because turning arrows look laggy. Then a check shows for a moment, or a warning when the load
+ * failed, before the arrows come back. The loader holds the phase, and reload-look.js draws it.
+ */
+export const ReloadPhase = Object.freeze({ BUSY: "busy", DONE: "done", FAILED: "failed", IDLE: "idle" });
+/** @typedef {typeof ReloadPhase[keyof typeof ReloadPhase]} ReloadPhase */
+
 export const RequestKind = Object.freeze({
   CLIPBOARD: "clipboard", COMMENT: "comment", COMPOSE: "compose", COPY: "copy", DISPLAY: "display", OPEN: "open",
   START: "start", STATUS: "status", UPDATE: "update",

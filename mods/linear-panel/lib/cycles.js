@@ -1,4 +1,5 @@
 import { StatusIcon, startedIcon } from "./teams.js";
+import { DOT_SEPARATOR } from "./text.js";
 
 const MONTHS = Object.freeze(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]);
 const SATURDAY = 6;
@@ -35,6 +36,15 @@ export function cycleName(cycle) {
 }
 
 /**
+ * Returns true when the cycle starts after `now`.
+ * @param {Pick<Cycle, "startsAt">} cycle
+ * @param {number} now
+ */
+export function isUpcoming(cycle, now) {
+  return Date.parse(cycle.startsAt) > now;
+}
+
+/**
  * @param {Cycle} cycle
  * @param {Cycle[]} cycles
  * @param {number} now
@@ -43,7 +53,7 @@ export function cycleName(cycle) {
 export function tense(cycle, cycles, now) {
   const starts = Date.parse(cycle.startsAt);
   const ends = Date.parse(cycle.endsAt);
-  if (starts > now) {
+  if (isUpcoming(cycle, now)) {
     return cycles.some((other) => now < Date.parse(other.startsAt) && Date.parse(other.startsAt) < starts)
       ? CycleTense.FUTURE : CycleTense.NEXT;
   }
@@ -85,7 +95,7 @@ export function dateRange(cycle) {
  * @param {number} now
  */
 export function cycleNote(cycle, cycles, now) {
-  return [dateRange(cycle), TENSE_LABELS[tense(cycle, cycles, now)]].filter(Boolean).join(" · ");
+  return [dateRange(cycle), TENSE_LABELS[tense(cycle, cycles, now)]].filter(Boolean).join(DOT_SEPARATOR);
 }
 
 /**

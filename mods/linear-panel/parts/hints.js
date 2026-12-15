@@ -1,5 +1,5 @@
 import { div } from "gpui-kit";
-import { v_flex, h_flex } from "gpui-base";
+import { h_flex } from "gpui-base";
 import { Side } from "../enums.js";
 import { MouseButton } from "../herdr-names.js";
 import { isMac } from "../tracker.js";
@@ -7,15 +7,13 @@ import { KEYCAP_MIN_WIDTH_PX, KEYCAP_SIDE_PADDING_PX, keycaps } from "../control
 import { zoom } from "../focus.js";
 import { capHeld } from "../lib/keys.js";
 import { textWidth, tooltipSpot, unzoomed } from "../lib/placement.js";
-import { Radius, Space, Text } from "../style.js";
+import { BORDER_PX, Space } from "../style.js";
+import { TOOLTIP_LINE_HEIGHT_PX, TOOLTIP_PADDING_X_PX, TooltipTimer, tooltipBox } from "./tooltips.js";
 
-const BORDER_PX = 1;
 const KEYCAPS_LEAD_PX = 5;
 const KEYCAP_CHAR_WIDTH_PX = 7;
 const KEYCAP_PADDING_PX = 2 * KEYCAP_SIDE_PADDING_PX;
 const LABEL_CHAR_WIDTH_PX = 6.3;
-const LABEL_LINE_HEIGHT_PX = 26;
-const PADDING_X_PX = 9;
 const RULE_HEIGHT_PX = 1;
 export const TOOLTIP_DELAY_MS = 1000;
 const TOOLTIP_WARM_MS = 500;
@@ -32,21 +30,17 @@ const NOTHING_HELD = Object.freeze({
  * shortcut as keys.
  */
 export class Hints {
-  /** @type {Tooltip | null} */
-  tooltip = null;
-  /** @private @type {Tooltip | null} */
-  waiting = null;
+  /**
+   * @type {TooltipTimer<Tooltip>}
+   * @private
+   */
+  timer = new TooltipTimer(TOOLTIP_DELAY_MS, TOOLTIP_WARM_MS);
   /**
    * The ids of the tooltips drawn in the current render.
    * @type {Set<string>}
    * @private
    */
   drawnIds = new Set();
-  /**
-   * Until this time, hovering a control shows its tooltip right away.
-   * @private
-   */
-  noDelayUntil = 0;
   /** @private @type {string | null} */
   hovered = null;
   /** @private @type {string | null} */
@@ -62,6 +56,9 @@ export class Hints {
   isCovered;
 
   begin() { this.drawnIds = new Set(); }
+
+  /** The tooltip that shows, or null. */
+  get tooltip() { return this.timer.shown; }
 
   /** @type {{ modifiers: KeyEvent["modifiers"], key: string | null }} */
   heldKeys = NOTHING_HELD;
@@ -98,9 +95,8 @@ export class Hints {
    * pointer was on it gets no leave event.
    */
   shownTooltip() {
-    if (this.tooltip && !this.drawnIds.has(this.tooltip.id)) this.tooltip = null;
-    if (this.waiting && !this.drawnIds.has(this.waiting.id)) this.waiting = null;
-    return this.tooltip;
+    this.timer.keep((id) => this.drawnIds.has(id));
+    return this.timer.shown;
   }
 
   /**
@@ -123,32 +119,15 @@ export class Hints {
       .when(name !== "", (named) => named.accessibility_label(name))
       .on_mouse_down(MouseButton.LEFT, (_event, context) => this.pressControl(id, context))
       .on_mouse_move((event, context) => {
-        if (this.pressed === id || this.tooltip?.id === id || this.waiting?.id === id) return;
-        const tooltip = { id, label, caps, side, body, bounds: event.bounds };
-        if (this.tooltip || Date.now() < this.noDelayUntil) {
-          this.waiting = null;
-          this.tooltip = tooltip;
-          context.notify();
-          return;
-        }
-        this.waiting = tooltip;
-        context.timer.after(TOOLTIP_DELAY_MS, (context) => {
-          if (this.waiting !== tooltip) return;
-          this.waiting = null;
-          this.tooltip = tooltip;
-          context.notify();
-        });
+        if (this.pressed === id || this.timer.has(id)) return;
+        this.timer.rest({ id, label, caps, side, body, bounds: event.bounds }, context);
       })
       .on_hover((hovered, context) => {
         hover?.(hovered, context);
         if (hovered) { this.hovered = id; return; }
         if (this.hovered === id) this.hovered = null;
         if (this.pressed === id && !this.isCovered()) this.pressed = null;
-        if (this.waiting?.id === id) this.waiting = null;
-        if (this.tooltip?.id !== id) return;
-        this.tooltip = null;
-        this.noDelayUntil = Date.now() + TOOLTIP_WARM_MS;
-        context.notify();
+        this.timer.leave(id, context);
       });
   }
 
@@ -159,9 +138,7 @@ export class Hints {
    */
   pressControl(id, context) {
     this.pressed = id;
-    this.waiting = null;
-    this.noDelayUntil = 0;
-    if (this.tooltip) { this.tooltip = null; context.notify(); }
+    this.timer.cancel(context);
   }
 
   /**
@@ -173,10 +150,9 @@ export class Hints {
     if (this.hovered) this.pressControl(this.hovered, context);
   }
 
+  /** Drops the tooltips without a redraw, for a caller that redraws anyway. */
   clear() {
-    this.tooltip = null;
-    this.waiting = null;
-    this.noDelayUntil = 0;
+    this.timer.cancel();
   }
 
   /**
@@ -186,11 +162,11 @@ export class Hints {
    * @param {Bounds} frame
    */
   draw(theme, frame) {
-    const { label, caps, side, bounds, body } = /** @type {Tooltip} */ (this.tooltip);
+    const { label, caps, side, bounds, body } = /** @type {Tooltip} */ (this.timer.shown);
     const card = body?.(theme) ?? null;
     const hasLabelLine = !card || label !== "";
     const line = h_flex()
-      .h(LABEL_LINE_HEIGHT_PX)
+      .h(TOOLTIP_LINE_HEIGHT_PX)
       .flex_none()
       .gap(Space.M)
       .items_center()
@@ -201,16 +177,7 @@ export class Hints {
         .flex_1()))
       .when(caps.length > 0,
         (element) => element.child(keycaps(theme, caps, (cap) => capHeld(cap, this.heldKeys, isMac()))));
-    const box = v_flex()
-      .px(PADDING_X_PX)
-      .flex_none()
-      .rounded(Radius.CARD)
-      .bg(theme.popover)
-      .border_1()
-      .border_color(theme.border)
-      .shadow_md()
-      .text_size(Text.SMALL)
-      .text_color(theme.foreground)
+    const box = tooltipBox(theme)
       .children(card ? [card.element] : [])
       .children(hasLabelLine ? [...(card ? [div()
         .h(RULE_HEIGHT_PX)
@@ -223,8 +190,8 @@ export class Hints {
     const lineWidth = textWidth(label, LABEL_CHAR_WIDTH_PX) + capsWidth;
     const cardHeight = card ? card.height + (hasLabelLine ? RULE_HEIGHT_PX : 0) : 0;
     const size = {
-      width: Math.max(lineWidth, card?.width ?? 0) + 2 * (PADDING_X_PX + BORDER_PX),
-      height: cardHeight + (hasLabelLine ? LABEL_LINE_HEIGHT_PX : 0) + 2 * BORDER_PX,
+      width: Math.max(lineWidth, card?.width ?? 0) + 2 * (TOOLTIP_PADDING_X_PX + BORDER_PX),
+      height: cardHeight + (hasLabelLine ? TOOLTIP_LINE_HEIGHT_PX : 0) + 2 * BORDER_PX,
     };
     /** The zoom. Bounds come in window pixels, and styles take pixels before zoom. */
     const scale = zoom();

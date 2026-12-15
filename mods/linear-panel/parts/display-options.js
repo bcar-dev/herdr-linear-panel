@@ -5,10 +5,12 @@ import { ask } from "../channel.js";
 import { RequestKind } from "../enums.js";
 import { ElementRole } from "../herdr-names.js";
 import { HerdrIcon, Icon } from "../icon-names.js";
+import { roundButton } from "../controls.js";
 import { takeKeyboard } from "../focus.js";
 import { frame, item } from "./menu.js";
 import { Radius, Space, Text } from "../style.js";
 
+const DIRECTION_BUTTON_PX = 28;
 const DROPDOWN_WIDTH_PX = 124;
 
 /** @type {Readonly<{ by: readonly NamedOption<Ordering>[], completed: readonly NamedOption<Completed>[] }>} */
@@ -148,15 +150,7 @@ export class DisplayOptions {
    * @private
    */
   directionButton(theme) {
-    return div()
-      .id(ElementId.DIRECTION)
-      .size(28)
-      .flex_none()
-      .flex()
-      .items_center()
-      .justify_center()
-      .rounded_full()
-      .cursor_pointer()
+    return roundButton(ElementId.DIRECTION, DIRECTION_BUTTON_PX)
       .text_color(theme.foreground)
       .hover((style) => style.bg(theme.hover))
       .on_click(this.applyOnClick({ reversed: !this.display.reversed }))
