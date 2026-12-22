@@ -3,11 +3,12 @@ import * as api from "../api.js";
 import * as channel from "../channel.js";
 import * as dock from "../dock.js";
 import { checking, knownAgents } from "herdr";
-import { RELOAD_EVERY_MS } from "../config.js";
+import { RELOAD_EVERY_MS, VIEWS } from "../config.js";
 import { RequestKind, Totals } from "../enums.js";
 import { isMac, openPage } from "../tracker.js";
 import { focusSoon } from "../focus.js";
 import { isUpcoming } from "../lib/cycles.js";
+import { readCustomViews } from "../lib/custom-views.js";
 import { Drag } from "../lib/drag.js";
 import { filters, groups } from "../lib/listing.js";
 import { commandDown } from "../lib/keys.js";
@@ -33,6 +34,7 @@ const LoadName = Object.freeze({
   PROJECTS: "the projects",
   STATUS_HISTORY: "the status history",
   TEAMS: "the teams",
+  VIEW_NAMES: "the names of the custom views",
 });
 const AGENTS_FAILED = "Could not list the agents";
 
@@ -75,7 +77,12 @@ export class Panel {
     this.settings = settings;
     this.requests = new Requests(this);
     api.configure(settings.api, (ms) => new Promise((resolve) => context.timer.after(ms, () => resolve())));
-    const saved = savedChoices();
+    const { views, problem } = readCustomViews(settings.custom_views);
+    this.customViews = views;
+    this.settingsProblem = problem;
+    /** The views in the order of their digit shortcuts. @type {readonly { id: string }[]} */
+    this.views = [...VIEWS, ...views];
+    const saved = savedChoices(this.views);
     this.view = saved.view;
     this.display = saved.display;
     this.totals = saved.totals;
@@ -123,7 +130,7 @@ export class Panel {
   }
 
   sections() {
-    return groups(this.store.issues[this.view], this.display);
+    return groups(this.store.issuesIn(this.view), this.display);
   }
 
   /** @param {Issue[]} issues */
@@ -143,12 +150,22 @@ export class Panel {
     this.loader.reload(context);
   }
 
+  /** Returns whether the open view is one of the tracker's custom views, which list other people's issues too. */
+  showsCustomView() {
+    return this.customViews.some((entry) => entry.id === this.view);
+  }
+
   /** @param {Context} context */
   async load(context) {
     const { store } = this;
-    const viewer = await api.issues(filters(this.display.completed, Date.now()));
-    store.apply(viewer);
-    this.selection.keepOnly(new Set(store.issues[this.view].map((issue) => issue.id)));
+    const asked = filters(this.display.completed, Date.now());
+    const [viewer, opened] = await Promise.all([api.issues(asked),
+      this.showsCustomView() ? store.loadCustomView(this.view, asked.all) : undefined]);
+    store.apply(viewer, opened);
+    this.selection.keepOnly(new Set(store.issuesIn(this.view).map((issue) => issue.id)));
+    for (const { id } of this.customViews) {
+      if (id !== opened?.id) this.requests.settle(store.loadViewName(id), LoadName.VIEW_NAMES, context);
+    }
     this.requests.settle(store.loadProjects(), LoadName.PROJECTS, context);
     this.requests.settle(store.loadAllIssueLabels(), LoadName.ISSUE_LABELS, context);
     /**
@@ -198,7 +215,8 @@ export class Panel {
   }
 
   /**
-   * @param {ViewKey} view
+   * Shows a view. A custom view loads only while it is open, so it shows its last issues and reloads.
+   * @param {string} view
    * @param {Context} context
    */
   show(view, context) {
@@ -208,6 +226,7 @@ export class Panel {
     this.hoveredControl = null;
     this.hints.clear();
     saveView(view);
+    if (this.showsCustomView()) this.loader.reload(context);
     context.notify();
   }
 

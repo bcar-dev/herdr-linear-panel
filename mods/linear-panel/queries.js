@@ -45,6 +45,21 @@ export const ISSUES = `query($cycle: IssueFilter, $all: IssueFilter) {
 ${ISSUE}`;
 
 /**
+ * The issues of one custom view. Each view has a query of its own, because the tracker refuses a query above 10,000
+ * points and the two views of ISSUES use most of them.
+ */
+export const CUSTOM_VIEW = `query($id: String!, $filter: IssueFilter) {
+  customView(id: $id) {
+    name modelName
+    issues(first: ${ISSUES_PER_VIEW}, orderBy: updatedAt, filter: $filter) {
+      nodes { ...I } pageInfo { hasNextPage }
+    }
+  }
+}
+${ISSUE}`;
+export const CUSTOM_VIEW_NAME = "query($id: String!) { customView(id: $id) { name } }";
+
+/**
  * The query sets every page size, because the API scores a query's complexity by its page sizes for the rate limit.
  * The default sizes, 50 nested in 50, exceed the limit for one query.
  */

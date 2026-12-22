@@ -1,4 +1,4 @@
-import { COMPLETED, ORDERINGS, VIEWS } from "../config.js";
+import { COMPLETED, ORDERINGS } from "../config.js";
 import { Completed, Ordering, Totals, ViewKey } from "../enums.js";
 import { readSetting, writeSetting } from "../lib/cache.js";
 
@@ -17,7 +17,7 @@ const NO_NAMES = "[]";
  * Returns the stored setting when it is the id of one of the options.
  * @template {string} T
  * @param {string} name
- * @param {readonly NamedOption<T>[]} options
+ * @param {readonly { id: T }[]} options
  */
 function stored(name, options) {
   return options.find(({ id }) => id === readSetting(name))?.id;
@@ -33,10 +33,13 @@ function storedNames(name) {
   }
 }
 
-/** Returns the choices the user made in an earlier run: the view, the display, the totals and the folded groups. */
-export function savedChoices() {
+/**
+ * Returns the choices the user made in an earlier run: the view, the display, the totals and the folded groups.
+ * @param {readonly { id: string }[]} views The views that the panel shows. A view that left them is not restored.
+ */
+export function savedChoices(views) {
   return {
-    view: stored(Setting.VIEW, VIEWS) ?? ViewKey.CYCLE,
+    view: stored(Setting.VIEW, views) ?? ViewKey.CYCLE,
     display: {
       by: stored(Setting.ORDER, ORDERINGS) ?? Ordering.PRIORITY,
       reversed: readSetting(Setting.REVERSED) === StoredBoolean.ON,
@@ -56,7 +59,7 @@ export function saveDisplay(display) {
   writeSetting(Setting.COMPLETED, display.completed);
 }
 
-/** @param {ViewKey} view */
+/** @param {string} view */
 export function saveView(view) {
   writeSetting(Setting.VIEW, view);
 }

@@ -1,17 +1,20 @@
 import * as api from "../api.js";
 import * as channel from "../channel.js";
 import { VIEWS } from "../config.js";
-import { ViewKey } from "../enums.js";
 import { readCache, writeCache } from "../lib/cache.js";
 import { AskedKeys, Lookups } from "../lib/lookups.js";
 import { points } from "../lib/listing.js";
 import { merges } from "../lib/merges.js";
+import { errorMessage } from "../lib/text.js";
 
 const MAX_DRAFTS = 50;
 /** The names the store keeps its data under between runs. */
-const CacheName = Object.freeze({ DRAFTS: "drafts", LABELS: "labels", PROJECTS: "projects", TEAMS: "teams" });
-/** The keys of `asked` name a project or a team's labels with these prefixes, and a team by its id alone. */
-const AskedPrefix = Object.freeze({ LABELS: "labels:", PROJECT: "project:" });
+const CacheName = Object.freeze({ DRAFTS: "drafts", LABELS: "labels", PROJECTS: "projects",
+  TEAMS: "teams", VIEW_NAMES: "view-names" });
+/**
+ * The keys of `asked` name a project, a team's labels or a custom view with these prefixes, and a team by its id alone.
+ */
+const AskedPrefix = Object.freeze({ LABELS: "labels:", PROJECT: "project:", VIEW: "view:" });
 const CACHE_SHAPE_SEPARATOR = ".";
 /**
  * Tags the cache key with the shape of the queries, so the panel never reads back an answer saved by a version with
@@ -28,10 +31,17 @@ function cacheKey(name) {
  * panel decides when to load, and draws the result.
  */
 export class Store {
-  /** @type {Record<ViewKey, Issue[]>} */
-  issues = { [ViewKey.CYCLE]: [], [ViewKey.ALL]: [] };
+  /**
+   * The issues of each view loaded so far, by the view's key or the custom view's id. The views loaded last come last.
+   * @type {Record<string, Issue[]>}
+   */
+  issues = {};
   /** @type {Record<string, boolean>} */
   hasMoreByView = {};
+  /** The custom views' names by id, kept between runs. @type {Record<string, string>} */
+  viewNames = readCache(cacheKey(CacheName.VIEW_NAMES), {});
+  /** Why a custom view failed to load last, by its id. @type {Record<string, string>} */
+  viewErrors = {};
   myId = "";
   /** @type {Viewer | undefined} */
   viewer = undefined;
@@ -84,7 +94,15 @@ export class Store {
     channel.writeProjectMembers(this.projects);
   }
 
-  /** Returns the loaded issues by id. The map is built once per load. */
+  /** @param {string} view */
+  issuesIn(view) {
+    return this.issues[view] ?? [];
+  }
+
+  /**
+   * Returns the loaded issues by id. The map is built once per load. Only the open custom view reloads, so another one
+   * may hold an older copy of an issue. The copy of the view loaded last wins.
+   */
   issuesById() {
     this.byId ??= new Map(Object.values(this.issues)
       .flat()
@@ -96,19 +114,72 @@ export class Store {
    * Stores the issues of a load. It drops the status history of each issue whose status changed, because that history
    * is then out of date.
    * @param {Viewer} viewer
+   * @param {OpenedView} [opened] The open custom view, when one is open and loaded.
    */
-  apply(viewer) {
+  apply(viewer, opened) {
     this.myId = viewer.id;
     this.viewer = viewer;
     this.myTeams = viewer.teams.nodes;
     for (const { id: view } of VIEWS) {
-      this.issues[view] = viewer[view].nodes;
-      this.hasMoreByView[view] = viewer[view].pageInfo.hasNextPage;
+      this.keepIssues(view, viewer[view]);
+    }
+    if (opened) {
+      this.keepIssues(opened.id, opened.issues);
+      this.keepViewName(opened.id, opened.name);
+      delete this.viewErrors[opened.id];
     }
     this.byId = null;
     for (const [id, spans] of [...this.historyByIssueId.answers()]) {
       if (spans?.at(-1)?.state?.id !== this.issuesById().get(id)?.state.id) this.historyByIssueId.forget(id);
     }
+  }
+
+  /**
+   * Stores a view's issues. The delete moves the view to the end of `issues`, where `issuesById` reads the freshest.
+   * @param {string} view
+   * @param {IssueConnection} connection
+   * @private
+   */
+  keepIssues(view, { nodes, pageInfo }) {
+    delete this.issues[view];
+    this.issues[view] = nodes;
+    this.hasMoreByView[view] = pageInfo.hasNextPage;
+  }
+
+  /**
+   * @param {string} id
+   * @param {string} name
+   * @private
+   */
+  keepViewName(id, name) {
+    if (this.viewNames[id] === name) return;
+    this.viewNames[id] = name;
+    writeCache(cacheKey(CacheName.VIEW_NAMES), this.viewNames);
+  }
+
+  /**
+   * Loads a custom view, or returns undefined when it fails. A failure shows in the view's own tab and leaves the other
+   * views alone. Only a rate limit fails the whole load, so the loader pauses its reloads.
+   * @param {string} id
+   * @param {object | null} filter
+   */
+  async loadCustomView(id, filter) {
+    try {
+      return await api.customView(id, filter);
+    } catch (error) {
+      if (error instanceof api.RateLimited) throw error;
+      this.viewErrors[id] = errorMessage(error);
+      return undefined;
+    }
+  }
+
+  /**
+   * Loads the name of a custom view that is not open. A failure is ignored, because opening the view shows its error.
+   * @param {string} id
+   */
+  loadViewName(id) {
+    return this.asked.once([`${AskedPrefix.VIEW}${id}`], () => api.customViewName(id)
+      .then((name) => this.keepViewName(id, name), () => {}));
   }
 
   /** @param {Issue[]} issues */
@@ -173,7 +244,7 @@ export class Store {
     const truncated = [...this.issuesById()
       .values()].filter((issue) => issue.labels.pageInfo?.hasNextPage);
     if (!truncated.length) return undefined;
-    return Promise.all(truncated.map(async (issue) => { issue.labels.nodes = await api.issueLabels(issue.id); }));
+    return Promise.all(truncated.map(async (issue) => { issue.labels = { nodes: await api.issueLabels(issue.id) }; }));
   }
 
   askAgainWhenNeeded() {

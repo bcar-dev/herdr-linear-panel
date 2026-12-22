@@ -1,8 +1,9 @@
 import { CommentChange } from "./enums.js";
 import { compareText, errorMessage } from "./lib/text.js";
 import { NAME } from "./tracker.js";
-import { ISSUES, TEAMS, COMMENT, COMMENT_DELETE, COMMENT_RESOLVE, COMMENT_UNRESOLVE, COMMENT_UPDATE, DESCRIPTION,
-  HISTORY, ISSUE_LABELS, LABELS, MERGES, PAGE, PLANNED, PROJECTS, UPDATE } from "./queries.js";
+import { ISSUES, TEAMS, COMMENT, COMMENT_DELETE, COMMENT_RESOLVE, COMMENT_UNRESOLVE, COMMENT_UPDATE, CUSTOM_VIEW,
+  CUSTOM_VIEW_NAME, DESCRIPTION, HISTORY, ISSUE_LABELS, LABELS, MERGES, PAGE, PLANNED, PROJECTS,
+  UPDATE } from "./queries.js";
 import { listAt, allNodes, request } from "./transport.js";
 
 export { CACHE_SHAPE, ISSUES_PER_VIEW } from "./queries.js";
@@ -14,6 +15,7 @@ export { NoKey, RateLimited, configure } from "./transport.js";
  */
 const AnswerPath = Object.freeze({
   COMMENTS: "issue.comments",
+  CUSTOM_VIEW: "customView.issues.nodes",
   CYCLE_ISSUES: "cycle.issues",
   ISSUE_LABELS: "issue.labels",
   LABELS: "issueLabels",
@@ -31,6 +33,8 @@ const AnswerPath = Object.freeze({
 });
 
 const UPDATE_IDS_MAX = 50;
+/** The kind of a custom view that lists issues. Other views list projects, initiatives or updates. */
+const ISSUE_VIEW = "Issue";
 
 /** The review decisions that the mod reads. The tracker has others. */
 const ReviewDecision = Object.freeze({ APPROVED: "approved", PENDING: "pending" });
@@ -43,6 +47,27 @@ export async function issues(filters) {
   listAt(viewer?.cycle?.nodes, AnswerPath.VIEWER_CYCLE);
   listAt(viewer?.all?.nodes, AnswerPath.VIEWER_ALL);
   return viewer;
+}
+
+/**
+ * Returns a custom view's name and issues. Throws for a view that lists something else than issues.
+ * @param {string} id
+ * @param {object | null} filter
+ * @return {Promise<OpenedView>}
+ */
+export async function customView(id, filter) {
+  const { customView: view } = await request(CUSTOM_VIEW, { id, filter });
+  listAt(view?.issues?.nodes, AnswerPath.CUSTOM_VIEW);
+  if (view.modelName !== ISSUE_VIEW) {
+    throw new Error(`${view.name} lists no issues: it is a view of another kind (${view.modelName})`);
+  }
+  return { id, name: view.name, issues: view.issues };
+}
+
+/** @param {string} id */
+export async function customViewName(id) {
+  const { customView: view } = await request(CUSTOM_VIEW_NAME, { id });
+  return view.name;
 }
 
 /** @param {string[]} ids */

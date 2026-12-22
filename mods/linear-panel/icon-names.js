@@ -38,6 +38,7 @@ export const Icon = Object.freeze({
   TRIANGLE_ALERT: "triangle-alert",
   UNASSIGN: "unassign",
   UNFOLD: "unfold",
+  VIEW_CUSTOM: "view-custom",
 });
 
 /** The icons that the mod draws from the folder where Herdr keeps the icons of its own window. */

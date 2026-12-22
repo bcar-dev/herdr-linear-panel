@@ -241,6 +241,13 @@ interface Viewer {
   all: IssueConnection;
 }
 
+/** A custom view that the settings name. Without a color, its tab looks like a built-in one. */
+interface CustomViewSetting { id: string; color: Color | null }
+/** A custom view as the API returns it. */
+interface CustomView { name: string; modelName: string; issues: IssueConnection }
+/** The custom view that the panel shows, by the id that the settings name. */
+interface OpenedView { id: string; name: string; issues: IssueConnection }
+
 /** A team as the API returns it. Its states, members and cycles each come as a page. */
 type TeamAnswer = Omit<Team, "states" | "members" | "cycles"> & {
   states: { nodes: WorkflowState[] };
@@ -264,6 +271,7 @@ type CommentMutation = "commentCreate" | "commentDelete" | "commentResolve" | "c
  */
 type ApiData = {
   viewer: Viewer;
+  customView: CustomView;
   teams: Connection<TeamAnswer>;
   issue: {
     description: string | null;
@@ -304,7 +312,9 @@ interface Display {
  * What every row of the list shares within one drawing. parts/panel-view.js builds it once per drawing, and
  * parts/issue-row.js reads it.
  */
-interface Look { theme: Theme; identifierWidth: number; estimateWidth: number; popupIssueId: string | null }
+interface Look {
+  theme: Theme; identifierWidth: number; estimateWidth: number; popupIssueId: string | null; showsAssignee: boolean;
+}
 
 type Property = import("./enums.js").Property;
 type Page = import("./enums.js").Page;
@@ -471,15 +481,18 @@ type Opened<Props> = Props & { overlay: string };
 type PartProps = Opened<PopupProps> | { part?: "button"; overlay?: string } | PanelProps;
 
 /**
- * The person's settings, given to the panel's block in their layout. `agent` is the key, in Herdr's table of
- * programs, of the agent that Start runs. `pre_linear_issue_prompt` starts that agent's first message, and
- * `post_linear_issue_prompt` ends it, after the issue. Each is a text or a list of its lines. `api` is the address of
- * a stand-in for the tracker's API. With `bare`, the panel draws no background and no border of its own, and the
- * layout around it shows through. Its border still turns to the accent color while the panel has the keyboard.
+ * The person's settings, given to the panel's block in their layout. `agent` is the key, in Herdr's table of programs,
+ * of the agent that Start runs. `pre_linear_issue_prompt` starts that agent's first message, and
+ * `post_linear_issue_prompt` ends it, after the issue. Each is a text or a list of its lines. `api` is the address of a
+ * stand-in for the tracker's API. `custom_views` lists the tracker's custom views to show, three at most, each by its
+ * link or with a color too, and lib/custom-views.js checks it. With `bare`, the panel draws no background and no border
+ * of its own, and the layout around it shows through. Its border still turns to the accent color while the panel has
+ * the keyboard.
  */
 interface PanelProps {
   part?: undefined; overlay?: undefined; agent?: string; pre_linear_issue_prompt?: string | string[];
   post_linear_issue_prompt?: string | string[]; api?: string; bare?: boolean;
+  custom_views?: (string | { view: string; color?: string })[];
   /** @deprecated Use `pre_linear_issue_prompt`, which takes precedence when both are set. */
   start_prompt?: string | string[];
 }

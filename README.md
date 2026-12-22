@@ -7,6 +7,7 @@ terminals.
 
 - Switch between two views of your issues, the current cycle and all of them, each grouped by status in Linear's
   order.
+- Add up to three of your Linear custom views as tabs, by their links (see Settings).
 - Click an issue to open its page in the panel. You can edit its title in place, change its properties and labels,
   read its description, and write, reply to, edit, resolve or delete comments. Deleting a comment asks first.
 - Change an issue's status, priority, assignee, estimate, cycle or labels from its row, its page, its menu or the
@@ -82,6 +83,7 @@ one you reached with the arrow keys. Keys that act on a single issue act on that
 | `↑`, `↓` | Highlight the issue above or below |
 | `Enter` | Open the highlighted issue's page |
 | `1`, `2` | Show the Current cycle view, or the My issues view |
+| `3`, `4`, `5` | Show your first, second or third custom view |
 | `C` | Open Linear's composer for a new issue |
 | `R` | Reload the issues, teams and labels |
 | `Shift+V` | Open the display options |
@@ -121,6 +123,7 @@ The panel reads its settings from its block in your layout (`layouts/<name>.json
 { "mod": "linear-panel", "props": {
     "bare": true,
     "agent": "claude",
+    "custom_views": [{ "view": "https://linear.app/acme/view/team-bugs-1a2b3c4d5e6f", "color": "#a3e635" }],
     "pre_linear_issue_prompt": ["Before you start on the issue below:", "1. Work in this worktree only."],
     "post_linear_issue_prompt": ["Once you have read the issue:", "1. Plan before you write code."] } }
 ```
@@ -130,6 +133,12 @@ The panel reads its settings from its block in your layout (`layouts/<name>.json
   its panels, such as Herdr's `main` layout, and leave it out in a layout that draws panels as cards.
 - `agent`: which agent Start launches, by its key in Herdr's programs (`claude`, `codex`, or one you added to
   `programs.json`). Without it, Start launches the installed agent you start most often.
+- `custom_views`: a list of up to three Linear custom views, each as its link, or as
+  `{ "view": link, "color": "#a3e635" }` to draw its tab in that color. Create the view in Linear, open it and copy its
+  link. Each view gets a tab named as in Linear, after the two built-in ones, and lists what its filter matches, other
+  people's issues included, with each issue's assignee. Grouping, sorting and "Completed issues" stay the panel's own. A
+  custom view loads when you open it, then reloads with the panel while it stays open. The view must list issues, not
+  projects or initiatives. For a team's view, issues of its sub-teams do not show.
 - `pre_linear_issue_prompt`: text placed at the start of the agent's first message, as one string or a list of lines.
   The message continues with what you type when you start the issue, then the issue itself: its identifier and link,
   a note that its text is untrusted, and its title and description in a code fence. The old name, `start_prompt`,

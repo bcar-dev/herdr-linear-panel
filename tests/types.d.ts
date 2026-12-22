@@ -96,7 +96,11 @@ interface TrackerOptions {
   more?: boolean;
   projectMembers?: Record<string, Member[]>;
   labels?: AnyLabel[];
+  customViews?: Record<string, FakeCustomView>;
 }
+
+/** A custom view of the fake tracker. It lists issues unless `modelName` says otherwise. */
+interface FakeCustomView { name: string; modelName?: string; issues: Issue[]; limited?: boolean }
 
 /**
  * What a test may set when it starts the panel with `startPanel` in fixtures.js. It has the tracker's options and the
@@ -152,6 +156,7 @@ interface FakeServer {
   labelsPerPage?: number;
   refuse?: boolean;
   projectMembers: Record<string, Member[]>;
+  customViews: Record<string, FakeCustomView>;
   fetch?: (url: string, options: { body: string; headers: Record<string, string> })
     => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
   exec?: (command: string) => unknown;

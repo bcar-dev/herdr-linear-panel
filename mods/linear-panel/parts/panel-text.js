@@ -11,6 +11,7 @@ export const ElementId = Object.freeze({
   RELOAD: "reload",
   TOTAL: "total-view",
   UNTICK: "untick",
+  VIEWS_DIVIDER: "views-divider",
 });
 /** The id of a view's button is this prefix followed by the view's key. */
 export const VIEW_ID_PREFIX = "view-";
@@ -22,6 +23,7 @@ export const PanelText = Object.freeze({
   LOADING: "Loading issues…",
   NO_ASSIGNED_ISSUES: "No assigned issues",
   NO_CYCLE_ISSUES: "No issues in the current cycle",
+  NO_VIEW_ISSUES: "No issues in this view",
   OPEN_COMMANDS: "Open command menu",
   RELOAD: "Reload",
   SELECTED: "selected",

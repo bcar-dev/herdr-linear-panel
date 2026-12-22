@@ -1,4 +1,4 @@
-import { VIEWS, PAGE_COPY_ORDER, copiesFor } from "../config.js";
+import { PAGE_COPY_ORDER, copiesFor } from "../config.js";
 import { KeyAction, RequestKind } from "../enums.js";
 import { KeyName, PAGE_KEYS, copyShortcut, pageShortcut, panelKey, propertyOf } from "../lib/keys.js";
 import { isMac } from "../tracker.js";
@@ -6,7 +6,7 @@ import { isMac } from "../tracker.js";
 /**
  * The parts of the panel its keys use. The type check rejects any other.
  * @typedef {Pick<Panel, "closeIssuePage" | "highlightedId" | "moveCursor" | "openIssuePage" | "openers" | "refresh"
- *   | "requests" | "selection" | "show" | "store" | "tick" | "view" | "visibleIds">} KeysPanel
+ *   | "requests" | "selection" | "show" | "store" | "tick" | "view" | "views" | "visibleIds">} KeysPanel
  */
 
 /**
@@ -56,7 +56,7 @@ export function listKey(panel, event, context) {
   const targetIds = hasTicked ? selection.list() : highlighted ? [highlighted.id] : [];
   const action = panelKey(event, {
     mac: isMac(),
-    viewCount: VIEWS.length,
+    viewCount: panel.views.length,
     hasTicked,
     hasHighlighted: Boolean(highlighted),
     canCopy: targetIds.length > 0,
@@ -72,7 +72,7 @@ export function listKey(panel, event, context) {
     case KeyAction.COMPOSE: panel.openers.compose(); break;
     case KeyAction.RELOAD: panel.refresh(context); break;
     case KeyAction.DISPLAY: panel.openers.displayOptions(); break;
-    case KeyAction.VIEW: panel.show(VIEWS[action.nth]?.id ?? panel.view, context); break;
+    case KeyAction.VIEW: panel.show(panel.views[action.nth]?.id ?? panel.view, context); break;
     case KeyAction.CHOOSE: if (highlighted) panel.openers.chooseByKey(highlighted, action.page); break;
     case KeyAction.LABELS: {
       const [only] = targetIds;

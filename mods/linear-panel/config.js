@@ -50,7 +50,7 @@ export const PROPERTY_COLUMNS = 3;
 
 /**
  * Each view's digit shortcut follows its place in this list, from "1". A new view also needs an alias of its key in
- * the issues query of queries.js, and a filter in lib/listing.js.
+ * the issues query of queries.js, and a filter in lib/listing.js. The custom views of the settings follow this list.
  * @type {readonly { id: ViewKey, label: string, icon: string }[]}
  */
 export const VIEWS = Object.freeze([

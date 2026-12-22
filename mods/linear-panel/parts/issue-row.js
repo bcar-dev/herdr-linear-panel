@@ -5,18 +5,20 @@ import { Property } from "../enums.js";
 import { ElementRole, MouseButton } from "../herdr-names.js";
 import { HerdrIcon, Icon } from "../icon-names.js";
 import { drawnColor, openCycle, openLink } from "../tracker.js";
-import { cycleMark, mergeMark, priorityColor } from "../marks.js";
+import { FACE_SIZE_PX, cycleMark, mergeMark, priorityColor } from "../marks.js";
 import { isFinished } from "../lib/listing.js";
 import { chipLabel, merges, tint as tinted } from "../lib/merges.js";
 import { brighten, withAlpha } from "../lib/color.js";
 import { cycleName, tense } from "../lib/cycles.js";
 import { LIST_KEYS, propertyEntry } from "../lib/keys.js";
-import { shortcutCaps, shortcutTooltip } from "../controls.js";
+import { glyph, shortcutCaps, shortcutTooltip } from "../controls.js";
 import { mergeCard } from "./merge-card.js";
-import { estimateLabel, estimateText, statusIcon } from "../lib/teams.js";
+import { estimateLabel, estimateText, memberName, statusIcon } from "../lib/teams.js";
 import { Height, ICON_PX, Radius, Space, Text } from "../style.js";
 import { timeInStatus, cycleCard } from "./list-tooltips.js";
 import { CARRIED_OPACITY } from "./carried-issue.js";
+import { faceOf } from "./page-look.js";
+import { PageText } from "./page-names.js";
 import { brightenOnHover } from "./panel-controls.js";
 
 /** @typedef {import("./issue-list.js").ListPanel} ListPanel */
@@ -35,6 +37,7 @@ const TICKED_HOVER_ALPHA = 0.3;
 
 /** The id of a row's control or a group's control is a prefix followed by the issue's id or the status's id. */
 export const IdPrefix = Object.freeze({
+  ASSIGNEE: "assignee-",
   CYCLE: "cycle-",
   ESTIMATE: "estimate-",
   FOLD: "fold-",
@@ -250,6 +253,20 @@ function mergesChipOf({ panel, issue, theme, popupOpen }) {
     .child(chipLabel(linked))];
 }
 
+/**
+ * Draws the face of the issue's assignee, for the views that list other people's issues.
+ * @param {RowParts} parts
+ */
+function assigneeMark({ panel, issue, theme }) {
+  const { assignee } = issue;
+  const id = `${IdPrefix.ASSIGNEE}${issue.id}`;
+  return panel.hints.on(div()
+    .id(id)
+    .flex_none()
+    .child(assignee ? faceOf(assignee, FACE_SIZE_PX) : glyph(theme, Icon.NO_ASSIGNEE, FACE_SIZE_PX)),
+  assignee ? `Assigned to ${memberName(assignee)}` : PageText.UNASSIGNED, { id });
+}
+
 /** @param {RowParts} parts */
 function chips(parts) {
   const estimateChip = estimateChipOf(parts);
@@ -272,7 +289,8 @@ function chips(parts) {
  * @param {Look} look
  * @param {{ above: boolean, below: boolean }} joined
  */
-export function row(panel, issue, group, { theme, identifierWidth, estimateWidth, popupIssueId }, joined) {
+export function row(panel, issue, group, { theme, identifierWidth, estimateWidth, popupIssueId, showsAssignee },
+  joined) {
   const { selection, drag } = panel;
   const team = panel.store.teams.get(issue.team.id);
   const ticked = selection.has(issue.id);
@@ -326,5 +344,6 @@ export function row(panel, issue, group, { theme, identifierWidth, estimateWidth
       .min_w(0)
       .truncate()
       .child(issue.title))
-    .child(chips(parts));
+    .child(chips(parts))
+    .children(showsAssignee ? [assigneeMark(parts)] : []);
 }

@@ -33,6 +33,12 @@ keyboard. Top to bottom:
   triangle) and "My issues" (four corner brackets around a dot). The current one is filled with the selected color;
   the other is muted and lights up under the pointer. At the right, three round 26 px buttons with a thin border:
   new issue, display options (two sliders) and reload (two arrows in a circle).
+  With the `custom_views` setting, a 2 by 20 px line follows "My issues", then a view button per custom view: three
+  stacked layers with the view's number, 1 to 3, in a 10 px disc over their bottom right corner, then its name in Linear
+  ("Custom view 1" until it is known), all in the view's color when the setting gives one. All the view buttons then
+  have 7 px of side padding instead of 11 and sit 2 px apart. The custom ones share the width that the built-in ones
+  leave, each growing from its icon to its whole name, so a short name stays whole and long ones end in "…", whole in
+  their tooltips. Once only their icons are left, the built-in ones shrink too.
 - The view's total, 22 px high, 12 px muted: the view's estimate points after a triangle or, once clicked, the
   number of issues ("18 issues", "1 issue", "100+ issues" when the view is cut).
 - Errors in 12 px, the theme's red (`ansi1`), until clicked. Work shows only on the reload button: its ring and arrows
@@ -45,13 +51,14 @@ keyboard. Top to bottom:
   icon, its name and one figure (the group's estimate points after a triangle, or its issue count). The completed
   status also carries a dim 11 px note: "Showing issues completed in the past week · Recent first". A view cut at
   100 issues ends with "Showing the first 100 issues". An empty view reads "Loading issues…", "No issues in the
-  current cycle" or "No assigned issues", 12 px dim.
+  current cycle", "No assigned issues" or, for a custom view, "No issues in this view", 12 px dim.
 - A row: 28 px high, 7 px corners, its parts 8 px apart. A 14 px checkbox, drawn only on the highlighted row (under
   the pointer, or reached with the arrow keys) or once ticked, its place always kept; the priority mark, its center
   24 px from the checkbox's; the identifier, 11 px dim, in a column as wide as the longest listed; the status icon in
   a 24 px target; the title, truncated; then, when the issue has them, its merge requests' chip, its cycle's chip
   (20 px high, round ends, thin border, a 13 px icon and the cycle's number) and its estimate (a triangle and the
-  figure, in a column as wide as the longest estimate, so they line up). Chips keep 4 px between them.
+  figure, in a column as wide as the longest estimate, so they line up). Chips keep 4 px between them. In a custom view
+  the row ends with the assignee's 18 px face, or the no-assignee icon, its tooltip "Assigned to ada" or "Unassigned".
 - While issues are ticked, a pill in its own strip under the list. The strip grows from 0 to 58 px in 180 ms; the
   pill hangs 8 px under its top: 42 px high, the popover color, a border, a shadow. It reads "2 selected", their
   points when they have some, an "Actions" button with a command-key icon, and a borderless cross.
@@ -170,6 +177,14 @@ recency on, finished groups list the most recently finished first. A header's ar
 figure or the total switches all of them between points and counts (an issue without an estimate counts its team's
 default). The view and every option are remembered.
 
+**Custom views.** `custom_views` lists up to three links to Linear custom views (`…/view/<name>-<id>`, or the id alone).
+Each lists what its filter in Linear matches, other people's issues too, narrowed by "Completed issues", the 100 most
+recently updated; grouping and sorting stay the panel's. `3` to `5` open them. Only the open one loads, in a request of
+its own beside the built-in views', so switching shows its last issues while it reloads. The names of the others are
+asked once a run and kept between runs. A view that fails (deleted, no access, a view of projects) shows its error in
+its own tab, over the issues it had, and the rest of the panel works. A wrong entry or a fourth view shows a message,
+and the other views still show. When two views hold the same issue, the copy loaded last wins.
+
 **On a row.** A click opens the page; `⌘`-click (Ctrl off macOS) opens the issue in Linear. A right-click opens the
 issue menu ("3 issues" when on one of several ticked); resting 140 ms on an entry with an arrow opens its page against
 the menu's edge. The status icon, priority mark and estimate open their choices; the cycle chip opens the cycle in
@@ -272,9 +287,11 @@ also sets both prompts to placeholder lines that say to replace them.
 
 **Settings**, the `props` of the `linear` block: `bare` (`true` drops the panel's own box), `agent` (a key of Herdr's
 program table), `pre_linear_issue_prompt` and `post_linear_issue_prompt` (a text or a list of lines; `start_prompt` is
-the first one's old name), and `api` (an address asked instead of Linear's, for a stand-in with made-up issues; the key
-goes there, so it must be https, or http on `localhost`, `127.0.0.1` or `[::1]`, else the panel shows "The api setting
-must be an https address, or an http one on this computer" and sends nothing).
+the first one's old name), `custom_views` (up to three links to Linear custom views, or
+`{ "view": link, "color": "#a3e635" }` objects), and `api` (an address
+asked instead of Linear's, for a stand-in with made-up issues; the key goes there, so it must be https, or http on
+`localhost`, `127.0.0.1` or `[::1]`, else the panel shows "The api setting must be an https address, or an http one on
+this computer" and sends nothing).
 
 **The mod folder**, plain JavaScript typed through JSDoc (`types.d.ts`, `jsconfig.json` with every strict check):
 
@@ -320,6 +337,8 @@ first request, kept in memory, dropped on a 401.
   views' `IssueFilter`s as variables. Each issue: id, identifier, title, url, priority, estimate, branchName,
   completedAt, canceledAt, state, team, assignee, project, `labels(first: 10)`, `attachments(first: 20)` of sources
   `github` and `gitlab`, cycle (with description, progress, scopeHistory).
+- `customView(id)` with `name`, `modelName` ("Issue" or the view is refused) and `issues(first: 100, orderBy:
+  updatedAt, filter)`, one view a request: Linear refuses a query above 10,000 points. The id is the link's last part.
 - `teams(first: 10, filter: { id: { in } })`: `states(first: 50)`, the `issueEstimation*` fields,
   `defaultIssueEstimate`, `members(first: 100)`, `cycles(first: 20)` not past or the previous one.
 - `projects(...).members(first: 100)`; `issueLabels(first: 250)` of a team and the workspace; `issue(id)` with
@@ -421,6 +440,7 @@ trademarks; drawn with `image()` so they keep their color. The tick and chevrons
   cycle's issues show, grouped by status with their points, and a click on the total switches to counts.
 - An issue titled `Fix` + `ESC ] 52 ; c ; aGk= BEL` + ` login` shows "Fix login" everywhere and copies as "Fix login".
 - With `"api": "http://example.com/graphql"` the panel shows the api error and sends nothing.
+- With a view's link in `custom_views`, its tab shows the view's name, and `3` lists its issues with their assignees.
 - Each display option reorders the list and survives a restart.
 - A click on a row slides its page in; the back button and Escape slide it out; `⌘`-click opens the issue in Linear.
 - On the page, each property line opens its choices beside it and a pick changes the issue; `L` and "+" open the label

@@ -4,6 +4,9 @@
 
 ### Added
 
+- Show up to three Linear custom views as tabs after the built-in ones: list their links in the panel's new
+  `custom_views` setting. `3`, `4` and `5` open them, and their rows show each issue's assignee. Each
+  view's icon carries its number, and its tab takes the color that the setting may give.
 - Change an issue's labels from the list: "Labels" in its row's menu, or `L` on the highlighted or the one ticked issue.
   The labels of the issues' teams now load with the list, once a run and on each `R`.
 

@@ -150,6 +150,7 @@ export function sampleIssues() {
  * description.
  */
 const REQUEST_KINDS = [
+  ["customView(id: $id) { name }", "custom-view-name"], ["customView(", "custom-view"],
   ["botActor", "page"], ["issueLabels", "labels"], ["commentCreate", "comment"], ["commentUpdate", "comment-change"],
   ["commentDelete", "comment-delete"], ["commentUnresolve", "comment-unresolve"], ["commentResolve", "comment-resolve"],
   ["pullRequests", "merges"], ["issueBatchUpdate", "update"], ["cycle(id", "planned"], ["viewer", "issues"],
@@ -162,15 +163,16 @@ const REQUEST_KINDS = [
  * issues. Each request in `asked` has the fields `kind`, `variables`, `url` and `authorization`. Set `key` to "" for a
  * computer with no API key. Set `error` to make every request fail with that message. Set `more` for an API that has
  * more issues than one page holds. To describe pull requests, set `details` on the returned server. `projectMembers`
- * lists each project's members by the project's id.
+ * lists each project's members by the project's id. `customViews` holds the custom views by id. A request for another
+ * id fails as the tracker does, and one for a `limited` view hits the rate limit.
  * @param {TrackerOptions} [options]
  * @return {FakeServer}
  */
 export function tracker({ issues = sampleIssues(), teams = [BACK, WEB], myTeams = [BACK, WEB], key = "test-key",
-  error = null, more = false, projectMembers = {}, labels = [] } = {}) {
+  error = null, more = false, projectMembers = {}, labels = [], customViews = {} } = {}) {
   /** @type {FakeServer} */
   const server = { issues, asked: [], key, error, more, history: [], details: [],
-    comments: [], labels, projectMembers };
+    comments: [], labels, projectMembers, customViews };
   const page = (nodes) => ({ nodes, pageInfo: { hasNextPage: server.more } });
   const answers = {
     issues: () => ({
@@ -186,6 +188,11 @@ export function tracker({ issues = sampleIssues(), teams = [BACK, WEB], myTeams 
         .map((team) => ({ ...team, states: { nodes: team.states }, members: { nodes: team.members },
           cycles: { nodes: team.cycles } })) },
     }),
+    "custom-view": ({ id }) => {
+      const { name, modelName = "Issue", issues: listed } = server.customViews[id];
+      return { customView: { name, modelName, issues: page(listed) } };
+    },
+    "custom-view-name": ({ id }) => ({ customView: { name: server.customViews[id].name } }),
     description: () => ({ issue: { description: "Steps to reproduce" } }),
     page: () => ({
       issue: { description: "Steps to reproduce", comments: { nodes: server.comments } },
@@ -220,6 +227,13 @@ export function tracker({ issues = sampleIssues(), teams = [BACK, WEB], myTeams 
     },
   };
   const kindOf = (query) => REQUEST_KINDS.find(([piece]) => query.includes(piece))?.[1] ?? "description";
+  const refusalOf = (kind, { id }) => {
+    if (server.error) return { message: server.error };
+    if (!kind.startsWith("custom-view")) return null;
+    if (!server.customViews[id]) return { message: "Entity not found: CustomView" };
+    return server.customViews[id].limited ? { message: "Rate limit exceeded.", extensions: { code: "RATELIMITED" } }
+      : null;
+  };
   /**
    * Returns the API key as each system's shell prints it. When the variable is not set, `cmd` prints the variable's
    * name back.
@@ -233,8 +247,9 @@ export function tracker({ issues = sampleIssues(), teams = [BACK, WEB], myTeams 
     const { query, variables } = JSON.parse(options.body);
     const kind = kindOf(query);
     server.asked.push({ kind, variables, url, authorization: options.headers.Authorization });
-    const body = server.error ? { errors: [{ message: server.error }] } : { data: answers[kind](variables) };
-    return { ok: !server.error, status: server.error ? 400 : 200, json: async () => body };
+    const refusal = refusalOf(kind, variables);
+    const body = refusal ? { errors: [refusal] } : { data: answers[kind](variables) };
+    return { ok: !refusal, status: refusal ? 400 : 200, json: async () => body };
   };
   server.kinds = () => server.asked.map((request) => request.kind);
   return server;

@@ -18,9 +18,10 @@ import { totalButton, toolbar } from "./toolbar.js";
 
 /**
  * The parts of the panel that its drawing reads. The type check rejects any other part.
- * @typedef {import("./issue-list.js").ListPanel & Pick<Panel, "closeIssuePage" | "frame" | "iconButton" | "issuePage"
- *   | "key" | "loader" | "pageHasKeyboard" | "pointer" | "refresh" | "requests" | "retaking" | "scroll" | "setup"
- *   | "settings" | "show" | "ticked" | "view">} DrawnPanel
+ * @typedef {import("./issue-list.js").ListPanel & Pick<Panel, "closeIssuePage" | "customViews" | "frame"
+ *   | "iconButton" | "issuePage" | "key" | "loader" | "pageHasKeyboard" | "pointer" | "refresh" | "requests"
+ *   | "retaking" | "scroll" | "settings" | "settingsProblem" | "setup" | "show" | "showsCustomView" | "ticked"
+ *   | "view" | "views">} DrawnPanel
  */
 
 const COLUMN_CHARACTER_WIDTH_PX = 7;
@@ -46,20 +47,30 @@ function pageOf(panel, theme, page) {
 }
 
 /**
+ * Returns why the open view's issues could not load, or undefined.
+ * @param {DrawnPanel} panel
+ */
+function loadProblem(panel) {
+  return panel.loader.loadError ?? panel.store.viewErrors[panel.view];
+}
+
+/**
  * @param {DrawnPanel} panel
  * @param {Theme} theme
  * @param {StatusGroup[]} sections
  */
 function list(panel, theme, sections) {
   const { store } = panel;
-  const issues = store.issues[panel.view];
+  const issues = store.issuesIn(panel.view);
   const look = {
     theme,
     identifierWidth: widest(issues.map((issue) => issue.identifier)),
     estimateWidth: widest(issues.map((issue) => estimateLabel(store.teams.get(issue.team.id), issue.estimate) ?? "")),
     popupIssueId: channel.popupIssueId(),
+    showsAssignee: panel.showsCustomView(),
   };
   const emptyText = panel.loader.loading ? PanelText.LOADING
+    : panel.showsCustomView() ? PanelText.NO_VIEW_ISSUES
     : panel.view === ViewKey.CYCLE ? PanelText.NO_CYCLE_ISSUES : PanelText.NO_ASSIGNED_ISSUES;
   return v_flex()
     .id(ElementId.LIST)
@@ -70,7 +81,7 @@ function list(panel, theme, sections) {
     .px(6)
     .pb(6)
     .children(sections.map((group) => section(panel, group, look)))
-    .when(!issues.length && !panel.loader.loadError, (element) =>
+    .when(!issues.length && !loadProblem(panel), (element) =>
       element.child(div()
         .p(8)
         .text_size(Text.SMALL)
@@ -136,14 +147,16 @@ function withPointer(panel, element) {
  * @return {NativeElement[]}
  */
 function listView(panel, theme, sections) {
+  const problem = loadProblem(panel);
   return [
     toolbar(panel, theme),
     h_flex()
       .flex_none()
       .px(11)
       .items_center()
-      .child(totalButton(panel, theme, panel.store.issues[panel.view])),
-    ...(panel.loader.loadError ? [note(panel.loader.loadError, theme.danger)] : []),
+      .child(totalButton(panel, theme, panel.store.issuesIn(panel.view))),
+    ...(panel.settingsProblem ? [note(panel.settingsProblem, theme.danger)] : []),
+    ...(problem ? [note(problem, theme.danger)] : []),
     ...failureNote(panel, theme, ElementId.FAILED),
     list(panel, theme, sections),
     island(panel, theme),
