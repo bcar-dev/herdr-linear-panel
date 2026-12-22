@@ -5,7 +5,7 @@ import { ask, projectMembersOf } from "../../mods/linear-panel/channel.js";
 import { CACHE_SHAPE } from "../../mods/linear-panel/api.js";
 import { BACK, CURRENT_CYCLE, clickRow, issue, sampleIssues, settled, startPanel, tracker } from "../fixtures.js";
 import assert from "node:assert/strict";
-import { iconOf, identifiers, clickOn, startWithoutKey, working } from "./panel-helpers.js";
+import { FIRST_LOAD, iconOf, identifiers, clickOn, startWithoutKey, working } from "./panel-helpers.js";
 import { Palette, withPurposes } from "../../mods/linear-panel/style.js";
 
 const MINUTE_MS = 60_000;
@@ -34,7 +34,7 @@ describe("loading", () => {
 
   it("asks for the signed-in user's issues with the stored key, then for the teams of those issues", async () => {
     const { server } = await startPanel();
-    assert.deepEqual(server.kinds(), ["issues", "teams"]);
+    assert.deepEqual(server.kinds(), FIRST_LOAD);
     assert.equal(server.asked[0].url, "https://api.linear.app/graphql");
     assert.equal(server.asked[0].authorization, "test-key");
     assert.deepEqual(server.asked[1].variables, { ids: ["team-back", "team-web"] });
@@ -180,7 +180,7 @@ describe("loading", () => {
   it("starts its first load without waiting for a drawing", async () => {
     const panel = await startPanel({ load: false });
     await panel.context.idle();
-    assert.deepEqual(panel.server.kinds(), ["issues", "teams"]);
+    assert.deepEqual(panel.server.kinds(), FIRST_LOAD);
   });
 
   it("gives up a load that does not answer, shows the failure, and loads again on a reload", async () => {
@@ -228,7 +228,7 @@ describe("loading", () => {
     panel.context.elapse();
     panel.context.tick();
     await panel.context.idle();
-    assert.deepEqual(panel.server.kinds(), ["issues", "teams", "issues"]);
+    assert.deepEqual(panel.server.kinds(), [...FIRST_LOAD, "issues"]);
     assert.ok(!working(panel.draw()));
   });
 
@@ -237,7 +237,7 @@ describe("loading", () => {
     host.layout.children[0].children[0].active = "files";
     panel.context.tick();
     await panel.context.idle();
-    assert.deepEqual(panel.server.kinds(), ["issues", "teams"]);
+    assert.deepEqual(panel.server.kinds(), FIRST_LOAD);
   });
 });
 
@@ -355,6 +355,6 @@ describe("what is kept between runs", () => {
     assert.equal(second.view.part.store.teams.size, 2);
     second.draw();
     await second.context.idle();
-    assert.deepEqual(second.server.kinds(), ["issues", "teams"]);
+    assert.deepEqual(second.server.kinds(), FIRST_LOAD);
   });
 });

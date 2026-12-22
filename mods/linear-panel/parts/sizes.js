@@ -12,18 +12,18 @@ export const MENU_CHROME_PX = 47;
 export const START_CHROME_PX = 56;
 
 /**
- * Returns the issue menu's height. Under its caption come the properties, then Copy after a rule, Open for a single
- * issue, and Start under a rule of its own when there is an agent to start.
+ * Returns the issue menu's height. Under its caption come the properties and Labels, then Copy after a rule, Open for
+ * a single issue, and Start under a rule of its own when there is an agent to start.
  *
  * The file popups.js needs the heights of the issue menu, its Copy page and the label picker before it opens them.
  * These heights live in this file, apart from those parts, because the parts import popups.js, which therefore cannot
  * import them.
- * @param {{ issues: Issue[], teams: Team[], agentName: string | null }} props
+ * @param {{ issues: Issue[], teams: Team[], agentName: string | null, labels?: OfferedLabels }} props
  */
-export function menuHeightFor({ issues, teams, agentName }) {
+export function menuHeightFor({ issues, teams, agentName, labels }) {
   const isSingle = issues.length === 1;
   const canStart = isSingle && agentName !== null;
-  const rows = changeable(teams).length + 1 + (isSingle ? 1 : 0) + (canStart ? 1 : 0);
+  const rows = changeable(teams).length + (labels ? 1 : 0) + 1 + (isSingle ? 1 : 0) + (canStart ? 1 : 0);
   return rows * Height.MENU_ROW + (canStart ? START_CHROME_PX : MENU_CHROME_PX);
 }
 

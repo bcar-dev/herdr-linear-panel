@@ -90,7 +90,7 @@ one you reached with the arrow keys. Keys that act on a single issue act on that
 | `I` | Unassign the selected issues, or else the highlighted issue |
 | `Cmd+K` | Open the command window on the selected issues |
 | `Esc` | Clear the selection, or close the issue's page |
-| `L` | Change the open issue's labels |
+| `L` | Change the labels of the one selected issue, or else of the highlighted issue or the open issue |
 | `D` | Show or hide the open issue's details: time in each status, the cycle's capacity, the merge requests' changes |
 | `Cmd+Shift+M` | Move the open issue to another team |
 

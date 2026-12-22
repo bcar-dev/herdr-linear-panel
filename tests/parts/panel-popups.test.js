@@ -1,16 +1,16 @@
 import { describe, it } from "node:test";
-import { find, hover, press, send, text, walk } from "../host/elements.js";
+import { find, hover, press, send, text, texts, walk } from "../host/elements.js";
 import { host } from "../host/herdr.js";
 import { ask } from "../../mods/linear-panel/channel.js";
 import { mountOverlay } from "../host/mount.js";
 import { BACK, CURRENT_CYCLE, at, issue, partial, settled, startPanel } from "../fixtures.js";
 import assert from "node:assert/strict";
-import { CHIP_PX, CHOICES_CHROME_PX, REQUESTS_KEY, ROW_PX, BUSY_MS, clickOn, enter, identifiers, row,
+import { CHIP_PX, CHOICES_CHROME_PX, FIRST_LOAD, REQUESTS_KEY, ROW_PX, BUSY_MS, clickOn, enter, identifiers, row,
   updates, working } from "./panel-helpers.js";
 import { FRAME_CHROME_PX } from "../../mods/linear-panel/parts/menu.js";
 import { START_CHROME_PX } from "../../mods/linear-panel/parts/sizes.js";
 import { TextareaState } from "../host/gpui-base.js";
-import { openFixLoginPage, openPage, slideIn } from "./issue-page-helpers.js";
+import { LABELS, openFixLoginPage, openPage, slideIn } from "./issue-page-helpers.js";
 import { CHROME_PX as TEAMS_CHROME_PX } from "../../mods/linear-panel/parts/team-picker.js";
 
 describe("a popup and the panel together", () => {
@@ -76,6 +76,90 @@ describe("the label picker opened from an issue's page", () => {
       labelled("BACK-2", "Add audit log", "Todo")]);
     assert.deepEqual([alone.props.frequent, shared.props.frequent], [[], ["l-okr"]]);
     assert.equal(shared.height - alone.height, 2 * ROW_PX);
+  });
+});
+
+describe("labels changed from the list", () => {
+  const MENU_ENTRY = { x: 905, y: 300, width: 218, height: ROW_PX };
+  const start = () => startPanel({ labels: LABELS });
+  const openMenu = (panel) => {
+    const root = panel.draw();
+    send(root, row(root, "back-1"), "on_mouse_down:right", at(950, 200), panel.context);
+    return mountOverlay();
+  };
+  /** Rests the pointer on an entry of the menu until the entry's page opens. */
+  const restOn = (menu, id) => {
+    const root = menu.draw();
+    send(root, find(root, `entry-${id}`), "on_mouse_move", { bounds: MENU_ENTRY }, menu.context);
+    menu.context.elapse();
+  };
+  const labelInputs = async (panel) => {
+    panel.draw();
+    await panel.context.idle();
+    return updates(panel.server);
+  };
+
+  it("offers Labels after Assignee in a row's menu, and opens the picker beside the menu", async () => {
+    const panel = await start();
+    const menu = openMenu(panel);
+    assert.deepEqual(texts(menu.draw()).slice(1, 9),
+      ["Status", "S", "Priority", "P", "Assignee", "A", "Labels", "L"]);
+    restOn(menu, "labels");
+    const picker = mountOverlay();
+    assert.deepEqual([picker.overlay.props.part, picker.overlay.props.parent], ["labels", menu.overlay.id]);
+    clickOn(picker, "item-l-okr");
+    assert.deepEqual(await labelInputs(panel), [{ ids: ["back-1"], input: { addedLabelIds: ["l-okr"] } }]);
+  });
+
+  it("opens the picker in the menu's place on L, and keeps the issue's row lit", async () => {
+    const menu = openMenu(await start());
+    press(menu.draw(), "l", menu.context);
+    const picker = host.overlays.at(-1);
+    assert.deepEqual(host.closed, [menu.overlay.id]);
+    assert.deepEqual([picker.props.part, picker.props.parent], ["labels", undefined]);
+    assert.deepEqual(host.shared["linear-panel.open"], { issue: "back-1", owner: picker.id });
+  });
+
+  it("still ticks a label added from the menu when the picker opens from it again", async () => {
+    const menu = openMenu(await start());
+    restOn(menu, "labels");
+    clickOn(mountOverlay(), "item-l-okr");
+    restOn(menu, "priority");
+    restOn(menu, "labels");
+    assert.ok(find(mountOverlay().draw(), "applied-l-okr"));
+  });
+
+  it("closes the page of a group of labels with the picker", async () => {
+    const menu = openMenu(await start());
+    restOn(menu, "labels");
+    const picker = mountOverlay();
+    const root = picker.draw();
+    send(root, find(root, "label-l-type"), "on_mouse_move", { bounds: MENU_ENTRY }, picker.context);
+    picker.context.elapse();
+    const page = host.overlays.at(-1);
+    assert.equal(page.props.group, "l-type");
+    picker.view.close();
+    assert.ok(host.closed.includes(page.id));
+  });
+
+  it("opens the picker on L for the issue under the pointer, or for the one ticked", async () => {
+    const panel = await start();
+    enter(panel);
+    hover(row(panel.draw(), "back-1"), true, panel.context);
+    press(panel.draw(), "l", panel.context);
+    clickOn(panel, "tick-back-2");
+    press(panel.draw(), "l", panel.context);
+    assert.deepEqual(host.overlays.map(({ props }) => [props.part, props.issue.identifier]),
+      [["labels", "BACK-1"], ["labels", "BACK-2"]]);
+  });
+
+  it("offers no labels for several ticked issues, in the menu or on L", async () => {
+    const panel = await start();
+    clickOn(panel, "tick-back-1");
+    clickOn(panel, "tick-back-2");
+    press(panel.draw(), "l", panel.context);
+    assert.deepEqual(host.overlays, []);
+    assert.equal(find(openMenu(panel).draw(), "entry-labels"), null);
   });
 });
 
@@ -159,7 +243,7 @@ describe("requests from the popups", () => {
     assert.deepEqual(host.ran.slice(-2).map((ran) => ran.args[0]),
       ["linear://tracker.test/issue/BACK-2", "linear://linear.app/team/WEB/new?assignee=me"]);
     assert.ok(!working(panel.draw()));
-    assert.deepEqual(panel.server.kinds(), ["issues", "teams"]);
+    assert.deepEqual(panel.server.kinds(), FIRST_LOAD);
   });
 
   it("serves a request made while another one is still under way", async () => {
@@ -260,7 +344,7 @@ describe("requests from the popups", () => {
     await panel.context.idle();
     assert.deepEqual([host.stored.order, host.stored.reversed, host.stored.recency, host.stored.completed],
       ["title", "1", "1", "week"]);
-    assert.deepEqual(panel.server.kinds(), ["issues", "teams"]);
+    assert.deepEqual(panel.server.kinds(), FIRST_LOAD);
   });
 
   it("remembers that completed issues are no longer ordered by recency, for the next run", async () => {
@@ -288,7 +372,7 @@ describe("requests from the popups", () => {
     ask({ ids: ["back-1"], kind: "comment", change: "confirm-delete", comment: "c1" });
     panel.draw();
     await panel.context.idle();
-    assert.deepEqual([host.overlays, panel.server.kinds()], [[], ["issues", "teams"]]);
+    assert.deepEqual([host.overlays, panel.server.kinds()], [[], FIRST_LOAD]);
   });
 
   it("shows the failure when Herdr cannot make the field to edit a comment in", async (testContext) => {

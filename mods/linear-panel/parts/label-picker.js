@@ -52,6 +52,11 @@ export class LabelPicker {
     takeKeyboard(props.group && !props.standalone ? this.handle : this.input, context);
   }
 
+  /** Closes the group's page too, which would stay when the issue menu closes this picker. */
+  release() {
+    this.pages.close();
+  }
+
   appliedIds() {
     return readAppliedLabelIds(this.props.issue.id) ?? this.props.issue.labels.nodes.map((label) => label.id);
   }

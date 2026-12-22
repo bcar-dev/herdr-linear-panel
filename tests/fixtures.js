@@ -167,10 +167,10 @@ const REQUEST_KINDS = [
  * @return {FakeServer}
  */
 export function tracker({ issues = sampleIssues(), teams = [BACK, WEB], myTeams = [BACK, WEB], key = "test-key",
-  error = null, more = false, projectMembers = {} } = {}) {
+  error = null, more = false, projectMembers = {}, labels = [] } = {}) {
   /** @type {FakeServer} */
   const server = { issues, asked: [], key, error, more, history: [], details: [],
-    comments: [], labels: [], projectMembers };
+    comments: [], labels, projectMembers };
   const page = (nodes) => ({ nodes, pageInfo: { hasNextPage: server.more } });
   const answers = {
     issues: () => ({

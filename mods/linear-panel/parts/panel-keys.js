@@ -74,6 +74,12 @@ export function listKey(panel, event, context) {
     case KeyAction.DISPLAY: panel.openers.displayOptions(); break;
     case KeyAction.VIEW: panel.show(VIEWS[action.nth]?.id ?? panel.view, context); break;
     case KeyAction.CHOOSE: if (highlighted) panel.openers.chooseByKey(highlighted, action.page); break;
+    case KeyAction.LABELS: {
+      const [only] = targetIds;
+      const issue = only !== undefined && targetIds.length === 1 ? store.issuesById().get(only) : undefined;
+      if (issue) panel.openers.chooseLabelsByKey(issue, context);
+      break;
+    }
     case KeyAction.UNASSIGN:
       panel.requests.perform({ kind: RequestKind.UPDATE, ids: targetIds, input: { assigneeId: null } }, context);
       break;

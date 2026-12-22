@@ -8,6 +8,8 @@ import { Height } from "../../mods/linear-panel/style.js";
 
 /** The key of the shared value that carries the popups' requests to the panel. */
 export const REQUESTS_KEY = "linear-panel.requests";
+/** The requests of a first load of the sample issues, whose two teams' labels are asked for one by one. */
+export const FIRST_LOAD = ["issues", "teams", "labels", "labels"];
 /** A wait in milliseconds, longer than the reload button's shortest busy look and shorter than a request's timeout. */
 export const BUSY_MS = 1000;
 /** Returns whether the reload button shows that the panel is working, with a halo that fades in and out. */

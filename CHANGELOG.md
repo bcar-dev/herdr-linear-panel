@@ -2,6 +2,11 @@
 
 ## 2026-12-22
 
+### Added
+
+- Change an issue's labels from the list: "Labels" in its row's menu, or `L` on the highlighted or the one ticked issue.
+  The labels of the issues' teams now load with the list, once a run and on each `R`.
+
 ### Security
 
 - An image in a description or a comment shows as a link. Herdr loads remote images, which could tell the image's host

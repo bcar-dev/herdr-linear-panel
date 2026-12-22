@@ -350,7 +350,7 @@ type KeyAsk =
   | { do: KeyActions["CHOOSE"]; page: Property }
   | { do: KeyActions["TICK"]; extend: boolean }
   | { do: KeyActions["MOVE"]; by: 1 | -1 }
-  | { do: KeyActions["COMPOSE" | "OPEN" | "RELOAD" | "DISPLAY" | "UNASSIGN" | "UNTICK"] };
+  | { do: KeyActions["COMPOSE" | "LABELS" | "OPEN" | "RELOAD" | "DISPLAY" | "UNASSIGN" | "UNTICK"] };
 
 /** A row of the command window. `note` follows its label, dimmed. */
 interface Choice {
@@ -408,9 +408,14 @@ type PanelRequest = Ask & { ids: string[]; at?: number };
 /** The issue that a popup is open on, that popup's overlay, and the id of the page's control that opened it. */
 interface OpenOn { issue: string; owner: string; anchor?: string }
 
+/** What the label picker lists: every label that the issue's team offers, and the ids of those listed first. */
+interface OfferedLabels { offered: AnyLabel[]; frequent: string[] }
+
 type IssueMenuProps = {
   part: "issue-menu"; issues: Issue[]; teams: Team[]; myId: string; agentName?: string | null; frame?: Bounds;
   origin?: Point; row?: Bounds;
+  /** Missing for several issues, and until the team's labels are loaded. The menu then has no Labels entry. */
+  labels?: OfferedLabels;
 };
 type CopyMenuProps = { part: "copy-menu"; issues: Issue[]; parent: string };
 type StartProps = { part: "start"; issue: Issue; agentName: string };

@@ -28,8 +28,8 @@ export const EstimateScale = Object.freeze({
 /** @typedef {typeof EstimateScale[keyof typeof EstimateScale]} EstimateScale */
 
 export const KeyAction = Object.freeze({
-  CHOOSE: "choose", COMMANDS: "commands", COMPOSE: "compose", COPY: "copy", DISPLAY: "display", MOVE: "move",
-  OPEN: "open", RELOAD: "reload", TICK: "tick", UNASSIGN: "unassign", UNTICK: "untick", VIEW: "view",
+  CHOOSE: "choose", COMMANDS: "commands", COMPOSE: "compose", COPY: "copy", DISPLAY: "display", LABELS: "labels",
+  MOVE: "move", OPEN: "open", RELOAD: "reload", TICK: "tick", UNASSIGN: "unassign", UNTICK: "untick", VIEW: "view",
 });
 /** @typedef {typeof KeyAction[keyof typeof KeyAction]} KeyAction */
 

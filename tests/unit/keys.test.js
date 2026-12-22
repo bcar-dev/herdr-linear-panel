@@ -116,6 +116,12 @@ describe("panelKey", () => {
     assert.equal(actionFor(".", { platform: true }), null);
   });
 
+  it("changes labels on l, for a ticked or highlighted issue", () => {
+    assert.deepEqual(actionFor("l", {}, { hasTicked: true }), { do: "labels" });
+    assert.deepEqual(actionFor("l", {}, { hasHighlighted: true }), { do: "labels" });
+    assert.equal(actionFor("l"), null);
+  });
+
   it("composes on c and reloads on r", () => {
     assert.deepEqual(actionFor("c"), { do: "compose" });
     assert.deepEqual(actionFor("r"), { do: "reload" });

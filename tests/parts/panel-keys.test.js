@@ -7,7 +7,8 @@ import { Palette } from "../../mods/linear-panel/style.js";
 import { KEYCAP_MIN_WIDTH_PX } from "../../mods/linear-panel/controls.js";
 import { WEB, at, startPanel } from "../fixtures.js";
 import assert from "node:assert/strict";
-import { CHIP_PX, CHOICES_CHROME_PX, ROW_PX, clickOn, enter, row, updates, working } from "./panel-helpers.js";
+import { CHIP_PX, CHOICES_CHROME_PX, FIRST_LOAD, ROW_PX, clickOn, enter, row, updates,
+  working } from "./panel-helpers.js";
 
 /** The modifiers of a key event when none is held. */
 const NO_KEYS = { shift: false, control: false, alt: false, platform: false };
@@ -89,7 +90,7 @@ describe("keys", () => {
     await panel.context.idle();
     assert.equal(panel.context.clipboard, "me/back-1");
     assert.deepEqual(host.notes, [{ title: "Copied git branch name · BACK-1", timeout: 1500 }]);
-    assert.deepEqual(panel.server.kinds(), ["issues", "teams"]);
+    assert.deepEqual(panel.server.kinds(), FIRST_LOAD);
   });
 
   it("copies every ticked issue on a copy shortcut, from the top of the list down, whatever the pointer is on",
@@ -119,7 +120,7 @@ describe("keys", () => {
     press(panel.draw(), "r", panel.context);
     assert.ok(working(panel.draw()));
     await panel.context.idle();
-    assert.deepEqual(panel.server.kinds(), ["issues", "teams", "issues", "teams"]);
+    assert.deepEqual(panel.server.kinds(), [...FIRST_LOAD, ...FIRST_LOAD]);
   });
 
   it("asks which team a new issue is for on c, among the signed-in user's teams", async () => {

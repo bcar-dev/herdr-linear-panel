@@ -105,7 +105,7 @@ export const PROPERTIES = Object.freeze([
   { page: Property.CYCLE, label: "Cycle", tooltip: "Change cycle", key: "c", shift: true, icon: Icon.CYCLE },
 ]);
 
-/** The issue page's shortcuts other than those in PROPERTIES, with their tooltips. */
+/** The issue page's shortcuts other than those in PROPERTIES, with their tooltips. The list takes LABELS too. */
 export const PAGE_KEYS = Object.freeze({
   TEAM: { key: "m", shift: true, command: true, tooltip: "Move to a different team" },
   LABELS: { key: "l", tooltip: "Add labels" },
@@ -190,6 +190,7 @@ export function panelKey(event, { mac, viewCount, hasTicked, hasHighlighted, can
   if (is(LIST_KEYS.DISPLAY)) return { do: KeyAction.DISPLAY };
   if (page && hasTicked) return { do: KeyAction.COMMANDS, page };
   if (page && hasHighlighted) return { do: KeyAction.CHOOSE, page };
+  if (is(PAGE_KEYS.LABELS) && (hasTicked || hasHighlighted)) return { do: KeyAction.LABELS };
   if (is(LIST_KEYS.UNASSIGN) && (hasTicked || hasHighlighted)) return { do: KeyAction.UNASSIGN };
   if (is(LIST_KEYS.TICK) && hasHighlighted) return { do: KeyAction.TICK, extend: Boolean(event.modifiers.shift) };
   if (!noChordModifier(event.modifiers)) return null;

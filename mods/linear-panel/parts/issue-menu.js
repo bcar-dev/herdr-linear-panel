@@ -1,13 +1,13 @@
 import { closeOverlay } from "herdr";
 import { copiesFor } from "../config.js";
-import { submit } from "../channel.js";
-import { RequestKind } from "../enums.js";
+import { readAppliedLabelIds, submit, writeAppliedLabelIds } from "../channel.js";
+import { Property, RequestKind } from "../enums.js";
 import { Icon } from "../icon-names.js";
-import { openChoices, openCopyMenu, openStartPrompt } from "../popups.js";
+import { openChoices, openCopyMenu, openLabels, openStartPrompt } from "../popups.js";
 import { NAME, isMac } from "../tracker.js";
 import { glyph, shortcutCaps } from "../controls.js";
 import { takeKeyboard } from "../focus.js";
-import { Keycap, PROPERTIES, commandCap, copyShortcut, matches } from "../lib/keys.js";
+import { Keycap, PAGE_KEYS, PROPERTIES, commandCap, copyShortcut, matches } from "../lib/keys.js";
 import { changeable } from "../lib/teams.js";
 import { issuesCaption } from "../lib/text.js";
 import { caption, entry, frame, rule } from "./menu.js";
@@ -15,8 +15,11 @@ import { SubmenuHost } from "./submenu-host.js";
 
 const MenuId = Object.freeze({ COPY: "copy-menu", ISSUE: "issue-menu" });
 /** The ids of the issue menu's entries that are not a property's page. */
-const EntryId = Object.freeze({ COPY: "copy", OPEN: "open", START: "start" });
+const EntryId = Object.freeze({ COPY: "copy", LABELS: "labels", OPEN: "open", START: "start" });
 const COPY_LABEL = "Copy";
+const LABELS_LABEL = "Labels";
+/** @type {readonly Property[]} */
+const BEFORE_LABELS = Object.freeze([Property.STATUS, Property.PRIORITY, Property.ASSIGN]);
 
 /** The menu of one issue, which a right-click on its row opens, or of the ticked issues together. */
 export class IssueMenu {
@@ -27,6 +30,7 @@ export class IssueMenu {
   /** @type {Bounds | undefined} */ frame;
   /** @type {Point | undefined} */ origin;
   /** @type {Bounds | undefined} */ row;
+  /** @type {OfferedLabels | undefined} */ labels;
   /** @type {string} */ overlay;
   /** True when the menu closed to open another popup, so that the keyboard does not go back to the panel. */
   replaced = false;
@@ -37,7 +41,7 @@ export class IssueMenu {
    * @param {Opened<IssueMenuProps>} props
    * @param {Context} context
    */
-  constructor({ issues, teams, myId, agentName, frame, origin, row, overlay }, context) {
+  constructor({ issues, teams, myId, agentName, frame, origin, row, labels, overlay }, context) {
     this.issues = issues;
     this.teams = teams;
     this.myId = myId;
@@ -45,9 +49,12 @@ export class IssueMenu {
     this.frame = frame;
     this.origin = origin;
     this.row = row;
+    this.labels = labels;
     this.overlay = overlay;
     this.handle = context.focus_handle();
     this.pages = new SubmenuHost();
+    const [issue] = issues;
+    if (labels && issue) writeAppliedLabelIds(issue.id, issue.labels.nodes.map((label) => label.id));
     takeKeyboard(this.handle, context);
   }
 
@@ -74,7 +81,26 @@ export class IssueMenu {
     if (property) {
       context.stop_propagation();
       this.replaceWith((where) => openChoices(this.issues, this.teams, property.page, this.myId, where));
+    } else if (this.labels && matches(event, PAGE_KEYS.LABELS, isMac())) {
+      const { labels } = this;
+      context.stop_propagation();
+      this.replaceWith((where) => this.openPicker(labels, where));
     }
+  }
+
+  /**
+   * Opens the label picker on the labels the issue has now. The menu's own issue dates from the menu's opening, and an
+   * earlier visit to the picker from this menu may have changed its labels.
+   * @param {OfferedLabels} labels
+   * @param {Where} where
+   * @param {string} [parent]
+   * @private
+   */
+  openPicker({ offered, frequent }, where, parent) {
+    const issue = /** @type {Issue} */ (this.issues[0]);
+    const applied = readAppliedLabelIds(issue.id) ?? [];
+    const nodes = offered.filter((label) => applied.includes(label.id));
+    return openLabels({ ...issue, labels: { ...issue.labels, nodes } }, offered, frequent, where, { parent });
   }
 
   /**
@@ -138,9 +164,28 @@ export class IssueMenu {
     ];
   }
 
+  /**
+   * Draws the properties' entries, with Labels after Assignee as in Linear's own menu.
+   * @param {Theme} theme
+   * @private
+   */
+  propertyEntries(theme) {
+    const { issues, teams, myId, labels, overlay } = this;
+    const entries = this.properties()
+      .map((property) =>
+        this.pageEntry(theme, property.page, glyph(theme, property.icon), property.label, shortcutCaps(property),
+          (bounds) => openChoices(issues, teams, property.page, myId, this.besideEntry(bounds), { parent: overlay })));
+    if (labels) {
+      const afterAssignee = this.properties().filter(({ page }) => BEFORE_LABELS.includes(page)).length;
+      entries.splice(afterAssignee, 0, this.pageEntry(theme, EntryId.LABELS, glyph(theme, Icon.LABEL), LABELS_LABEL,
+        shortcutCaps(PAGE_KEYS.LABELS), (bounds) => this.openPicker(labels, this.besideEntry(bounds), overlay)));
+    }
+    return entries;
+  }
+
   /** @param {Theme} theme */
   render(theme) {
-    const { issues, teams, myId, agentName, overlay } = this;
+    const { issues, agentName, overlay } = this;
     const [issue] = issues;
     const isSingle = issue !== undefined && issues.length === 1;
     return frame(theme, MenuId.ISSUE, this.handle)
@@ -149,11 +194,7 @@ export class IssueMenu {
       .on_hover((hovered, context) => { if (!hovered) this.pages.leave(context); })
       .on_key_down((event, context) => this.key(event, context))
       .child(caption(theme, issuesCaption(issues)))
-      .children(this.properties()
-        .map((property) =>
-          this.pageEntry(theme, property.page, glyph(theme, property.icon), property.label, shortcutCaps(property),
-            (bounds) => openChoices(issues, teams, property.page, myId, this.besideEntry(bounds),
-              { parent: overlay }))))
+      .children(this.propertyEntries(theme))
       .child(rule(theme))
       .child(this.pageEntry(theme, EntryId.COPY, glyph(theme, Icon.CLIPBOARD), COPY_LABEL, null,
         (bounds) => openCopyMenu(issues, this.besideEntry(bounds), overlay)))

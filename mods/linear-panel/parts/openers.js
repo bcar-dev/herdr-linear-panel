@@ -190,7 +190,18 @@ export class Openers {
     const isAmongTicked = selection.count() > 1 && selection.has(issue.id);
     const issues = isAmongTicked ? panel.inListOrder(panel.ticked()) : [issue];
     openIssueMenu(issues, panel.store.teamsOf(issues), panel.store.myId, { point, frame: panel.frame },
-      panel.agent()?.name ?? null, rowBounds);
+      panel.agent()?.name ?? null, rowBounds, issues.length === 1 ? this.labelsFor(issue) : undefined);
+  }
+
+  /**
+   * Returns the labels the issue's team offers, or undefined until they are loaded.
+   * @param {Issue} issue
+   * @return {OfferedLabels | undefined}
+   */
+  labelsFor(issue) {
+    const { store } = this.panel;
+    const offered = store.labels.get(issue.team.id);
+    return offered && { offered, frequent: frequent([...store.issuesById().values()], offered) };
   }
 
   /** @param {PageComment} comment */
@@ -219,11 +230,10 @@ export class Openers {
    */
   chooseLabel(issue, label, context, anchor) {
     const { panel } = this;
-    const offered = panel.store.labels.get(issue.team.id);
-    if (!label.parent || !offered || !panel.pressedBounds) return this.chooseLabels(issue, context, anchor);
-    openLabels(issue, offered, frequent([...panel.store.issuesById()
-      .values()], offered), this.placed(Placement.EITHER_SIDE),
-    { group: label.parent.id, anchor });
+    const labels = this.labelsFor(issue);
+    if (!label.parent || !labels || !panel.pressedBounds) return this.chooseLabels(issue, context, anchor);
+    openLabels(issue, labels.offered, labels.frequent, this.placed(Placement.EITHER_SIDE),
+      { group: label.parent.id, anchor });
   }
 
   /**
@@ -254,13 +264,11 @@ export class Openers {
    * @private
    */
   chooseLabelsAt(issue, where, context, anchor) {
-    const { panel } = this;
-    const offered = panel.store.labels.get(issue.team.id);
-    if (!offered) {
-      panel.loadLabels(issue.team.id, context);
+    const labels = this.labelsFor(issue);
+    if (!labels) {
+      this.panel.loadLabels(issue.team.id, context);
       return;
     }
-    openLabels(issue, offered, frequent([...panel.store.issuesById()
-      .values()], offered), where, { anchor });
+    openLabels(issue, labels.offered, labels.frequent, where, { anchor });
   }
 }

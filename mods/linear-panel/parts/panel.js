@@ -157,6 +157,9 @@ export class Panel {
      */
     const unseen = store.hasUnseenTeams();
     const teams = store.loadTeams();
+    for (const teamId of new Set([...store.issuesById().values()].map((issue) => issue.team.id))) {
+      this.loadLabels(teamId, context);
+    }
     if (!teams) return;
     if (unseen) return teams;
     this.requests.settle(teams, LoadName.TEAMS, context);

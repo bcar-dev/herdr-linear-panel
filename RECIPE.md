@@ -99,8 +99,9 @@ first letter of its name on a round of its color.
 10 px corners, a shadow, a 5 px inset, 13 px text, rows 31 px high. A key box is 20 px high, at least 20 px wide,
 5 px corners, the raised color, 11 px muted text; a held key draws brighter.
 
-- The issue menu, 228 px wide: the identifier and title; "Status" `S`, "Priority" `P`, "Assignee" `A`, "Estimate"
-  `⇧` `E`, "Cycle" `⇧` `C`, each opening its page; a rule; "Copy" and "Open in Linear" (`⌘` `Click`); a rule; "Start
+- The issue menu, 228 px wide: the identifier and title; "Status" `S`, "Priority" `P`, "Assignee" `A`, "Labels"
+  `L` (one issue only, once its team's labels are loaded), "Estimate" `⇧` `E`, "Cycle" `⇧` `C`, each opening its page,
+  Labels the label picker; a rule; "Copy" and "Open in Linear" (`⌘` `Click`); a rule; "Start
   with Claude Code…" after Lucide's bot, naming the agent Start will run, left out when there is none.
 - A property's choices, 208 to 300 px wide: a chip naming the issue (left out when the issue's own control opened
   them), a title that is also the filter field ("Change status…", "Change priority to…", "Assign to…", "Change
@@ -199,7 +200,8 @@ status of that name. The cross or Escape unticks all; an issue that leaves the v
 
 **Keys.** A press in the panel gives it the keyboard, and the accent outlines it. On the list: `↑` `↓` move the
 highlight, `Enter` opens it; `1` and `2` switch views; `C` new issue; `R` reload; `⇧` `V` display options; `S`, `P`,
-`A`, `⇧` `E`, `⇧` `C` open the choices of the ticked issues (in the command window) or of the highlighted one; `I`
+`A`, `⇧` `E`, `⇧` `C` open the choices of the ticked issues (in the command window) or of the highlighted one; `L`
+the label picker of the one ticked issue, else of the highlighted one, and nothing for several; `I`
 un-assigns; `X` ticks, `⇧` `X` ticks the range; `⌘` `K` the command window; Escape unticks; the copy shortcuts copy
 the ticked issues, else the highlighted one. On a page: Escape goes back; the five property keys open the page issue's
 choices; `L` the label picker; `⌘` `⇧` `M` Move to team; `D` the details; four copy shortcuts (ID, URL, branch,

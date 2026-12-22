@@ -152,7 +152,7 @@ describe("rows", () => {
     const [menu] = host.overlays;
     assert.deepEqual({ mod: menu.mod, kind: menu.kind, frame: menu.frame, width: menu.width, height: menu.height,
       at: menu.at },
-    { mod: "linear-panel", kind: "popup", frame: "none", width: 228, height: 304, at: { x: 1072, y: 436 } });
+    { mod: "linear-panel", kind: "popup", frame: "none", width: 228, height: 335, at: { x: 1072, y: 405 } });
     assert.equal(menu.props.part, "issue-menu");
     assert.deepEqual(menu.props.issues.map((issue) => issue.identifier), ["BACK-1"]);
     assert.deepEqual(menu.props.teams.map((team) => team.id), [BACK.id]);
@@ -175,7 +175,7 @@ describe("rows", () => {
     assert.equal((await menuOf({ settings: { agent: "codex" } })).props.agentName, "Codex");
     /** The menu when there is no agent. It has no Start, and it is shorter by that entry and its rule. */
     const noAgent = await menuOf({ app: { agents: [] } });
-    assert.deepEqual([noAgent.props.agentName, noAgent.height], [null, 304 - ROW_PX - RULE_PX]);
+    assert.deepEqual([noAgent.props.agentName, noAgent.height], [null, 335 - ROW_PX - RULE_PX]);
   });
 
   it("opens the menu on every ticked issue when one of them is right-clicked, in the order of the list", async () => {

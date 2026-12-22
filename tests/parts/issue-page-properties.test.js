@@ -181,12 +181,17 @@ describe("the team picker of the page", () => {
 
 describe("Add label pressed before the team's labels arrived", () => {
   it("asks for them again and opens nothing, then opens the picker once they are there", async () => {
-    const panel = await startPanel({ issues: [fixLogin()] });
-    panel.server.labels = [{ id: "l-okr", name: "OKR", color: "#f2c94c", isGroup: false, parent: null, team: null }];
-    panel.server.error = "Rate limited";
+    const panel = await startPanel({ load: false, issues: [fixLogin()], labels: [
+      { id: "l-okr", name: "OKR", color: "#f2c94c", isGroup: false, parent: null, team: null }] });
+    host.fetch = async (url, options) => {
+      if (JSON.parse(options.body).query.includes("issueLabels")) throw new Error("Offline");
+      return panel.server.fetch(url, options);
+    };
+    panel.draw();
+    await panel.context.idle();
     await clickRow(panel, "back-1");
     slideIn(panel);
-    panel.server.error = null;
+    host.fetch = panel.server.fetch;
     const asked = kinds(panel).filter((kind) => kind === "labels").length;
     clickOn(panel, "page-add");
     assert.deepEqual(host.overlays, []);

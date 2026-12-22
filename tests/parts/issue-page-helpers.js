@@ -34,9 +34,8 @@ export function slideIn(panel) { panel.context.elapse(); return panel.draw(); }
  * When `slide` is true, the page has slid in. When `wait` is false, the function does not wait for the page's read.
  */
 export async function openPage(issues, { slide = false, wait = true } = {}) {
-  const panel = await startPanel({ issues });
+  const panel = await startPanel({ issues, labels: LABELS });
   panel.server.comments = COMMENTS;
-  panel.server.labels = LABELS;
   await clickRow(panel, "back-1", { wait });
   if (slide) slideIn(panel);
   return panel;

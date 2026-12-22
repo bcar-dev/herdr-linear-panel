@@ -130,12 +130,12 @@ describe("header", () => {
     const tooltip = find(panel.draw(), "tooltip");
     assert.deepEqual([tooltip.$.style.right, tooltip.$.style.top], [4, 23]);
     /**
-     * The issue menu takes 456 by 608 window pixels. It is pulled back to the panel's left edge, and up from the
+     * The issue menu takes 456 by 670 window pixels. It is pulled back to the panel's left edge, and up from the
      * panel's bottom.
      */
     const drawn = panel.draw();
     send(drawn, row(drawn, "back-1"), "on_mouse_down:right", at(1250, 700), panel.context);
-    assert.deepEqual(host.overlays[0].at, { x: 900, y: 132 });
+    assert.deepEqual(host.overlays[0].at, { x: 900, y: 70 });
     press(panel.draw(), "v", panel.context, { shift: true });
     assert.deepEqual(host.overlays[1].at, { x: 900, y: 132 });
   });

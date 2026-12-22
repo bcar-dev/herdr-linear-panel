@@ -125,9 +125,10 @@ function markPopupRow(issue, overlay, parent, anchor) {
  * @param {Where} where
  * @param {string | null} agentName
  * @param {Bounds} [row] The row pressed, under which the Start prompt opens.
+ * @param {OfferedLabels} [labels]
  */
-export function openIssueMenu(issues, teams, myId, where, agentName, row) {
-  const height = menuHeightFor({ issues, teams, agentName });
+export function openIssueMenu(issues, teams, myId, where, agentName, row, labels) {
+  const height = menuHeightFor({ issues, teams, agentName, labels });
   const at = spot(where, ISSUE_MENU_WIDTH_PX, height);
   const origin = at === AT_POINTER ? undefined : at;
   const props = {
@@ -139,6 +140,7 @@ export function openIssueMenu(issues, teams, myId, where, agentName, row) {
     frame: where?.frame,
     origin,
     row,
+    labels,
   };
   const overlay = popupAt(ISSUE_MENU_WIDTH_PX, height, at, props);
   const [only] = issues;
@@ -317,7 +319,7 @@ export function openLabels(issue, labels, frequent, where, { group, parent, anch
     standalone,
     frame: where.frame,
   });
-  return anchor ? markPopupRow(issue, overlay, parent, anchor) : overlay;
+  return markPopupRow(issue, overlay, parent, anchor);
 }
 
 /**

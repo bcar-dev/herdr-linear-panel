@@ -95,6 +95,7 @@ interface TrackerOptions {
   error?: string | null;
   more?: boolean;
   projectMembers?: Record<string, Member[]>;
+  labels?: AnyLabel[];
 }
 
 /**
