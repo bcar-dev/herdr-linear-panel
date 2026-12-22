@@ -155,7 +155,9 @@ the list draws at once, and asked again once after Herdr starts and on each `R`.
 
 **Text from Linear is cleaned.** Every escape sequence goes with what it carries (a title "Fix" + `ESC ] 52 ; c ; ...
 BEL` + " login" shows "Fix login"), and so do other control characters. Titles and names turn newlines and tabs into
-spaces; descriptions and comments keep theirs.
+spaces; descriptions and comments keep theirs. Characters that reorder text and invisible tag characters go too.
+Descriptions and comments show HTML as plain text and an image as a link, so opening an issue fetches nothing from
+another host.
 
 **Views and order.** "Current cycle" lists your issues in the active cycle, "My issues" all of them, the 100 most
 recently updated each. Open issues always show; "Completed issues" picks the finished ones (completed, canceled,

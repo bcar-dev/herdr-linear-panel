@@ -22,6 +22,10 @@ describe("cleanAnswer", () => {
     assert.equal(cleanAnswer({ body: "one\r\ntwo\tthree\u0007" }).body, "one\ntwo\tthree");
   });
 
+  it("drops the characters that reorder text and the invisible tag characters", () => {
+    assert.equal(cleanAnswer("a\u202eb\u2066c\u2069d\u{e0041}\u{e007f}e"), "abcde");
+  });
+
   it("leaves ordinary text, emoji and accents as they are", () => {
     assert.equal(cleanAnswer("Café \u{1F680} naïve"), "Café \u{1F680} naïve");
   });

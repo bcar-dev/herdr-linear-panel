@@ -408,6 +408,13 @@ describe("the addresses the page opens", () => {
     assert.deepEqual(host.ran.at(-1).args, ["linear://tracker.test/issue/BACK-1"]);
   });
 
+  it("fetches no image and shows HTML as text in the description", async () => {
+    const panel = await openFixLoginPage();
+    panel.view.part.issuePage.comments.description = "!![a](https://x.test/a.png)";
+    assert.equal(body(panel).$.args[1], "!!\u2060[a](https://x.test/a.png)");
+    assert.equal(body(panel).$.style.raw_html, false);
+  });
+
   it("opens a page of the tracker in its app first, from a link in the text", async () => {
     const panel = await openFixLoginPage();
     const link = "https://linear.app/acme/issue/BACK-2";

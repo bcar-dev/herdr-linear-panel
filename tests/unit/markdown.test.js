@@ -1,6 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { markdownBlocks } from "../../mods/linear-panel/lib/markdown.js";
+import { imagesAsLinks, markdownBlocks } from "../../mods/linear-panel/lib/markdown.js";
+
+describe("imagesAsLinks", () => {
+  it("leaves no image, inline or by reference, whatever comes before it", () => {
+    for (const source of ["!![a](b)", "\\\\![a\nb](c)", "![a][b]\n\n[b]: c", "![b]\n\n[b]: c"]) {
+      assert.doesNotMatch(imagesAsLinks(source), /!\[/);
+    }
+  });
+
+  it("leaves code alone, even beside a paragraph with an image", () => {
+    const code = "```rust\nlet a = vec![1];\n```";
+    assert.equal(imagesAsLinks(`${code}\n\n![a](b)`), `${code}\n\n!\u2060[a](b)`);
+  });
+});
 
 describe("markdownBlocks", () => {
   it("finds a heading of each level, with the text around them", () => {

@@ -2,6 +2,11 @@
 const CONTROLS = /[\u0000-\u001f\u007f-\u009f]/g;
 const CONTROLS_KEEPING_BREAKS = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g;
 const CSI_SEQUENCE = /(?:\u001b\[|\u009b)[0-?]*[ -/]*[@-~]/g;
+/**
+ * Characters that reorder text, and invisible tag characters: an agent reads what they hide from the person who starts
+ * it. The flags of England, Scotland and Wales use tag characters too, and turn into a black flag.
+ */
+const HIDDEN = /[\u202a-\u202e\u2066-\u2069\u{e0000}-\u{e007f}]/gu;
 const LINE_BREAKS = /[\n\t]/g;
 const OTHER_ESCAPE = /\u001b[@-_]/g;
 const STRING_BODY = /[^\u0007\u001b\u009c]*/;
@@ -18,7 +23,8 @@ const PROSE_FIELDS = Object.freeze(["body", "description"]);
  * @param {boolean} [keepBreaks] True for prose, where newlines and tabs stay. Otherwise each of them becomes a space.
  */
 function cleanText(text, keepBreaks = false) {
-  const withoutSequences = text.replace(STRING_SEQUENCE, "")
+  const withoutSequences = text.replace(HIDDEN, "")
+    .replace(STRING_SEQUENCE, "")
     .replace(CSI_SEQUENCE, "")
     .replace(OTHER_ESCAPE, "");
   return keepBreaks

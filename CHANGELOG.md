@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-22
+
+### Security
+
+- An image in a description or a comment shows as a link. Herdr loads remote images, which could tell the image's host
+  who read the issue, or send a request to the local network.
+- HTML in a description or a comment shows as plain text, so it cannot hide text that Start sends the agent.
+- Text from Linear loses the characters that reorder text and the invisible tag characters.
+- CI checks the mod in Herdr 0.1.21, pinned by checksum, instead of running the latest install script, and no longer
+  keeps its GitHub token on disk. `minimatch` is updated for GHSA-3924-r96c-gp9w, and the `cross-spawn` override is
+  gone.
+
 ## 2026-12-16
 
 ### Changed

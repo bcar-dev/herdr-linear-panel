@@ -10,6 +10,20 @@ const HEADING = /^ {0,3}(#{1,6}) +(\S.*?)(?: +#+)? *$/;
 export const HEADING_SIZES_PX = Object.freeze({ 1: 22, 2: 19, 3: 17, 4: 15, 5: Text.LARGE, 6: Text.BODY });
 export const TEXT_SIZE_PX = Text.BODY;
 
+/**
+ * Herdr loads remote images, which tells their host who reads the issue and can reach the local network. An invisible
+ * word joiner makes each image a link. An image needs a "](" in its own paragraph or a "]:" anywhere, so code such as
+ * "vec![1]" stays as it is and copies cleanly. Telling code from text by its fences would let a crafted text through.
+ * @param {string} markdown
+ */
+export function imagesAsLinks(markdown) {
+  const hasReferences = markdown.includes("]:");
+  return markdown.split("\n\n")
+    .map((paragraph) => (hasReferences || paragraph.includes("](")
+      ? paragraph.replaceAll("![", "!\u2060[") : paragraph))
+    .join("\n\n");
+}
+
 /** @typedef {{ heading: { level: number, text: string } } | { markdown: string }} MarkdownBlock */
 
 /**
