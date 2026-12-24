@@ -19,9 +19,9 @@ import { totalButton, toolbar } from "./toolbar.js";
 /**
  * The parts of the panel that its drawing reads. The type check rejects any other part.
  * @typedef {import("./issue-list.js").ListPanel & Pick<Panel, "closeIssuePage" | "customViews" | "frame"
- *   | "iconButton" | "issuePage" | "key" | "loader" | "pageHasKeyboard" | "pointer" | "refresh" | "requests"
- *   | "retaking" | "scroll" | "settings" | "settingsProblem" | "setup" | "show" | "showsCustomView" | "ticked"
- *   | "view" | "views">} DrawnPanel
+ *   | "iconButton" | "issuePage" | "key" | "keyboard" | "loader" | "pageHasKeyboard" | "pointer" | "refresh"
+ *   | "requests" | "retaking" | "scroll" | "settings" | "settingsProblem" | "setup" | "show" | "showsCustomView"
+ *   | "ticked" | "view" | "views">} DrawnPanel
  */
 
 const COLUMN_CHARACTER_WIDTH_PX = 7;
@@ -131,6 +131,7 @@ function withPointer(panel, element) {
     })
     .on_mouse_down(MouseButton.LEFT, () => { panel.handle.focus(); panel.drag.settle(); })
     .on_mouse_down(MouseButton.RIGHT, () => panel.handle.focus())
+    .on_hover((hovered, context) => panel.keyboard.hover(hovered, context))
     .on_mouse_move((event, context) => {
       panel.frame = event.bounds;
       panel.pointer = event.position;

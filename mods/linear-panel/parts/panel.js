@@ -15,6 +15,7 @@ import { commandDown } from "../lib/keys.js";
 import { Selection } from "../lib/selection.js";
 import { pickAgent } from "../lib/start.js";
 import { Hints } from "./hints.js";
+import { Keyboard } from "./keyboard.js";
 import { Loader } from "./loader.js";
 import { Openers } from "./openers.js";
 import { drawPanel } from "./panel-view.js";
@@ -94,6 +95,7 @@ export class Panel {
     this.hints = new Hints(() => channel.popups().length > 0);
     this.setup = new Setup();
     this.handle = context.focus_handle();
+    this.keyboard = new Keyboard(this.handle, () => channel.popups().length > 0 || this.pageHasKeyboard());
     channel.reset();
     this.keyboardAt = channel.keyboardGivenBackAt();
     if (checking()) return;
