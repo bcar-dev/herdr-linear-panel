@@ -17,7 +17,7 @@ export function fakeContext() {
     write_to_clipboard(text) { context.clipboard = text; },
     bind_keys(bindings) { host.bound.push(...bindings); return bindings.length; },
     focus_handle() {
-      const handle = { focused: 0, focus() { handle.focused++; } };
+      const handle = { focused: 0, focus() { handle.focused++; }, is_focused: () => handle.focused > 0 };
       return handle;
     },
     running: 0,

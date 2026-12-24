@@ -213,7 +213,9 @@ open: each click adds or removes a label at once, and a group's labels are exclu
 others act at once. Issues of several teams are offered what all their teams share; each issue takes its own team's
 status of that name. The cross or Escape unticks all; an issue that leaves the view is unticked.
 
-**Keys.** A press in the panel gives it the keyboard, and the accent outlines it. On the list: `↑` `↓` move the
+**Keys.** A press in the panel, or the pointer once it has rested there for `HOVER_FOCUS_MS = 150`, gives it the
+keyboard, which goes back to the terminal with `pane.focus` when the pointer leaves, unless a popup or a text field has
+it. The accent outlines the panel while it has the keyboard. On the list: `↑` `↓` move the
 highlight, `Enter` opens it; `1` and `2` switch views; `C` new issue; `R` reload; `⇧` `V` display options; `S`, `P`,
 `A`, `⇧` `E`, `⇧` `C` open the choices of the ticked issues (in the command window) or of the highlighted one; `L`
 the label picker of the one ticked issue, else of the highlighted one, and nothing for several; `I`

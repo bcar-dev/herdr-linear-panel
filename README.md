@@ -75,8 +75,9 @@ anywhere.
 
 ## Keys
 
-Click in the panel so it receives your keys. One row is highlighted at a time: the one under the pointer, or the last
-one you reached with the arrow keys. Keys that act on a single issue act on that row.
+The panel receives your keys while the pointer rests on it, or after a click in it, and the terminal gets them back
+when the pointer leaves. An open popup or a text field keeps the keyboard. One row is highlighted at a time: the one
+under the pointer, or the last one you reached with the arrow keys. Keys that act on a single issue act on that row.
 
 | Key | Does |
 | --- | --- |

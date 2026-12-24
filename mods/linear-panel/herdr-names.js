@@ -12,7 +12,8 @@ export const FieldEvent = Object.freeze({ BLUR: "blur", CHANGE: "change", FOCUS:
 
 /** The panel and its button run these commands of Herdr. */
 export const HerdrCommand = Object.freeze({
-  LAYOUT_HIDE: "layout.hide", LAYOUT_SELECT: "layout.select", LAYOUT_SHOW: "layout.show", SPACE_NEW: "space.new",
+  LAYOUT_HIDE: "layout.hide", LAYOUT_SELECT: "layout.select", LAYOUT_SHOW: "layout.show", PANE_FOCUS: "pane.focus",
+  SPACE_NEW: "space.new",
 });
 
 /** A key bound to "linear-panel.toggle" in keys.json sends the button this command. */

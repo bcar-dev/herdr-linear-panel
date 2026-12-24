@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-24
+
+### Changed
+
+- The panel has the keyboard while the pointer rests on it, without a click, and gives it back to the terminal when the
+  pointer leaves. An open popup or a text field keeps the keyboard.
+
 ## 2026-12-22
 
 ### Added
